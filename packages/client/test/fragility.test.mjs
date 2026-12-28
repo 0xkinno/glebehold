@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fragility, verdict } from "../src/fragility.mjs";
-const acc = (weights, high, med = high) => ({ signers: weights.map((weight) => ({ weight })), thresholds: { high_threshold: high, med_threshold: med } });
+const acc = (weights, high, med = high) => ({
+  signers: weights.map((weight) => ({ weight })),
+  thresholds: { high_threshold: high, med_threshold: med },
+});
 
 test("two of three survives one loss and not two", () => {
   const f = fragility(acc([1, 1, 1], 2));

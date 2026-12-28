@@ -25,4 +25,7 @@ export const REASONS = {
   24: ["NeedsTwo", "Using another contract takes two officers."],
   25: ["EmptySeat", "Nobody holds this office now."],
 };
-export const reason = (code) => (REASONS[code] ? { code, name: REASONS[code][0], text: REASONS[code][1] } : { code, name: `Error ${code}`, text: "The network refused this." });
+export const reason = (code) =>
+  REASONS[code]
+    ? { code, name: REASONS[code][0], text: REASONS[code][1] }
+    : { code, name: `Error ${code}`, text: "The network refused this." };

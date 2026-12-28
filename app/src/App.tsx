@@ -18,20 +18,32 @@ const Proof = lazy(() => import("./pages/Proof"));
 /** A page that breaks says so and offers a way back. */
 class Net extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
-  static getDerivedStateFromError(error: Error) { return { error }; }
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
   render() {
     if (!this.state.error) return this.props.children;
-    return <Empty title="This page stopped working">
-      <p>{this.state.error.message}</p><a className="btn" href="/">Back to the start</a>
-    </Empty>;
+    return (
+      <Empty title="This page stopped working">
+        <p>{this.state.error.message}</p>
+        <a className="btn" href="/">
+          Back to the start
+        </a>
+      </Empty>
+    );
   }
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return <main className="wrap empty" id="main">
-    <svg viewBox="-90 -215 180 230" width="150" aria-hidden="true"><Chair /></svg>
-    <h1>{title}</h1>{children}
-  </main>;
+  return (
+    <main className="wrap empty" id="main">
+      <svg viewBox="-90 -215 180 230" width="150" aria-hidden="true">
+        <Chair />
+      </svg>
+      <h1>{title}</h1>
+      {children}
+    </main>
+  );
 }
 
 export function App() {
@@ -40,26 +52,46 @@ export function App() {
     if (hash) document.querySelector(hash)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [pathname, hash]);
-  return <MotionConfig reducedMotion="user">
-    <a className="skip" href="#main">Skip to content</a>
-    <Nav />
-    <Net key={pathname}>
-      <Suspense fallback={<main className="wrap loading" id="main"><p role="status">Opening…</p></main>}>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/handover" element={<HandoverPage />} />
-          <Route path="/clubs" element={<ClubsPage />} />
-          <Route path="/club/:address" element={<ClubPage />} />
-          <Route path="/found" element={<Found />} />
-          <Route path="/check" element={<Check />} />
-          <Route path="/cases" element={<Cases />} />
-          <Route path="/break" element={<Break />} />
-          <Route path="/proof" element={<Proof />} />
-          <Route path="*" element={<Empty title="Nobody sits here"><p>There is no page at this address.</p><Link className="btn" to="/">Back to the start</Link></Empty>} />
-        </Routes>
-      </Suspense>
-    </Net>
-    <Footer />
-    <Connect />
-  </MotionConfig>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Nav />
+      <Net key={pathname}>
+        <Suspense
+          fallback={
+            <main className="wrap loading" id="main">
+              <p role="status">Opening…</p>
+            </main>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/handover" element={<HandoverPage />} />
+            <Route path="/clubs" element={<ClubsPage />} />
+            <Route path="/club/:address" element={<ClubPage />} />
+            <Route path="/found" element={<Found />} />
+            <Route path="/check" element={<Check />} />
+            <Route path="/cases" element={<Cases />} />
+            <Route path="/break" element={<Break />} />
+            <Route path="/proof" element={<Proof />} />
+            <Route
+              path="*"
+              element={
+                <Empty title="Nobody sits here">
+                  <p>There is no page at this address.</p>
+                  <Link className="btn" to="/">
+                    Back to the start
+                  </Link>
+                </Empty>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </Net>
+      <Footer />
+      <Connect />
+    </MotionConfig>
+  );
 }

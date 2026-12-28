@@ -27,7 +27,16 @@ test("a visitor takes the seat with a passkey, on a phone, using only the keyboa
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
-  await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
   await page.goto("/handover");
   await page.getByLabel(/Take the seat yourself/).focus();
   await page.keyboard.press("Space");
@@ -35,7 +44,8 @@ test("a visitor takes the seat with a passkey, on a phone, using only the keyboa
     const button = step(page, n).locator(".btn:not([disabled])");
     await expect(button).toBeVisible({ timeout: 90_000 });
     // Reach it with Tab, as someone without a mouse would.
-    for (let i = 0; i < 60 && !(await button.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 60 && !(await button.evaluate((b) => b === document.activeElement)); i++)
+      await page.keyboard.press("Tab");
     await expect(button).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(n < 9 ? step(page, n + 1) : done(page)).toBeVisible({ timeout: 90_000 });

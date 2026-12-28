@@ -18,9 +18,12 @@
     "verify": "node scripts/verify.mjs",
     "loop": "node scripts/loop.mjs",
     "facts": "node scripts/facts.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "prettier": "3.10.3"
   }
 }

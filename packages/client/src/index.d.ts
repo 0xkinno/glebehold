@@ -1,7 +1,15 @@
 import type { Asset, Keypair, xdr } from "@stellar/stellar-sdk";
 export { Address, Asset, Keypair, Operation, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 
-export interface Net { name: string; passphrase: string; rpc: string; horizon: string; friendbot: string; explorer: string; usdcIssuer: string }
+export interface Net {
+  name: string;
+  passphrase: string;
+  rpc: string;
+  horizon: string;
+  friendbot: string;
+  explorer: string;
+  usdcIssuer: string;
+}
 export const TESTNET: Net;
 export const UNIT: bigint;
 export function units(text: string): bigint;
@@ -9,20 +17,46 @@ export function money(value: bigint): string;
 export function hex(bytes: Uint8Array): string;
 
 /** Signs a payload for one address: raw signature bytes, or a ready-made signature value. */
-export type Sign = (preimage: xdr.HashIdPreimage, payload: Uint8Array) => Promise<Uint8Array | { signatureScVal: xdr.ScVal }>;
-export interface KeyPerson { address: string; keypair: Keypair }
-export interface WalletPerson { address: string; signTransaction(xdr: string): Promise<string>; sign?: Sign }
-export interface ContractPerson { address: string; sign: Sign }
+export type Sign = (
+  preimage: xdr.HashIdPreimage,
+  payload: Uint8Array,
+) => Promise<Uint8Array | { signatureScVal: xdr.ScVal }>;
+export interface KeyPerson {
+  address: string;
+  keypair: Keypair;
+}
+export interface WalletPerson {
+  address: string;
+  signTransaction(xdr: string): Promise<string>;
+  sign?: Sign;
+}
+export interface ContractPerson {
+  address: string;
+  sign: Sign;
+}
 export type Person = KeyPerson | WalletPerson | ContractPerson;
 export type Officer = { address: string; keypair?: Keypair; sign?: Sign; officers?: Officer[] };
 
-export interface Reason { code?: number; name: string; text: string }
-export interface Sent { hash: string; ok: boolean; ledger: number; at: number }
-export interface Refused extends Sent { why: Reason | null }
+export interface Reason {
+  code?: number;
+  name: string;
+  text: string;
+}
+export interface Sent {
+  hash: string;
+  ok: boolean;
+  ledger: number;
+  at: number;
+}
+export interface Refused extends Sent {
+  why: Reason | null;
+}
 
 export class Chain {
   constructor(net?: Net);
-  net: Net; usdc: Asset; coin: string;
+  net: Net;
+  usdc: Asset;
+  coin: string;
   rpc: import("@stellar/stellar-sdk").rpc.Server;
   link(hash: string): string;
   friendbot(address: string): Promise<void>;
@@ -34,28 +68,76 @@ export class Chain {
   buyUsdc(keypair: Keypair, amount: bigint, maxXlm?: string): Promise<Sent>;
 }
 
-export interface Rules { coin: string; notice: bigint; window: bigint; quorum_bps: number; term: bigint; period: bigint; joint_limit: bigint }
-export interface Office { name: string; per_payment: bigint; per_period: bigint }
-export interface Seat { holder: string; since: bigint; until: bigint }
-export interface Spent { start: bigint; total: bigint }
-export interface Member { number: bigint; who: string; since: bigint }
+export interface Rules {
+  coin: string;
+  notice: bigint;
+  window: bigint;
+  quorum_bps: number;
+  term: bigint;
+  period: bigint;
+  joint_limit: bigint;
+}
+export interface Office {
+  name: string;
+  per_payment: bigint;
+  per_period: bigint;
+}
+export interface Seat {
+  holder: string;
+  since: bigint;
+  until: bigint;
+}
+export interface Spent {
+  start: bigint;
+  total: bigint;
+}
+export interface Member {
+  number: bigint;
+  who: string;
+  since: bigint;
+}
 export type Business =
-  | { tag: "Elect"; values: [string, string] } | { tag: "Vacate"; values: [string] }
+  | { tag: "Elect"; values: [string, string] }
+  | { tag: "Vacate"; values: [string] }
   | { tag: "Admit" | "Expel" | "Permit" | "Forbid"; values: [string] }
-  | { tag: "Spend"; values: [string, bigint] } | { tag: "Mandate"; values: [Office] };
-export interface Minute { id: number; business: Business; opened: bigint; roll: number; yes: number; no: number; done: boolean }
+  | { tag: "Spend"; values: [string, bigint] }
+  | { tag: "Mandate"; values: [Office] };
+export interface Minute {
+  id: number;
+  business: Business;
+  opened: bigint;
+  roll: number;
+  yes: number;
+  no: number;
+  done: boolean;
+}
 export interface ClubState {
-  address: string; name: string; rules: Rules; roll: number; motions: number; members: Member[]; balance: bigint;
-  offices: (Office & { seat: Seat | null; spent: Spent })[]; joint: Spent; minutes: Minute[];
+  address: string;
+  name: string;
+  rules: Rules;
+  roll: number;
+  motions: number;
+  members: Member[];
+  balance: bigint;
+  offices: (Office & { seat: Seat | null; spent: Spent })[];
+  joint: Spent;
+  minutes: Minute[];
 }
 export const motion: {
-  elect(office: string, who: string): Business; vacate(office: string): Business; admit(who: string): Business; expel(who: string): Business;
-  spend(to: string, amount: bigint): Business; permit(address: string): Business; forbid(address: string): Business; mandate(office: Office): Business;
+  elect(office: string, who: string): Business;
+  vacate(office: string): Business;
+  admit(who: string): Business;
+  expel(who: string): Business;
+  spend(to: string, amount: bigint): Business;
+  permit(address: string): Business;
+  forbid(address: string): Business;
+  mandate(office: Office): Business;
 };
 type Pays = { payer?: Keypair };
 export class Club {
   constructor(chain: Chain, address: string);
-  chain: Chain; address: string;
+  chain: Chain;
+  address: string;
   state(): Promise<ClubState>;
   op(fn: string, args: Record<string, unknown>): xdr.Operation;
   callMotion(person: Person, business: Business, opts?: Pays): Promise<Sent & { id: number }>;
@@ -64,9 +146,24 @@ export class Club {
   enact(person: Person, id: number, opts?: Pays): Promise<Sent>;
   resign(person: Person, office: string, opts?: Pays): Promise<Sent>;
   pay(to: string, amount: bigint, officers: Officer[], payer: Keypair | KeyPerson | WalletPerson): Promise<Sent>;
-  signPayment(to: string, amount: bigint, officers: Officer[], payer: Keypair, ledgers?: number): Promise<{ entry: xdr.SorobanAuthorizationEntry }>;
-  readPayment(text: string): { to: string; amount: bigint; signers: { address: string; signed: boolean }[]; untilLedger: number };
-  finishPayment(text: string, officer: Officer, payer: Keypair | KeyPerson | WalletPerson): Promise<Sent | { code: string }>;
+  signPayment(
+    to: string,
+    amount: bigint,
+    officers: Officer[],
+    payer: Keypair,
+    ledgers?: number,
+  ): Promise<{ entry: xdr.SorobanAuthorizationEntry }>;
+  readPayment(text: string): {
+    to: string;
+    amount: bigint;
+    signers: { address: string; signed: boolean }[];
+    untilLedger: number;
+  };
+  finishPayment(
+    text: string,
+    officer: Officer,
+    payer: Keypair | KeyPerson | WalletPerson,
+  ): Promise<Sent | { code: string }>;
   act(op: xdr.Operation, person: Person, opts?: Pays): Promise<Sent>;
   dues(): Promise<{ number: number; amount: bigint; hash: string; at: number }[]>;
 }
@@ -74,26 +171,69 @@ export function duesAddress(club: string, number: bigint | number): string;
 /** notice: still running. carried: ready to use. short: not enough votes yet. lapsed: too late. */
 export function motionStatus(m: Minute, rules: Rules, now: number): "done" | "notice" | "carried" | "short" | "lapsed";
 export function clubReason(error: unknown, club: string): Reason | null;
-export function found(chain: Chain, registry: string, founder: Person, club: {
-  name: string; rules: Omit<Rules, "coin">; offices: Office[]; members: string[]; first: [string, string][];
-}): Promise<Sent & { club: Club }>;
+export function found(
+  chain: Chain,
+  registry: string,
+  founder: Person,
+  club: {
+    name: string;
+    rules: Omit<Rules, "coin">;
+    offices: Office[];
+    members: string[];
+    first: [string, string][];
+  },
+): Promise<Sent & { club: Club }>;
 export function clubsFrom(chain: Chain, registry: string, start?: number, limit?: number): Promise<string[]>;
 export function clubCount(chain: Chain, registry: string): Promise<number>;
 export function isClub(chain: Chain, registry: string, address: string): Promise<boolean>;
 
-export interface Line { step: number; label: string; hash: string; ok: boolean; at: number; ledger: number; why?: Reason }
-export interface Cast { key: string; name: string; office?: string }
+export interface Line {
+  step: number;
+  label: string;
+  hash: string;
+  ok: boolean;
+  at: number;
+  ledger: number;
+  why?: Reason;
+}
+export interface Cast {
+  key: string;
+  name: string;
+  office?: string;
+}
 export const CAST: Cast[];
 export type HandoverResult = {
-  club: string; founded: number; state: ClubState; roofer: bigint; clinic: bigint; log: Line[]; motion: number;
+  club: string;
+  founded: number;
+  state: ClubState;
+  roofer: bigint;
+  clinic: bigint;
+  log: Line[];
+  motion: number;
   people: { key: string; name: string; address: string }[];
 };
 export class Handover {
-  constructor(chain: Chain, registry: string, options?: {
-    on?: (line: Line) => void; notice?: number; fund?: bigint; clinic?: bigint; roofer?: bigint;
-    newcomer?: { name: string; address: string; sign: Sign } | null;
-  });
-  chain: Chain; club: Club; fee: Keypair; clinic: Keypair; roofer: Keypair; motion: number; opened: number; notice: number; log: Line[];
+  constructor(
+    chain: Chain,
+    registry: string,
+    options?: {
+      on?: (line: Line) => void;
+      notice?: number;
+      fund?: bigint;
+      clinic?: bigint;
+      roofer?: bigint;
+      newcomer?: { name: string; address: string; sign: Sign } | null;
+    },
+  );
+  chain: Chain;
+  club: Club;
+  fee: Keypair;
+  clinic: Keypair;
+  roofer: Keypair;
+  motion: number;
+  opened: number;
+  notice: number;
+  log: Line[];
   bills: { clinic: bigint; roofer: bigint };
   people: Record<string, Cast & { address: string; keypair?: Keypair; sign?: Sign }>;
   setup(): Promise<void>;
@@ -107,11 +247,18 @@ export class Handover {
   result(): Promise<HandoverResult>;
 }
 export function twoOfThree(chain: Chain): Promise<{
-  address: string; made: string;
-  alone: { status: string; code?: string; inner?: string; hash: string }; two: { status: string; hash: string };
+  address: string;
+  made: string;
+  alone: { status: string; code?: string; inner?: string; hash: string };
+  two: { status: string; hash: string };
 }>;
 
-export interface Attack { key: string; title: string; how: string; want: string }
+export interface Attack {
+  key: string;
+  title: string;
+  how: string;
+  want: string;
+}
 export const ATTACKS: Attack[];
 export class Attacks {
   constructor(handover: Handover);
@@ -119,7 +266,17 @@ export class Attacks {
   run(key: string): Promise<Refused>;
 }
 
-export interface Fragility { signers: number; weights: number[]; toChangeSigners: number; toPay: number; toLoseControl: number; toStopPaying: number }
-export function fragility(account: { signers: { weight: number }[]; thresholds: { high_threshold: number; med_threshold: number } }): Fragility;
+export interface Fragility {
+  signers: number;
+  weights: number[];
+  toChangeSigners: number;
+  toPay: number;
+  toLoseControl: number;
+  toStopPaying: number;
+}
+export function fragility(account: {
+  signers: { weight: number }[];
+  thresholds: { high_threshold: number; med_threshold: number };
+}): Fragility;
 export function verdict(f: Fragility): string;
 export function reason(code: number): Reason;

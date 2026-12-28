@@ -17,10 +17,14 @@ const { state, ...result } = await h.result();
 const c = await compare;
 if (c.alone.inner !== "opBadAuth") throw new Error("the 2-of-3 comparison did not end as expected");
 const record = {
-  ...result, name: state.name, balance: state.balance,
+  ...result,
+  name: state.name,
+  balance: state.balance,
   seats: state.offices.map(({ name, seat }) => ({ office: name, ...seat })),
   compare: { address: c.address, code: c.alone.inner },
 };
-writeFileSync(new URL("../data/recorded.json", import.meta.url),
-  JSON.stringify(record, (_, v) => (typeof v === "bigint" ? v.toString() : v), 1) + "\n");
+writeFileSync(
+  new URL("../data/recorded.json", import.meta.url),
+  JSON.stringify(record, (_, v) => (typeof v === "bigint" ? v.toString() : v), 1) + "\n",
+);
 await h.tidy().catch(() => {});

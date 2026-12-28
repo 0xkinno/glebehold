@@ -3,14 +3,14 @@
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "54",
+   "value": "62",
    "from": "cargo test --workspace",
    "show": true
   },
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "18 of 18",
+   "value": "21 of 21",
    "from": "scripts/plant-bugs.py",
    "show": true
   },
@@ -24,7 +24,7 @@
   {
    "key": "wasm_size",
    "what": "Size of the club contract",
-   "value": "28,198 bytes",
+   "value": "28,863 bytes",
    "from": "scripts/deploy.mjs",
    "show": true
   },
@@ -59,7 +59,7 @@
   {
    "key": "cases_vote",
    "what": "Cases where a vote would have restored control",
-   "value": "2",
+   "value": "1",
    "from": "data/cases.json",
    "show": true
   },
@@ -73,7 +73,7 @@
   {
    "key": "cases_no",
    "what": "Cases where this would not have helped",
-   "value": "32",
+   "value": "33",
    "from": "data/cases.json",
    "show": true
   },
@@ -108,7 +108,7 @@
   {
    "key": "branch_club",
    "what": "A club that is treasurer of another club",
-   "value": "CCWFAEBOSH3EZERT56FURM3RSG32NNO7COFHFW72CZHET4NLYE3E3YSR",
+   "value": "CBMP57PKG6HHBNAJ34H46RF5UXFMLSBECCJMR3M6RU6RJBGBCM3J5237",
    "from": "scripts/branch.mjs",
    "show": false
   }

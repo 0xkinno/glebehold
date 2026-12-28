@@ -5,9 +5,19 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": { "types": "./src/index.d.ts", "default": "./src/index.mjs" },
-    "./passkey": { "types": "./src/passkey.d.ts", "default": "./src/passkey.mjs" }
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./passkey": {
+      "types": "./src/passkey.d.ts",
+      "default": "./src/passkey.mjs"
+    }
   },
-  "scripts": { "test": "node --test" },
-  "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
 }

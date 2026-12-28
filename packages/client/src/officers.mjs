@@ -1,7 +1,14 @@
 // Sign for a body as the people who hold its offices (Protocol 27 delegated auth).
 import {
-  Address, Operation, TransactionBuilder, authorizeEntry,
-  buildAuthorizationEntryPreimage, buildWithDelegatesEntry, hash, rpc, scValToNative,
+  Address,
+  Operation,
+  TransactionBuilder,
+  authorizeEntry,
+  buildAuthorizationEntryPreimage,
+  buildWithDelegatesEntry,
+  hash,
+  rpc,
+  scValToNative,
 } from "./sdk.mjs";
 import { refusal } from "./chain.mjs";
 
@@ -26,7 +33,9 @@ function* leaves(officers) {
 /** Wrap one simulated entry with its officers and collect every signature. */
 export async function signEntryAsOfficers(entry, officers, validUntil, passphrase) {
   let signed = buildWithDelegatesEntry({
-    entry, validUntilLedgerSeq: validUntil, delegates: delegateTree(officers),
+    entry,
+    validUntilLedgerSeq: validUntil,
+    delegates: delegateTree(officers),
   });
   const done = new Set();
   for (const o of leaves(officers)) {
@@ -77,8 +86,10 @@ export async function buildAsBody(server, tx, body, officers, passphrase, check 
     if (mine) check(e);
     auth.push(mine ? await signEntryAsOfficers(e, officers, until, passphrase) : e);
   }
-  const withAuth = TransactionBuilder.cloneFrom(tx).clearOperations()
-    .addOperation(Operation.invokeHostFunction({ func: tx.operations[0].func, auth })).build();
+  const withAuth = TransactionBuilder.cloneFrom(tx)
+    .clearOperations()
+    .addOperation(Operation.invokeHostFunction({ func: tx.operations[0].func, auth }))
+    .build();
   const again = await server.simulateTransaction(withAuth);
   if (!rpc.Api.isSimulationSuccess(again)) throw refusal(again);
   return rpc.assembleTransaction(withAuth, again).build();

@@ -1,5 +1,6 @@
-//! The two published cases coded "a vote would restore control", replayed with
-//! the people the sources describe. See data/cases.json and docs/FINDINGS.md.
+//! Two published cases replayed with the people the sources describe. The first
+//! is the one coded "a vote would restore control". The second is coded "would
+//! not help", and shows what the quorum has to allow for. See data/cases.json and docs/FINDINGS.md.
 #![cfg(test)]
 use super::test::*;
 use super::*;

@@ -9,6 +9,13 @@ import { RabetModule } from "@creit.tech/stellar-wallets-kit/modules/rabet";
 
 StellarWalletsKit.init({
   network: Networks.TESTNET,
-  modules: [new VarialModule(), new xBullModule(), new LobstrModule(), new AlbedoModule(), new HanaModule(), new RabetModule()],
+  modules: [
+    new VarialModule(),
+    new xBullModule(),
+    new LobstrModule(),
+    new AlbedoModule(),
+    new HanaModule(),
+    new RabetModule(),
+  ],
 });
 export const kit = StellarWalletsKit;

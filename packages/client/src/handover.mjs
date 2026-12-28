@@ -24,12 +24,18 @@ export class Handover {
    * @param on      called with { step, label, hash, ok, at, why } for every transaction
    * @param newcomer  someone to sit as the new treasurer instead of Mateo: { name, address, sign }
    */
-  constructor(chain, registry, { on = () => {}, notice = 45, fund = 500n * UNIT, clinic = 40n * UNIT, roofer = 90n * UNIT, newcomer = null } = {}) {
+  constructor(
+    chain,
+    registry,
+    { on = () => {}, notice = 45, fund = 500n * UNIT, clinic = 40n * UNIT, roofer = 90n * UNIT, newcomer = null } = {},
+  ) {
     Object.assign(this, { chain, registry, on, notice, fund, bills: { clinic, roofer }, log: [] });
-    this.people = Object.fromEntries(CAST.map((c) => {
-      const keypair = Keypair.random();
-      return [c.key, { ...c, keypair, address: keypair.publicKey() }];
-    }));
+    this.people = Object.fromEntries(
+      CAST.map((c) => {
+        const keypair = Keypair.random();
+        return [c.key, { ...c, keypair, address: keypair.publicKey() }];
+      }),
+    );
     if (newcomer) this.people.mateo = { key: "mateo", ...newcomer };
     this.fee = Keypair.random();
     this.clinic = Keypair.random();
@@ -48,34 +54,76 @@ export class Handover {
     await chain.friendbot(this.fee.publicKey());
     const everyone = [...Object.values(people).flatMap((p) => p.keypair ?? []), this.clinic, this.roofer];
     const amount = (this.fund / UNIT).toString();
-    this.note(1, "Five members and two suppliers get accounts", await chain.classic([
-      ...everyone.map((k) => Operation.createAccount({ destination: k.publicKey(), startingBalance: "20" })),
-      ...[this.fee, this.clinic, this.roofer].map((k) => Operation.changeTrust({ asset: chain.usdc, source: k.publicKey() })),
-      Operation.pathPaymentStrictReceive({
-        sendAsset: Asset.native(), sendMax: "6000", destination: this.fee.publicKey(), destAsset: chain.usdc, destAmount: amount, path: [],
-      }),
-    ], [this.fee, this.clinic, this.roofer]));
-    const r = await found(chain, this.registry, { address: this.fee.publicKey(), keypair: this.fee }, {
-      name: "Club San Miguel",
-      rules: { notice: BigInt(this.notice), window: DAY, quorum_bps: 5000, term: 365n * DAY, period: 30n * DAY, joint_limit: 400n * UNIT },
-      offices: OFFICES,
-      members: CAST.map((c) => people[c.key].address),
-      first: CAST.filter((c) => c.office).map((c) => [c.office, people[c.key].address]),
-    });
+    this.note(
+      1,
+      "Five members and two suppliers get accounts",
+      await chain.classic(
+        [
+          ...everyone.map((k) => Operation.createAccount({ destination: k.publicKey(), startingBalance: "20" })),
+          ...[this.fee, this.clinic, this.roofer].map((k) =>
+            Operation.changeTrust({ asset: chain.usdc, source: k.publicKey() }),
+          ),
+          Operation.pathPaymentStrictReceive({
+            sendAsset: Asset.native(),
+            sendMax: "6000",
+            destination: this.fee.publicKey(),
+            destAsset: chain.usdc,
+            destAmount: amount,
+            path: [],
+          }),
+        ],
+        [this.fee, this.clinic, this.roofer],
+      ),
+    );
+    const r = await found(
+      chain,
+      this.registry,
+      { address: this.fee.publicKey(), keypair: this.fee },
+      {
+        name: "Club San Miguel",
+        rules: {
+          notice: BigInt(this.notice),
+          window: DAY,
+          quorum_bps: 5000,
+          term: 365n * DAY,
+          period: 30n * DAY,
+          joint_limit: 400n * UNIT,
+        },
+        offices: OFFICES,
+        members: CAST.map((c) => people[c.key].address),
+        first: CAST.filter((c) => c.office).map((c) => [c.office, people[c.key].address]),
+      },
+    );
     this.club = r.club;
     this.note(1, "The club is founded", r);
-    this.note(1, "Money goes in", await chain.invoke(chain.transferOp(this.fee.publicKey(), this.club.address, this.fund), this.fee));
+    this.note(
+      1,
+      "Money goes in",
+      await chain.invoke(chain.transferOp(this.fee.publicKey(), this.club.address, this.fund), this.fee),
+    );
   }
 
-  officer(key) { const { address, keypair, sign } = this.people[key]; return { address, ...(keypair ? { keypair } : { sign }) }; }
+  officer(key) {
+    const { address, keypair, sign } = this.people[key];
+    return { address, ...(keypair ? { keypair } : { sign }) };
+  }
 
   /** 2. The treasurer pays a bill alone. */
   async payClinic() {
-    return this.note(2, "Víctor pays the clinic's supplier", await this.club.pay(this.clinic.publicKey(), this.bills.clinic, [this.officer("victor")], this.fee));
+    return this.note(
+      2,
+      "Víctor pays the clinic's supplier",
+      await this.club.pay(this.clinic.publicKey(), this.bills.clinic, [this.officer("victor")], this.fee),
+    );
   }
   /** 3. The treasurer signs one more payment. Nobody sends it. */
   async signEarly() {
-    this.early = await this.club.signPayment(this.clinic.publicKey(), this.bills.clinic, [this.officer("victor")], this.fee);
+    this.early = await this.club.signPayment(
+      this.clinic.publicKey(),
+      this.bills.clinic,
+      [this.officer("victor")],
+      this.fee,
+    );
     return this.early;
   }
   /** 5. Lucía calls the motion and three members vote for it. */
@@ -85,14 +133,18 @@ export class Handover {
     this.motion = r.id;
     this.note(5, `Lucía calls a vote: ${mateo.name === "You" ? "you" : mateo.name} for treasurer`, r);
     this.opened = r.at;
-    await Promise.all([lucia, ines, daniel].map(async (p) =>
-      this.note(5, `${p.name} votes yes`, await this.club.vote(p, this.motion, true))));
+    await Promise.all(
+      [lucia, ines, daniel].map(async (p) =>
+        this.note(5, `${p.name} votes yes`, await this.club.vote(p, this.motion, true)),
+      ),
+    );
   }
   /** Keep trying until the notice has run out on the network's own clock. */
   async whenCarried(attempt, tick = () => {}) {
     for (let i = 0; ; i++) {
-      try { return await attempt(); }
-      catch (e) {
+      try {
+        return await attempt();
+      } catch (e) {
         if (clubReason(e, this.club.address)?.name !== "NoticeRunning" || i > 240) throw e;
         tick();
         await wait(1500);
@@ -101,15 +153,20 @@ export class Handover {
   }
   /** 6. Mateo signs for the seat as soon as the notice is over. */
   async accept(tick) {
-    return this.note(6, `${this.people.mateo.name} ${this.people.mateo.name === "You" ? "take" : "takes"} the treasurer's seat`,
-      await this.whenCarried(() => this.club.takeOffice(this.people.mateo, this.motion, { payer: this.fee }), tick));
+    return this.note(
+      6,
+      `${this.people.mateo.name} ${this.people.mateo.name === "You" ? "take" : "takes"} the treasurer's seat`,
+      await this.whenCarried(() => this.club.takeOffice(this.people.mateo, this.motion, { payer: this.fee }), tick),
+    );
   }
   /** A payment that would work now. With a newcomer it is the other two officers', so no device has to ask twice. */
   honest() {
-    const officers = this.people.mateo.keypair ? [this.officer("mateo")] : [this.officer("daniel"), this.officer("lucia")];
+    const officers = this.people.mateo.keypair
+      ? [this.officer("mateo")]
+      : [this.officer("daniel"), this.officer("lucia")];
     return { to: this.roofer.publicKey(), amount: UNIT, officers };
   }
-  /** 7. The last treasurer's key, tried again on the open network. */
+  /** 7. The former treasurer's key, tried again on the open network. */
   async tryOldKey() {
     const op = this.chain.transferOp(this.club.address, this.roofer.publicKey(), UNIT);
     const r = await sendRefused(this.club, { op, officers: [this.officer("victor")] }, this.honest(), this.fee);
@@ -121,15 +178,28 @@ export class Handover {
   }
   /** 8. The new treasurer pays the bill that was waiting. */
   async payRoofer() {
-    return this.note(8, `${this.people.mateo.name} ${this.people.mateo.name === "You" ? "pay" : "pays"} the roofer`, await this.club.pay(this.roofer.publicKey(), this.bills.roofer, [this.officer("mateo")], this.fee));
+    return this.note(
+      8,
+      `${this.people.mateo.name} ${this.people.mateo.name === "You" ? "pay" : "pays"} the roofer`,
+      await this.club.pay(this.roofer.publicKey(), this.bills.roofer, [this.officer("mateo")], this.fee),
+    );
   }
 
   /** What the network says at the end, read back rather than remembered. */
   async result() {
     const [state, roofer, clinic] = await Promise.all([
-      this.club.state(), this.chain.balance(this.roofer.publicKey()), this.chain.balance(this.clinic.publicKey())]);
+      this.club.state(),
+      this.chain.balance(this.roofer.publicKey()),
+      this.chain.balance(this.clinic.publicKey()),
+    ]);
     return {
-      club: this.club.address, founded: this.log[1]?.at, state, roofer, clinic, log: this.log, motion: this.motion,
+      club: this.club.address,
+      founded: this.log[1]?.at,
+      state,
+      roofer,
+      clinic,
+      log: this.log,
+      motion: this.motion,
       people: Object.values(this.people).map(({ key, name, address }) => ({ key, name, address })),
     };
   }
@@ -140,9 +210,19 @@ export class Handover {
       const have = await this.chain.balance(k.publicKey());
       if (have === 0n) return;
       const text = `${have / UNIT}.${(have % UNIT).toString().padStart(7, "0")}`;
-      await this.chain.classic([Operation.pathPaymentStrictSend({
-        sendAsset: this.chain.usdc, sendAmount: text, destination: k.publicKey(), destAsset: Asset.native(), destMin: "0.0000001", path: [],
-      })], [k]);
+      await this.chain.classic(
+        [
+          Operation.pathPaymentStrictSend({
+            sendAsset: this.chain.usdc,
+            sendAmount: text,
+            destination: k.publicKey(),
+            destAsset: Asset.native(),
+            destMin: "0.0000001",
+            path: [],
+          }),
+        ],
+        [k],
+      );
     };
     await Promise.all([this.clinic, this.roofer].map(sell));
   }
@@ -156,15 +236,29 @@ export async function twoOfThree(chain) {
   const payer = Keypair.random();
   await chain.friendbot(payer.publicKey());
   const [account, second, third, fresh] = Array.from({ length: 4 }, () => Keypair.random());
-  const made = await chain.classic([
-    Operation.createAccount({ destination: account.publicKey(), startingBalance: "10" }),
-    ...[second, third].map((k) => Operation.setOptions({
-      source: account.publicKey(), signer: { ed25519PublicKey: k.publicKey(), weight: 1 } })),
-    Operation.setOptions({ source: account.publicKey(), masterWeight: 1, lowThreshold: 1, medThreshold: 2, highThreshold: 2 }),
-  ], [payer, account]);
+  const made = await chain.classic(
+    [
+      Operation.createAccount({ destination: account.publicKey(), startingBalance: "10" }),
+      ...[second, third].map((k) =>
+        Operation.setOptions({
+          source: account.publicKey(),
+          signer: { ed25519PublicKey: k.publicKey(), weight: 1 },
+        }),
+      ),
+      Operation.setOptions({
+        source: account.publicKey(),
+        masterWeight: 1,
+        lowThreshold: 1,
+        medThreshold: 2,
+        highThreshold: 2,
+      }),
+    ],
+    [payer, account],
+  );
   const replace = async (...signers) => {
     const tx = (await chain.builder(account.publicKey(), "10000"))
-      .addOperation(Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } })).build();
+      .addOperation(Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }))
+      .build();
     tx.sign(...signers);
     const sent = await chain.rpc.sendTransaction(tx);
     const result = sent.errorResult?.result;

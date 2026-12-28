@@ -1,44 +1,31 @@
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import bundled from "../../../data/runs.json";
+import { useState, type ReactNode } from "react";
 import facts from "../../../docs/FACTS.json";
 import branch from "../../../data/branch.json";
 import { chain, clock, deployment, registry, short } from "../lib/net";
+import { shipped, useRuns } from "../lib/runs";
 import { lastRecord } from "../lib/record";
 import { MinuteBook } from "../art/Scenes";
 import { Spinner, TxLink } from "../parts/Bits";
 
-export interface Run { started: string; ok: boolean; seconds: number; club?: string; error?: string; transactions: { label: string; hash: string; ok: boolean; why?: string }[] }
-const LIVE = "https://raw.githubusercontent.com/0xkinno/glebehold/proof/runs.jsonl";
-
-/** Runs that nobody watched. The live log if it can be reached, otherwise the copy shipped with the page. */
-export function useRuns() {
-  const [runs, setRuns] = useState<Run[]>(bundled.runs as Run[]);
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    let on = true;
-    fetch(LIVE).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => {
-      const list = t.trim().split("\n").map((l) => JSON.parse(l) as Run);
-      if (on && list.length >= bundled.runs.length) { setRuns(list); setLive(true); }
-    }).catch(() => {});
-    return () => { on = false; };
-  }, []);
-  const good = runs.filter((r) => r.ok);
-  return { runs, live, good, refused: good.reduce((n, r) => n + r.transactions.filter((t) => !t.ok).length, 0), last: good.at(-1) };
-}
-
 type Claim = { text: string; ask(): Promise<boolean>; link: ReactNode };
-const horizon = async (hash: string) => (await (await fetch(`${chain.net.horizon}/transactions/${hash}`)).json()) as { successful?: boolean };
+const horizon = async (hash: string) =>
+  (await (await fetch(`${chain.net.horizon}/transactions/${hash}`)).json()) as { successful?: boolean };
 const CLAIMS: Claim[] = [
-  ...lastRecord.log.filter((l) => l.step >= 6).map((l) => ({
-    text: `${l.label}: ${l.ok ? "accepted" : `refused (${l.why?.name})`}`,
-    ask: async () => (await horizon(l.hash)).successful === l.ok, link: <TxLink hash={l.hash}>transaction</TxLink>,
-  })),
-  { text: "The registry founds clubs only from the published code", link: <code>{short(deployment.wasm.glebehold, 6)}</code>,
+  ...lastRecord.log
+    .filter((l) => l.step >= 6)
+    .map((l) => ({
+      text: `${l.label}: ${l.ok ? "accepted" : `refused. ${l.why?.text} (${l.why?.name})`}`,
+      ask: async () => (await horizon(l.hash)).successful === l.ok,
+      link: <TxLink hash={l.hash}>transaction</TxLink>,
+    })),
+  {
+    text: "The registry founds clubs only from the published code",
+    link: <code>{short(deployment.wasm.glebehold, 6)}</code>,
     ask: async () => {
       const { hex, scValToNative } = await import("glebehold-client");
       return hex(scValToNative(await chain.read(registry, "wasm"))) === deployment.wasm.glebehold;
-    } },
+    },
+  },
 ];
 
 export default function Proof() {
@@ -46,26 +33,126 @@ export default function Proof() {
   const [checked, setChecked] = useState<Record<number, boolean | null>>({});
   const [busy, setBusy] = useState(false);
   const recheck = async () => {
-    setBusy(true); setChecked({});
-    await Promise.all(CLAIMS.map(async (c, i) => { const ok = await c.ask().catch(() => null); setChecked((old) => ({ ...old, [i]: ok })); }));
+    setBusy(true);
+    setChecked({});
+    await Promise.all(
+      CLAIMS.map(async (c, i) => {
+        const ok = await c.ask().catch(() => null);
+        setChecked((old) => ({ ...old, [i]: ok }));
+      }),
+    );
     setBusy(false);
   };
-  return <main id="main" className="wrap page">
-    <header className="lead with-art"><div><h1>Proof</h1><p>A script runs a whole handover on the test network again and again with nobody watching. These runs are scripted, not customers. Failures stay in the log.</p></div><MinuteBook /></header>
-    <dl className="figures"><div><dt>handovers finished</dt><dd>{good.length}</dd></div><div><dt>runs that failed</dt><dd>{runs.length - good.length}</dd></div><div><dt>refusals recorded by the network</dt><dd>{refused}</dd></div></dl>
-    <p className="small">{live ? "Read from the live log." : `From the log shipped with this page, last updated ${clock(Date.parse(bundled.updated) / 1000)}.`}</p>
+  return (
+    <main id="main" className="wrap page">
+      <header className="lead with-art">
+        <div>
+          <h1>Proof</h1>
+          <p>
+            A script runs a whole handover on the test network again and again with nobody watching. These runs are
+            scripted, not customers. Failures stay in the log.
+          </p>
+        </div>
+        <MinuteBook />
+      </header>
+      <dl className="figures">
+        <div>
+          <dt>handovers finished</dt>
+          <dd>{good.length}</dd>
+        </div>
+        <div>
+          <dt>runs that failed</dt>
+          <dd>{runs.length - good.length}</dd>
+        </div>
+        <div>
+          <dt>refusals recorded by the network</dt>
+          <dd>{refused}</dd>
+        </div>
+      </dl>
+      <p className="small">
+        {live ? "Read from the live log." : `From the log shipped with this page, last updated ${clock(shipped)}.`}
+      </p>
 
-    <section><h2>Check it yourself</h2><p>Your browser asks the network about each of these now. We do not sit in between.</p>
-      <button type="button" className="btn" disabled={busy} onClick={recheck}>{busy ? <><Spinner />Asking</> : "Ask the network again"}</button>
-      <ul className="claims" aria-live="polite">{CLAIMS.map((c, i) => <li key={c.text} data-ok={checked[i] ?? undefined}><span>{c.text}</span>{c.link}<b>{!(i in checked) ? "" : checked[i] === null ? "No answer" : checked[i] ? "Confirmed" : "Does not match"}</b></li>)}</ul></section>
+      <section>
+        <h2>Check it yourself</h2>
+        <p>Your browser asks the network about each of these now. We do not sit in between.</p>
+        <button type="button" className="btn" disabled={busy} onClick={recheck}>
+          {busy ? (
+            <>
+              <Spinner />
+              Asking
+            </>
+          ) : (
+            "Ask the network again"
+          )}
+        </button>
+        <ul className="claims" aria-live="polite">
+          {CLAIMS.map((c, i) => (
+            <li key={c.text} data-ok={checked[i] ?? undefined}>
+              <span>{c.text}</span>
+              <b>
+                {!(i in checked) ? "" : checked[i] === null ? "No answer" : checked[i] ? "Confirmed" : "Does not match"}
+              </b>
+              {c.link}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-    <section><h2>A club that holds an office in another club</h2><p>{branch.text}</p>
-      <ul className="lines">{branch.log.map((l) => <li key={l.hash} data-ok={l.ok}><span>{l.label}</span><TxLink hash={l.hash}>view</TxLink></li>)}</ul></section>
+      <section>
+        <h2>A club that holds an office in another club</h2>
+        <p>{branch.text}</p>
+        <ul className="lines">
+          {branch.log.map((l) => (
+            <li key={l.hash} data-ok={l.ok}>
+              <span>{l.label}</span>
+              <TxLink hash={l.hash}>view</TxLink>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-    <section><h2>Measured</h2><div className="scroll" tabIndex={0} role="region" aria-label="Measured numbers"><table><thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Where it comes from</th></tr></thead>
-      <tbody>{facts.facts.filter((f) => f.show).map((f) => <tr key={f.key}><td>{f.what}</td><td><code>{f.value}</code></td><td>{f.from}</td></tr>)}</tbody></table></div></section>
+      <section>
+        <h2>Measured</h2>
+        <table className="stack">
+          <thead>
+            <tr>
+              <th scope="col">What</th>
+              <th scope="col">Result</th>
+              <th scope="col">Where it comes from</th>
+            </tr>
+          </thead>
+          <tbody>
+            {facts.facts
+              .filter((f) => f.show)
+              .map((f) => (
+                <tr key={f.key}>
+                  <td>{f.what}</td>
+                  <td data-label="Result">
+                    <code>{f.value}</code>
+                  </td>
+                  <td data-label="From">{f.from}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </section>
 
-    <section><h2>Last runs</h2><ul className="runs">{runs.slice(-24).reverse().map((r) => <li key={r.started} data-ok={r.ok}><span>{clock(Date.parse(r.started) / 1000)}</span>
-      <span>{r.ok ? `Finished in ${r.seconds} s` : `Failed: ${r.error}`}</span>{r.ok && <TxLink hash={r.transactions.at(-1)!.hash}>last payment</TxLink>}</li>)}</ul></section>
-  </main>;
+      <section>
+        <h2>Last runs</h2>
+        <ul className="runs">
+          {runs
+            .slice(-24)
+            .reverse()
+            .map((r) => (
+              <li key={r.started} data-ok={r.ok}>
+                <span>{clock(Date.parse(r.started) / 1000)}</span>
+                <span>{r.ok ? `Finished in ${r.seconds} s` : `Failed: ${r.error}`}</span>
+                {r.ok && <TxLink hash={r.transactions.at(-1)!.hash}>last payment</TxLink>}
+              </li>
+            ))}
+        </ul>
+      </section>
+    </main>
+  );
 }

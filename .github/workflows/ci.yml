@@ -11,13 +11,17 @@ jobs:
       - run: rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none && rustup default 1.100.1
       - uses: actions/cache@v4
         with: { path: "~/.cargo/registry\ntarget", key: "cargo-${{ hashFiles('Cargo.lock') }}" }
+      - name: Stellar CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSL https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: stellar contract build
       - run: cargo test --workspace --locked
       - name: Every bug planted in the contract must be caught
         run: python3 scripts/plant-bugs.py
       - name: The deployed code is this code
-        run: |
-          curl -sSL https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$RUNNER_TEMP"
-          STELLAR="$RUNNER_TEMP/stellar" scripts/verify-deployed.sh
+        run: scripts/verify-deployed.sh
   site:
     runs-on: ubuntu-latest
     steps:
@@ -25,7 +29,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run format:check
       - run: npm test
       - run: npm run facts -- --check
       - run: npm run build
       - run: npm run verify
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

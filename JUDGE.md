@@ -2,7 +2,7 @@
 
 1. **Two minutes, in the browser.** Open https://glebehold.vercel.app/handover and press "Run every step for me". Each line links to its transaction. Tick "Take the seat yourself" first if you want to be the new treasurer, with a passkey.
 2. **One minute.** On https://glebehold.vercel.app/break, set up a club and send all eight attacks. Each one lands on the network as a failed transaction with its reason.
-3. **Three minutes, in a terminal.**
+3. **Five minutes, in a terminal.**
    ```bash
    git clone https://github.com/0xkinno/glebehold && cd glebehold && npm install
    ```

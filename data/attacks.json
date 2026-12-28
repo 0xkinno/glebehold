@@ -4,7 +4,7 @@
  "checks": 21,
  "refusals": [
   {
-   "attack": "The last treasurer pays",
+   "attack": "The former treasurer pays",
    "error": "NotInOffice",
    "hash": "59b92393e51e9a25d3fa300a2a3bb547a02eae79ba9ed938732b3388ee713691"
   },

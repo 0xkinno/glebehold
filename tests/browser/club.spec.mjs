@@ -3,7 +3,12 @@ import { expect, test } from "@playwright/test";
 const RECEIVER = "CDMP7KLGOSW6C4FGC36UG5KBXJNC33TQHCKBZCUHVGP7GVEVOJ4LTLME";
 const worked = (page, text = "done") => expect(page.locator(`.notice.good:has-text("${text}")`).first()).toBeVisible();
 
-test("found a club with the in-page wallet, then pay, vote, share a payment between two devices, and disconnect", async ({ page, context, browser, baseURL }) => {
+test("found a club with the in-page wallet, then pay, vote, share a payment between two devices, and disconnect", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
   await page.goto("/found");
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("button", { name: /Test wallet/ }).click();
@@ -11,7 +16,11 @@ test("found a club with the in-page wallet, then pay, vote, share a payment betw
   await page.getByLabel("Name").fill("Peña Los Gavilanes");
   await page.getByRole("button", { name: /Add two test members/ }).click();
   await expect(page.locator(".roll li")).toHaveCount(3);
-  for (let i = 0; i < 3; i++) await page.getByLabel("Held first by").nth(i).selectOption({ index: i + 1 });
+  for (let i = 0; i < 3; i++)
+    await page
+      .getByLabel("Held first by")
+      .nth(i)
+      .selectOption({ index: i + 1 });
   await page.getByLabel("Notice before").selectOption({ index: 0 });
   await page.getByRole("button", { name: "Found the club" }).click();
   await page.waitForURL(/\/club\//);

@@ -32,6 +32,7 @@ export function verdict(f) {
   if (f.toLoseControl === 0) return "Nobody can change who controls this account, even with everyone present.";
   if (f.signers === 1) return "One key controls this account. Lose it and nobody can change who controls it.";
   if (f.toLoseControl === 1) return "Lose one more person and nobody can change who controls this account.";
-  if (f.toLoseControl >= f.signers) return `Any one of its ${f.signers} signers can change who controls this account, alone.`;
+  if (f.toLoseControl >= f.signers)
+    return `Any one of its ${f.signers} signers can change who controls this account, alone.`;
   return `This account can lose ${f.toLoseControl - 1} ${f.toLoseControl === 2 ? "person" : "people"}. After ${f.toLoseControl}, nobody can change who controls it.`;
 }

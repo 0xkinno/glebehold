@@ -25,19 +25,22 @@ const utf8 = (text) => new TextEncoder().encode(text);
 /** Ask the device for a new passkey, then give it an account on Stellar. `payer` covers the fee. */
 export async function newPasskey(chain, payer, name) {
   const site = location.hostname;
-  const made = await navigator.credentials.create({ publicKey: {
-    challenge: crypto.getRandomValues(new Uint8Array(32)),
-    rp: { id: site, name: "Glebehold" },
-    user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
-    pubKeyCredParams: [{ type: "public-key", alg: -7 }], // ES256, the curve the network can check
-    authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
-    timeout: 120_000,
-  } });
+  const made = await navigator.credentials.create({
+    publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { id: site, name: "Glebehold" },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }], // ES256, the curve the network can check
+      authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
+      timeout: 120_000,
+    },
+  });
   const spki = made.response.getPublicKey?.();
   if (!spki) throw new Error("This browser does not share the passkey's public key");
   const key = new Uint8Array(spki).slice(-65); // the last 65 bytes are the point itself
   const op = Operation.createCustomContract({
-    address: Address.fromString(payer.publicKey()), wasmHash: unhex(passkeyHash),
+    address: Address.fromString(payer.publicKey()),
+    wasmHash: unhex(passkeyHash),
     constructorArgs: SPEC.funcArgsToScVals("__constructor", { key, site: hash(utf8(site)) }),
     salt: crypto.getRandomValues(new Uint8Array(32)),
   });
@@ -48,18 +51,28 @@ export async function newPasskey(chain, payer, name) {
 /** A person from an address and a credential id. The id is public; the key stays in the device. */
 export function passkey(address, credential) {
   return {
-    address, credential,
+    address,
+    credential,
     async sign(_preimage, payload) {
-      const got = await navigator.credentials.get({ publicKey: {
-        challenge: payload, rpId: location.hostname, userVerification: "required", timeout: 120_000,
-        allowCredentials: [{ type: "public-key", id: unhex(credential) }],
-      } });
+      const got = await navigator.credentials.get({
+        publicKey: {
+          challenge: payload,
+          rpId: location.hostname,
+          userVerification: "required",
+          timeout: 120_000,
+          allowCredentials: [{ type: "public-key", id: unhex(credential) }],
+        },
+      });
       return { signatureScVal: assertion(got.response) };
     },
   };
 }
 
 export function assertion({ authenticatorData, clientDataJSON, signature }) {
-  const part = { authenticator_data: new Uint8Array(authenticatorData), client_data: new Uint8Array(clientDataJSON), signature: compact(new Uint8Array(signature)) };
+  const part = {
+    authenticator_data: new Uint8Array(authenticatorData),
+    client_data: new Uint8Array(clientDataJSON),
+    signature: compact(new Uint8Array(signature)),
+  };
   return SPEC.nativeToScVal(part, ASSERTION);
 }

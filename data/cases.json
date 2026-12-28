@@ -12,7 +12,7 @@
    "quote": "we don’t know the signatories",
    "lasted": "almost three years",
    "verdict": "vote",
-   "why": "The seat would have been filled by a vote. Nobody would have needed the last holder."
+   "why": "The seat would have been filled by a vote. Nobody would have needed the former holder. The bank also disputed a founding document, which a vote does not settle."
   },
   {
    "id": "DRN-4309758",
@@ -23,8 +23,8 @@
    "what": "Three of the four signatories had died and the fourth was seriously ill. The account needed two of them. The charity had also changed its legal form.",
    "quote": "the remaining signatory was unable to act alone to give valid instructions",
    "lasted": "over a year",
-   "verdict": "vote",
-   "why": "The living trustees could have filled the empty seats, if the quorum allowed for members who had died."
+   "verdict": "no",
+   "why": "The old body had been replaced by a new legal one, so there was nobody left to vote in it. Two verdicts fit, and our rule takes the one against us."
   },
   {
    "id": "DRN-5035210",
@@ -310,7 +310,7 @@
    "url": "https://www.financial-ombudsman.org.uk/decision/DRN-3123977.pdf",
    "what": "The bank removed every trustee from the account on the word of someone with a similar name. Nobody noticed for three years.",
    "quote": "a person of a similar name had signed the mandate change request",
-   "lasted": "over a year after it was found",
+   "lasted": "until May 2019",
    "verdict": "no",
    "why": "This was a bank error."
   },

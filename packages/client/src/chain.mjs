@@ -1,7 +1,19 @@
 // Talking to Stellar: accounts, sending, waiting, reading. Runs in Node and in the browser.
 import {
-  Account, Address, Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder,
-  StrKey, nativeToScVal, rpc, scValToNative, xdr,
+  Account,
+  Address,
+  Asset,
+  BASE_FEE,
+  Horizon,
+  Keypair,
+  Networks,
+  Operation,
+  TransactionBuilder,
+  StrKey,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+  xdr,
 } from "./sdk.mjs";
 
 export const TESTNET = {
@@ -22,7 +34,9 @@ export function units(text) {
   return BigInt(m[1]) * UNIT + BigInt((m[2] ?? "").padEnd(7, "0"));
 }
 export function money(value) {
-  const v = BigInt(value), sign = v < 0n ? "-" : "", a = v < 0n ? -v : v;
+  const v = BigInt(value),
+    sign = v < 0n ? "-" : "",
+    a = v < 0n ? -v : v;
   const cents = (a % UNIT).toString().padStart(7, "0").replace(/0+$/, "");
   const whole = (a / UNIT).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return sign + whole + (cents ? "." + cents.padEnd(2, "0") : "");
@@ -37,7 +51,10 @@ function patient(server) {
   let running = 0;
   const queue = [];
   const slot = () => (running < 4 ? (running++, Promise.resolve()) : new Promise((r) => queue.push(r)));
-  const free = () => { const next = queue.shift(); next ? next() : running--; };
+  const free = () => {
+    const next = queue.shift();
+    next ? next() : running--;
+  };
   const busy = (text) => /queue full|retry later|too many|429|50[234]|fetch failed|network error/i.test(text ?? "");
   for (const name of ["simulateTransaction", "getTransaction", "getLedgerEntries", "getLatestLedger", "getEvents"]) {
     const ask = server[name].bind(server);
@@ -48,10 +65,14 @@ function patient(server) {
           try {
             const got = await ask(...args);
             if (i === 7 || !busy(got?.error)) return got;
-          } catch (e) { if (i === 7 || !busy(e.message)) throw e; }
+          } catch (e) {
+            if (i === 7 || !busy(e.message)) throw e;
+          }
           await pause(400 * 2 ** Math.min(i, 4) + Math.random() * 300);
         }
-      } finally { free(); }
+      } finally {
+        free();
+      }
     };
   }
   return server;
@@ -65,7 +86,9 @@ export class Chain {
     this.usdc = new Asset("USDC", net.usdcIssuer);
     this.coin = this.usdc.contractId(net.passphrase);
   }
-  link(hash) { return `${this.net.explorer}/tx/${hash}`; }
+  link(hash) {
+    return `${this.net.explorer}/tx/${hash}`;
+  }
 
   async friendbot(address) {
     for (let i = 0; ; i++) {
@@ -80,15 +103,20 @@ export class Chain {
   /** The account as RPC sees it, waiting out the moment before a new one is visible. */
   async account(address) {
     for (let i = 0; ; i++) {
-      try { return await this.rpc.getAccount(address); }
-      catch (e) { if (i === 8) throw e; await pause(1000); }
+      try {
+        return await this.rpc.getAccount(address);
+      } catch (e) {
+        if (i === 8) throw e;
+        await pause(1000);
+      }
     }
   }
 
   async builder(source, fee = BASE_FEE) {
     const a = await this.account(source);
     return new TransactionBuilder(new Account(a.accountId(), a.sequenceNumber()), {
-      fee, networkPassphrase: this.net.passphrase,
+      fee,
+      networkPassphrase: this.net.passphrase,
     }).setTimeout(120);
   }
 
@@ -98,7 +126,10 @@ export class Chain {
     for (let i = 0; ; i++) {
       const sent = await this.rpc.sendTransaction(tx);
       if (sent.status === "PENDING" || sent.status === "DUPLICATE") break;
-      if (sent.status === "TRY_AGAIN_LATER" && i < 6) { await pause(2000); continue; }
+      if (sent.status === "TRY_AGAIN_LATER" && i < 6) {
+        await pause(2000);
+        continue;
+      }
       throw new Error(`The network did not take the transaction: ${sent.errorResult?.result?.type ?? sent.status}`);
     }
     // Until its time limit has passed, the network may still accept it. Reporting a
@@ -106,13 +137,17 @@ export class Chain {
     const deadline = Number((tx.innerTransaction ?? tx).timeBounds?.maxTime ?? Date.now() / 1000 + 150);
     for (let i = 1; ; i++) {
       const got = await this.rpc.getTransaction(hash);
-      if (got.status === "SUCCESS") return { hash, ok: true, ledger: got.ledger, at: Number(got.createdAt), value: got.returnValue, got };
+      if (got.status === "SUCCESS")
+        return { hash, ok: true, ledger: got.ledger, at: Number(got.createdAt), value: got.returnValue, got };
       if (got.status === "FAILED") {
         if (mayFail) return { hash, ok: false, ledger: got.ledger, at: Number(got.createdAt), got };
         throw Object.assign(new Error(`Transaction ${hash} failed on the network`), { failed: hash });
       }
       if (Number(got.latestLedgerCloseTime) > deadline)
-        throw Object.assign(new Error("The network was too busy and dropped this. Nothing happened, so it is safe to try again."), { failed: hash });
+        throw Object.assign(
+          new Error("The network was too busy and dropped this. Nothing happened, so it is safe to try again."),
+          { failed: hash },
+        );
       if (i % 10 === 0) await this.rpc.sendTransaction(tx).catch(() => {}); // a busy node can forget it
       await pause(1000);
     }
@@ -145,7 +180,9 @@ export class Chain {
   async read(contract, fn, args = []) {
     const source = new Account(Keypair.random().publicKey(), "0");
     const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
-      .setTimeout(60).addOperation(Operation.invokeContractFunction({ contract, function: fn, args })).build();
+      .setTimeout(60)
+      .addOperation(Operation.invokeContractFunction({ contract, function: fn, args }))
+      .build();
     const sim = await this.rpc.simulateTransaction(tx);
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
     return sim.result.retval;
@@ -157,28 +194,46 @@ export class Chain {
 
   transferOp(from, to, amount) {
     return Operation.invokeContractFunction({
-      contract: this.coin, function: "transfer",
-      args: [Address.fromString(from).toScVal(), Address.fromString(to).toScVal(), nativeToScVal(amount, { type: "i128" })],
+      contract: this.coin,
+      function: "transfer",
+      args: [
+        Address.fromString(from).toScVal(),
+        Address.fromString(to).toScVal(),
+        nativeToScVal(amount, { type: "i128" }),
+      ],
     });
   }
 
   approveOp(from, spender, amount, untilLedger) {
     return Operation.invokeContractFunction({
-      contract: this.coin, function: "approve",
-      args: [Address.fromString(from).toScVal(), Address.fromString(spender).toScVal(),
-        nativeToScVal(amount, { type: "i128" }), nativeToScVal(untilLedger, { type: "u32" })],
+      contract: this.coin,
+      function: "approve",
+      args: [
+        Address.fromString(from).toScVal(),
+        Address.fromString(spender).toScVal(),
+        nativeToScVal(amount, { type: "i128" }),
+        nativeToScVal(untilLedger, { type: "u32" }),
+      ],
     });
   }
 
   /** Buy Circle's test USDC with test XLM on the testnet market. */
   async buyUsdc(keypair, amount, maxXlm = "5000") {
     const text = money(amount).replace(/,/g, "");
-    return this.classic([
-      Operation.changeTrust({ asset: this.usdc }),
-      Operation.pathPaymentStrictReceive({
-        sendAsset: Asset.native(), sendMax: maxXlm, destination: keypair.publicKey(), destAsset: this.usdc, destAmount: text, path: [],
-      }),
-    ], [keypair]);
+    return this.classic(
+      [
+        Operation.changeTrust({ asset: this.usdc }),
+        Operation.pathPaymentStrictReceive({
+          sendAsset: Asset.native(),
+          sendMax: maxXlm,
+          destination: keypair.publicKey(),
+          destAsset: this.usdc,
+          destAmount: text,
+          path: [],
+        }),
+      ],
+      [keypair],
+    );
   }
 }
 
@@ -198,12 +253,14 @@ export function refusal(sim) {
 export function codeFrom(events, contract) {
   for (const d of events ?? []) {
     const { contractId, body } = d.event;
-    if (!contractId || body.v0.topics[0]?.type !== "scvSymbol" || scValToNative(body.v0.topics[0]) !== "error") continue;
+    if (!contractId || body.v0.topics[0]?.type !== "scvSymbol" || scValToNative(body.v0.topics[0]) !== "error")
+      continue;
     const raised = body.v0.topics[1] && scValToNative(body.v0.topics[1]);
     // The host's summary: ["failed account authentication with error", account, code]
     const data = scValToNative(body.v0.data);
     if (Array.isArray(data) && data[1] === contract && data[2]?.type === "contract") return data[2].code;
-    if (raised?.type === "contract" && StrKey.encodeContract(contractId.value ?? contractId) === contract) return raised.code;
+    if (raised?.type === "contract" && StrKey.encodeContract(contractId.value ?? contractId) === contract)
+      return raised.code;
   }
   return null;
 }

@@ -1,0 +1,14 @@
+packages/client/src/spec.mjs
+data
+docs
+design
+deployments
+target
+dist
+test_snapshots
+reference
+.local
+*.md
+package-lock.json
+*.html
+.github

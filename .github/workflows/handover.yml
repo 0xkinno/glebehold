@@ -1,15 +1,16 @@
-# One scripted handover on testnet about every ten minutes. Each run, good or bad,
-# is added to runs.jsonl on the proof branch.
+# Scripted handovers on testnet, about every ten minutes. Each run, good or bad, is
+# added to runs.jsonl on the proof branch. GitHub often skips frequent schedules, so
+# one job keeps going for most of six hours and the hourly schedule only replaces it.
 name: handover
 on:
-  schedule: [{ cron: "*/10 * * * *" }]
+  schedule: [{ cron: "7 * * * *" }]
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: handover }
+concurrency: { group: handover, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,15 +18,16 @@ jobs:
       - run: npm ci --omit=dev -w glebehold-client
       - uses: actions/checkout@v4
         with: { ref: proof, path: proof }
-      - id: loop
-        run: node scripts/loop.mjs --out proof/runs.jsonl
-        continue-on-error: true
-      - working-directory: proof
-        run: |
-          git config user.name "0xkinno"
-          git config user.email "140649226+0xkinno@users.noreply.github.com"
-          git add runs.jsonl
-          git commit -m "Record a scripted handover"
-          git push
-      - if: steps.loop.outcome == 'failure'
-        run: exit 1
+      - run: |
+          git -C proof config user.name "0xkinno"
+          git -C proof config user.email "140649226+0xkinno@users.noreply.github.com"
+          end=$((SECONDS + 20400))
+          while [ $SECONDS -lt $end ]; do
+            next=$((SECONDS + 600))
+            timeout 540 node scripts/loop.mjs --out proof/runs.jsonl || echo "::warning::a scripted handover failed"
+            if ! git -C proof diff --quiet; then
+              git -C proof commit -qam "Record a scripted handover"
+              git -C proof pull -q --rebase && git -C proof push -q
+            fi
+            [ $SECONDS -lt $next ] && sleep $((next - SECONDS))
+          done

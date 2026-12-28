@@ -11,5 +11,11 @@ export default defineConfig({
   expect: { timeout: 60_000 },
   reporter: [["list"]],
   use: { baseURL, viewport: { width: 1440, height: 900 }, actionTimeout: 60_000, screenshot: "only-on-failure" },
-  webServer: process.env.BASE_URL ? undefined : { command: "npm run build && npm run preview -w app -- --port 4173 --host localhost", url: baseURL, reuseExistingServer: true },
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: "npm run build && npm run preview -w app -- --port 4173 --host localhost",
+        url: baseURL,
+        reuseExistingServer: true,
+      },
 });

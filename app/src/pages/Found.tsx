@@ -7,9 +7,22 @@ import { AcceptScene } from "../art/Scenes";
 import { Copy, Problem, Spinner } from "../parts/Bits";
 
 const DAY = 86_400n;
-const NOTICES = [["60", "1 minute (to try it out)"], ["3600", "1 hour"], ["259200", "3 days"], ["604800", "7 days"]] as const;
-const TERMS = [["180", "6 months"], ["365", "1 year"], ["730", "2 years"]] as const;
-const START = [{ name: "treasurer", one: "100", period: "250" }, { name: "chair", one: "0", period: "0" }, { name: "secretary", one: "0", period: "0" }];
+const NOTICES = [
+  ["60", "1 minute (to try it out)"],
+  ["3600", "1 hour"],
+  ["259200", "3 days"],
+  ["604800", "7 days"],
+] as const;
+const TERMS = [
+  ["180", "6 months"],
+  ["365", "1 year"],
+  ["730", "2 years"],
+] as const;
+const START = [
+  { name: "treasurer", one: "100", period: "250" },
+  { name: "chair", one: "0", period: "0" },
+  { name: "secretary", one: "0", period: "0" },
+];
 
 export default function Found() {
   const { me, ask, meet } = useSession();
@@ -23,63 +36,283 @@ export default function Found() {
   const [quorum, setQuorum] = useState(50);
   const [term, setTerm] = useState<string>("365");
   const [busy, setBusy] = useState("");
-  const [wrong, setWrong] = useState("");
-  const seats = () => offices.flatMap((o): [string, string][] => (all.some((m) => m.address === o.holder) ? [[o.name, o.holder]] : []));
+  const [wrong, setWrongAt] = useState({ text: "", at: "" });
+  /** Say what is wrong next to the field it is about, and go there. */
+  const setWrong = (text: string, at = "") => {
+    setWrongAt({ text, at });
+    if (at) document.getElementById(at)?.focus();
+  };
+  const near = (at: string) => <Problem>{wrong.at === at && wrong.text}</Problem>;
+  const seats = () =>
+    offices.flatMap((o): [string, string][] => (all.some((m) => m.address === o.holder) ? [[o.name, o.holder]] : []));
   const all = me ? [{ label: "You", address: me.address }, ...members] : members;
 
   const add = () => {
-    const a = adding.trim(); setWrong("");
-    try { Address.fromString(a); } catch { return setWrong("That is not a Stellar address. It starts with G or C."); }
-    if (all.some((m) => m.address === a)) return setWrong("This person is already on the list.");
-    setMembers([...members, { label: `Member ${all.length + 1}`, address: a }]); setAdding("");
+    const a = adding.trim();
+    setWrong("");
+    try {
+      Address.fromString(a);
+    } catch {
+      return setWrong("That is not a Stellar address. It starts with G or C.", "member");
+    }
+    if (all.some((m) => m.address === a)) return setWrong("This person is already on the list.", "member");
+    setMembers([...members, { label: `Member ${all.length + 1}`, address: a }]);
+    setAdding("");
   };
   const makeTest = async () => {
-    setBusy("Making two test members"); setWrong("");
+    setBusy("Making two test members");
+    setWrong("");
     try {
       const made = [0, 1].map((i) => ({ name: `Test member ${members.length + i + 1}`, k: Keypair.random() }));
-      await chain.classic(made.map((x) => Operation.createAccount({ destination: x.k.publicKey(), startingBalance: "20" })), [await feeAccount()]);
+      await chain.classic(
+        made.map((x) => Operation.createAccount({ destination: x.k.publicKey(), startingBalance: "20" })),
+        [await feeAccount()],
+      );
       meet(made.map((x) => ({ name: x.name, address: x.k.publicKey(), secret: x.k.secret() })));
       setMembers([...members, ...made.map((x) => ({ label: x.name, address: x.k.publicKey() }))]);
-    } catch (e) { setWrong(said(e)); } finally { setBusy(""); }
+    } catch (e) {
+      setWrong(said(e));
+    } finally {
+      setBusy("");
+    }
   };
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setWrong("");
+    e.preventDefault();
+    setWrong("");
     if (!me) return ask();
-    if (!name.trim()) return setWrong("Give the club a name.");
-    if (all.length < 3) return setWrong("A club needs at least three members.");
+    if (!name.trim()) return setWrong("Give the club a name.", "club-name");
+    if (all.length < 3) return setWrong("A club needs at least three members.", "member");
+    if (new TextEncoder().encode(name.trim()).length > 64) return setWrong("That name is too long.", "club-name");
+    for (const [id, text] of [
+      ...offices.flatMap((o) => [
+        [`${o.name}-one`, o.one],
+        [`${o.name}-period`, o.period],
+      ]),
+      ["joint", joint],
+    ])
+      try {
+        units(text!);
+      } catch (err) {
+        return setWrong((err as Error).message, id);
+      }
     setBusy("Founding the club");
     try {
       // Someone without a classic account, such as a passkey, has the fee account press the button.
-      const founder: Person = "keypair" in me.person || "signTransaction" in me.person ? me.person : await feeAccount().then((keypair) => ({ address: keypair.publicKey(), keypair }));
+      const founder: Person =
+        "keypair" in me.person || "signTransaction" in me.person
+          ? me.person
+          : await feeAccount().then((keypair) => ({ address: keypair.publicKey(), keypair }));
       const r = await found(chain, registry, founder, {
-        name: name.trim(), members: all.map((m) => m.address),
-        rules: { notice: BigInt(notice), window: 7n * DAY, quorum_bps: quorum * 100, term: BigInt(term) * DAY, period: 30n * DAY, joint_limit: units(joint) },
+        name: name.trim(),
+        members: all.map((m) => m.address),
+        rules: {
+          notice: BigInt(notice),
+          window: 7n * DAY,
+          quorum_bps: quorum * 100,
+          term: BigInt(term) * DAY,
+          period: 30n * DAY,
+          joint_limit: units(joint),
+        },
         offices: offices.map((o) => ({ name: o.name, per_payment: units(o.one), per_period: units(o.period) })),
         first: seats(),
       });
       go(`/club/${r.club.address}`);
-    } catch (err) { setWrong(/BadRules|#21/.test(String((err as { detail?: string }).detail)) ? "The club did not accept these rules. Check that no limit for one payment is higher than the limit per period." : said(err)); }
-    finally { setBusy(""); }
+    } catch (err) {
+      setWrong(
+        /BadRules|#21/.test(String((err as { detail?: string }).detail))
+          ? "The club did not accept these rules. Check that no limit for one payment is higher than the limit per period."
+          : said(err),
+      );
+    } finally {
+      setBusy("");
+    }
   };
   const set = (i: number, patch: object) => setOffices(offices.map((o, k) => (k === i ? { ...o, ...patch } : o)));
 
-  return <main id="main" className="wrap page">
-    <header className="lead with-art"><div><h1>Start a club</h1><p>Set who belongs, which offices there are and how much each may send. After founding, only a vote of the members can change it. We cannot, and neither can the officers.</p></div><AcceptScene /></header>
-    <form className="form found" onSubmit={submit}>
-      <section><h2>The club</h2><label>Name<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Club San Miguel" /></label></section>
-      <section><h2>Members</h2>
-        {!me && <p>Connect first, so you are a member yourself. <button type="button" className="btn small" onClick={ask}>Connect</button></p>}
-        <ul className="roll">{all.map((m) => <li key={m.address}><b>{m.label}</b><Copy text={m.address} />{m.label !== "You" && <button type="button" className="quiet" onClick={() => { setMembers(members.filter((x) => x !== m)); setOffices(offices.map((o) => (o.holder === m.address ? { ...o, holder: "" } : o))); }}>Remove</button>}</li>)}</ul>
-        <div className="row"><label htmlFor="member" className="sr">Stellar address of a member</label><input id="member" value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="G… or C…" autoComplete="off" spellCheck={false} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" className="btn alt" onClick={add}>Add</button></div>
-        <button type="button" className="quiet" disabled={!!busy} onClick={makeTest}>Add two test members for me</button></section>
-      <section><h2>Offices</h2>{offices.map((o, i) => <fieldset className="office" key={o.name}><legend>{o.name}</legend>
-        <label>Held first by<select value={all.some((m) => m.address === o.holder) ? o.holder : ""} onChange={(e) => set(i, { holder: e.target.value })}><option value="">Nobody yet</option>{all.map((m) => <option key={m.address} value={m.address}>{m.label}</option>)}</select></label>
-        <label>Alone, per payment<input value={o.one} inputMode="decimal" onChange={(e) => set(i, { one: e.target.value })} /></label><label>Alone, per 30 days<input value={o.period} inputMode="decimal" onChange={(e) => set(i, { period: e.target.value })} /></label></fieldset>)}
-        <label>Two officers together, per 30 days<input value={joint} inputMode="decimal" onChange={(e) => setJoint(e.target.value)} /></label></section>
-      <section><h2>Votes</h2><div className="thirds"><label>Notice before a vote takes effect<select value={notice} onChange={(e) => setNotice(e.target.value)}>{NOTICES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-        <label>Members who must vote<select value={quorum} onChange={(e) => setQuorum(Number(e.target.value))}>{[34, 50, 67].map((q) => <option key={q} value={q}>{q}%</option>)}</select></label>
-        <label>Length of a term<select value={term} onChange={(e) => setTerm(e.target.value)}>{TERMS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label></div><p className="small">Members who have died or left still count until the others vote them out. If you expect to lose touch with people, choose the lower figure.</p></section>
-      <Problem>{wrong}</Problem><button className="btn" disabled={!!busy}>{busy ? <><Spinner />{busy}</> : me ? "Found the club" : "Connect and found the club"}</button>
-    </form>
-  </main>;
+  return (
+    <main id="main" className="wrap page">
+      <header className="lead with-art">
+        <div>
+          <h1>Start a club</h1>
+          <p>
+            Set who belongs, which offices there are and how much each may send. After founding, only a vote of the
+            members can change it. We cannot, and neither can the officers.
+          </p>
+        </div>
+        <AcceptScene />
+      </header>
+      <form className="form found" onSubmit={submit}>
+        <section>
+          <h2>The club</h2>
+          <label>
+            Name
+            <input
+              id="club-name"
+              value={name}
+              maxLength={60}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Club San Miguel"
+            />
+          </label>
+          {near("club-name")}
+        </section>
+        <section>
+          <h2>Members</h2>
+          {!me && (
+            <p>
+              Connect first, so you are a member yourself.{" "}
+              <button type="button" className="btn small" onClick={ask}>
+                Connect
+              </button>
+            </p>
+          )}
+          <ul className="roll">
+            {all.map((m) => (
+              <li key={m.address}>
+                <b>{m.label}</b>
+                <Copy text={m.address} />
+                {m.label !== "You" && (
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => {
+                      setMembers(members.filter((x) => x !== m));
+                      setOffices(offices.map((o) => (o.holder === m.address ? { ...o, holder: "" } : o)));
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="row">
+            <label htmlFor="member" className="sr">
+              Stellar address of a member
+            </label>
+            <input
+              id="member"
+              value={adding}
+              onChange={(e) => setAdding(e.target.value)}
+              placeholder="G… or C…"
+              autoComplete="off"
+              spellCheck={false}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add();
+                }
+              }}
+            />
+            <button type="button" className="btn alt" onClick={add}>
+              Add
+            </button>
+          </div>
+          {near("member")}
+          <button type="button" className="quiet" disabled={!!busy} onClick={makeTest}>
+            Add two test members for me
+          </button>
+        </section>
+        <section>
+          <h2>Offices</h2>
+          {offices.map((o, i) => (
+            <fieldset className="office" key={o.name}>
+              <legend>{o.name}</legend>
+              <label>
+                Held first by
+                <select
+                  value={all.some((m) => m.address === o.holder) ? o.holder : ""}
+                  onChange={(e) => set(i, { holder: e.target.value })}
+                >
+                  <option value="">Nobody yet</option>
+                  {all.map((m) => (
+                    <option key={m.address} value={m.address}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Alone, per payment
+                <input
+                  id={`${o.name}-one`}
+                  value={o.one}
+                  inputMode="decimal"
+                  onChange={(e) => set(i, { one: e.target.value })}
+                />
+              </label>
+              <label>
+                Alone, per 30 days
+                <input
+                  id={`${o.name}-period`}
+                  value={o.period}
+                  inputMode="decimal"
+                  onChange={(e) => set(i, { period: e.target.value })}
+                />
+              </label>
+              {near(`${o.name}-one`)}
+              {near(`${o.name}-period`)}
+            </fieldset>
+          ))}
+          <label>
+            Two officers together, per 30 days
+            <input id="joint" value={joint} inputMode="decimal" onChange={(e) => setJoint(e.target.value)} />
+          </label>
+          {near("joint")}
+        </section>
+        <section>
+          <h2>Votes</h2>
+          <div className="thirds">
+            <label>
+              Notice before a vote takes effect
+              <select value={notice} onChange={(e) => setNotice(e.target.value)}>
+                {NOTICES.map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Members who must vote
+              <select value={quorum} onChange={(e) => setQuorum(Number(e.target.value))}>
+                {[34, 50, 67].map((q) => (
+                  <option key={q} value={q}>
+                    {q}%
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Length of a term
+              <select value={term} onChange={(e) => setTerm(e.target.value)}>
+                {TERMS.map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="small">
+            Members who have died or left still count until the others vote them out. If you expect to lose touch with
+            people, choose the lower figure.
+          </p>
+        </section>
+        {near("")}
+        <button className="btn" disabled={!!busy}>
+          {busy ? (
+            <>
+              <Spinner />
+              {busy}
+            </>
+          ) : me ? (
+            "Found the club"
+          ) : (
+            "Connect and found the club"
+          )}
+        </button>
+      </form>
+    </main>
+  );
 }

@@ -7,7 +7,10 @@ const axe = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const pages = ["/", "/handover", "/clubs", "/check", "/cases", "/break", "/proof", "/found", "/nowhere"];
 
 for (const width of [360, 390, 768, 1024, 1440, 1920])
-  test(`${width} px: nothing overflows, nothing is too small, no accessibility faults`, async ({ browser, baseURL }) => {
+  test(`${width} px: nothing overflows, nothing is too small, no accessibility faults`, async ({
+    browser,
+    baseURL,
+  }) => {
     const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, reducedMotion: "reduce" });
     const page = await context.newPage();
     const errors = [];
@@ -18,13 +21,30 @@ for (const width of [360, 390, 768, 1024, 1440, 1920])
       await page.waitForTimeout(800);
       await page.evaluate(axe);
       const found = await page.evaluate(async () => {
-        const shown = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height ? r : null; };
+        const shown = (e) => {
+          const r = e.getBoundingClientRect();
+          return r.width && r.height ? r : null;
+        };
         const root = document.documentElement;
         return {
           axe: (await globalThis.axe.run()).violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 100)}`),
           sideways: Math.max(0, root.scrollWidth - root.clientWidth),
-          smallText: [...document.querySelectorAll("body *")].filter((e) => !e.children.length && e.textContent.trim() && !e.closest("svg, .sr") && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.outerHTML.slice(0, 80)),
-          smallTargets: [...document.querySelectorAll("button, summary, input:not([type=checkbox]):not([type=radio]), select, .btn, nav a")].filter((e) => shown(e)?.height < 44).map((e) => e.outerHTML.slice(0, 80)),
+          smallText: [...document.querySelectorAll("body *")]
+            .filter(
+              (e) =>
+                !e.children.length &&
+                e.textContent.trim() &&
+                !e.closest("svg, .sr") &&
+                parseFloat(getComputedStyle(e).fontSize) < 13,
+            )
+            .map((e) => e.outerHTML.slice(0, 80)),
+          smallTargets: [
+            ...document.querySelectorAll(
+              "button, summary, input:not([type=checkbox]):not([type=radio]), select, .btn, nav a",
+            ),
+          ]
+            .filter((e) => shown(e)?.height < 44)
+            .map((e) => e.outerHTML.slice(0, 80)),
         };
       });
       expect(found, path).toEqual({ axe: [], sideways: 0, smallText: [], smallTargets: [] });
