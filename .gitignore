@@ -1,0 +1,16 @@
+target/
+node_modules/
+dist/
+.env*
+!.env.example
+reference/
+.local/
+test_snapshots/
+.vercel
+.DS_Store
+GLEBEHOLD_BUILD_INSTRUCTION.md
+HACKATHON_WINNING_SYSTEM_V5.md
+START_HERE.md
+BEAT.md
+TASK.md
+PROGRESS.private.md

@@ -1,0 +1,3 @@
+{ "name": "glebehold-client", "version": "0.1.0", "type": "module", "license": "MIT",
+  "exports": "./src/officers.mjs", "scripts": { "test": "node --test" },
+  "dependencies": { "@stellar/stellar-sdk": "17.4.0" } }

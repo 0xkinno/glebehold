@@ -1,0 +1,1 @@
+{ "name": "glebehold-design", "private": true, "dependencies": { "@fontsource/young-serif": "^6", "@fontsource-variable/schibsted-grotesk": "^6", "@fontsource-variable/martian-mono": "^6" } }

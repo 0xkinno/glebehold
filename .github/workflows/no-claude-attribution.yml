@@ -1,0 +1,41 @@
+name: Block Claude attribution
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  no-claude-attribution:
+    name: no-claude-attribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject Claude authors and trailers
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          shas = subprocess.check_output(["git", "rev-list", "HEAD"], text=True).split()
+          failed = False
+          for sha in shas:
+              raw = subprocess.check_output(
+                  ["git", "show", "-s", "--format=%an%n%ae%n%cn%n%ce%n%B", sha],
+                  text=True, errors="replace")
+              parts = raw.split("\n", 4)
+              if len(parts) < 5:
+                  continue
+              identity, message = " ".join(parts[:4]), parts[4]
+              bad_identity = re.search(r"claude|anthropic", identity, re.I)
+              bad_message = re.search(
+                  r"(?im)^\s*(?:co-authored-by:.*(?:claude|anthropic)"
+                  r"|claude-session:.*|.*generated with.*claude code)", message)
+              if bad_identity or bad_message:
+                  print(f"FAIL: {sha} carries Claude or Anthropic attribution.")
+                  failed = True
+          if failed:
+              sys.exit(1)
+          print(f"PASS: {len(shas)} commits checked, none carries it.")
+          PY
