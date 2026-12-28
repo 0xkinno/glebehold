@@ -53,10 +53,11 @@ async function wake(s: Saved): Promise<Me> {
       sign: async (preimage) => {
         try {
           return bytes((await (await kit()).signAuthEntry(preimage.toXDR("base64"), opts)).signedAuthEntry);
-        } catch (e) {
-          if (/support|implement/i.test(String((e as Error)?.message ?? e)))
-            throw new Error("This wallet can vote but cannot sign a payment as an officer yet. A passkey can.");
-          throw e;
+        } catch {
+          // Wallets report "I cannot sign this" and "the person said no" with the same words.
+          throw new Error(
+            "Your wallet did not sign, so nothing was sent. Varial cannot sign payments for an office yet, and other wallet apps may not either. A passkey can.",
+          );
         }
       },
     },

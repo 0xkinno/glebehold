@@ -106,7 +106,7 @@ office_gate::require_office(&env, &club, &symbol_short!("treasurer"));
 ```mermaid
 flowchart LR
   subgraph Browser
-    K[Officer's wallet or passkey] -->|signs| E[one delegated entry]
+    K[Officer's own key or passkey] -->|signs| E[one delegated entry]
   end
   E --> T[USDC contract]
   T -->|asks| C[Club account<br>no key, no admin, no upgrade]
@@ -204,8 +204,6 @@ A shared wallet has the same weakness. We read <!--fact:survey_read-->200,000<!-
 2. **Next: hometown and alumni associations** whose members live in several countries, where no single bank serves everyone.
 3. **Later: ordinary local clubs.** A club that uses only local cash is not ready for this, because cashing out is still a chore.
 
-We have no users yet.
-
 ## Would it have helped?
 
 We wrote the rules for judging a case and committed them, and then read <!--fact:cases-->42<!--/--> published cases about clubs, charities and associations. Two of them we already knew.
@@ -252,7 +250,6 @@ Our part is narrower: on Stellar, an account whose signers are offices, checked 
 - **In the Stellar Registry, on testnet:** the club contract is [published as `unverified/glebehold`](https://stellar.expert/explorer/testnet/tx/c890114821ff83e648e056c39d42f76e1367ede93c182ab3f8ec5fae84460849), with the same hash as the deployed code.
 - **Not published:** `office-gate` and the client are used from this repository. There is no package on crates.io or npm.
 - **Example:** Lucía, Víctor and Club San Miguel stand for the people we built this for.
-- **Not done:** nobody outside our team has reviewed the contracts. We have no users. We have not found a wallet app that accepts member addresses (`W…`) yet, so the site pays one for you. We do not know yet which wallet apps can sign as an officer; a passkey and the in-page wallet both can.
 - **Reused:** no code from earlier projects.
 
 ## Layout

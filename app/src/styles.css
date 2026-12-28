@@ -1465,6 +1465,11 @@ summary::-webkit-details-marker {
   font: 400 21px var(--serif) !important;
   text-transform: capitalize;
 }
+.office > .small {
+  grid-column: 1 / -1;
+  order: 1;
+  margin: 0;
+}
 .thirds {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

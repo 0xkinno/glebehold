@@ -311,6 +311,12 @@ function Form() {
                   ))}
                 </select>
               </label>
+              {me?.kind === "wallet" && o.holder === me.address && (
+                <p className="small">
+                  Your wallet can vote and take this seat. Varial cannot sign payments for an office yet, and other
+                  wallet apps may not either. If you want to pay bills, connect with a passkey instead.
+                </p>
+              )}
               {near(`${o.name}-by`)}
               <label>
                 Alone, per payment
