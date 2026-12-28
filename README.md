@@ -173,9 +173,9 @@ What it does **not** stop: one person with two wallets who is voted into two off
 
 | | |
 |---|---|
-| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->94<!--/--> |
-| Bugs planted on purpose and caught | <!--fact:planted_bugs-->38 of 38<!--/--> |
-| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->355 of 363<!--/--> |
+| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->95<!--/--> |
+| Bugs planted on purpose and caught | <!--fact:planted_bugs-->41 of 41<!--/--> |
+| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->360 of 368<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->25 of 25<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.8%<!--/--> |
 | Founding a club of five, once | <!--fact:cost_found-->0.98 XLM<!--/--> |

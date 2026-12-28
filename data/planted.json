@@ -1,5 +1,5 @@
 {
- "caught": 38,
+ "caught": 41,
  "bugs": [
   "a term never ends",
   "signatures are not checked",
@@ -11,6 +11,9 @@
   "the quorum is ignored",
   "a quorum can move the money",
   "a losing treasurer keeps signing",
+  "a vote short of its quorum stops the officer",
+  "only a yes can stop the officer",
+  "an expulsion that can never take effect is accepted",
   "a hold never lapses",
   "other contracts are not told of a hold",
   "a hold survives the handover",

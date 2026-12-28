@@ -2,15 +2,15 @@
 
 ## Contract tests
 
-<!--fact:contract_tests-->94<!--/--> tests, run with `stellar contract build && cargo test --workspace`. Signatures in them are real ed25519 and secp256r1 signatures over the same bytes a wallet signs. One test builds random histories of payments, elections, resignations and waiting, and compares every answer with a separate, simpler model of the rules.
+<!--fact:contract_tests-->95<!--/--> tests, run with `stellar contract build && cargo test --workspace`. Signatures in them are real ed25519 and secp256r1 signatures over the same bytes a wallet signs. One test builds random histories of payments, elections, resignations and waiting, and compares every answer with a separate, simpler model of the rules.
 
 ## Bugs planted by hand
 
-`scripts/plant-bugs.py` breaks the contract in one way at a time, such as "a term never ends", and requires a test to fail. Result: <!--fact:planted_bugs-->38 of 38<!--/-->.
+`scripts/plant-bugs.py` breaks the contract in one way at a time, such as "a term never ends", and requires a test to fail. Result: <!--fact:planted_bugs-->41 of 41<!--/-->.
 
 ## Bugs planted by machine
 
-cargo-mutants made 388 small changes to the club contract and the grant desk. 25 did not compile. Of the other 363, the tests catch <!--fact:mutants-->355 of 363<!--/-->. Four of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
+cargo-mutants made 393 small changes to the club contract and the grant desk. 25 did not compile. Of the other 368, the tests catch <!--fact:mutants-->360 of 368<!--/-->. Four of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
 
 Earlier runs missed more. We wrote `contracts/glebehold/src/edges.rs` and part of the grant desk's tests for those. What is left:
 

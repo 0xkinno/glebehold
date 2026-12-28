@@ -52,3 +52,9 @@ for (const width of [360, 390, 768, 1024, 1440, 1920])
     expect(errors).toEqual([]);
     await context.close();
   });
+
+test("if the script never arrives, the page says so", async ({ page }) => {
+  await page.route(/assets\/index.*\.js/, (r) => r.abort());
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Load it again" })).toBeVisible({ timeout: 10_000 });
+});

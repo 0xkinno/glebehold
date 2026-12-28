@@ -17,14 +17,14 @@
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "94",
+   "value": "95",
    "from": "cargo test --workspace",
    "show": true
   },
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "38 of 38",
+   "value": "41 of 41",
    "from": "scripts/plant-bugs.py, data/planted.json",
    "show": true
   },
@@ -45,7 +45,7 @@
   {
    "key": "mutants",
    "what": "Small changes to the contract that its tests catch",
-   "value": "355 of 363",
+   "value": "360 of 368",
    "from": "cargo mutants, data/mutants.json",
    "show": true
   },

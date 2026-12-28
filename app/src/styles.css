@@ -2050,3 +2050,14 @@ blockquote {
     transform: translateY(34px);
   }
 }
+/* Only seen when the script never arrives. It waits, so a normal visit never shows it. */
+.still {
+  padding: 20vh 20px;
+  text-align: center;
+  animation: arrive 0s 5s both !important; /* nothing moves, so it is safe with reduced motion */
+}
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}

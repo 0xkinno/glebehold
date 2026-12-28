@@ -324,3 +324,18 @@ fn using_another_contract_does_not_start_a_spending_period() {
     AsksClient::new(&w.env, &asks).ask(&w.id);
     assert!(!w.env.as_contract(&w.id, || w.env.storage().persistent().has(&Key::Joint)));
 }
+
+#[test]
+fn an_elected_term_ends_exactly_one_term_after_the_seat_was_taken() {
+    let w = world();
+    let id = w.carry(Business::Elect(TR, w.p[2].addr.clone()), &[2, 3, 4]);
+    let taken = w.env.ledger().timestamp();
+    w.c().take_office(&id);
+    let term = w.c().rules().term;
+    let seat = w.c().seat(&TR).unwrap();
+    assert_eq!((seat.holder, seat.until), (w.p[2].addr.clone(), taken + term));
+    w.wait(term - 1);
+    assert_eq!(w.c().acting(&TR), Some(w.p[2].addr.clone()));
+    w.wait(1);
+    assert_eq!(w.c().acting(&TR), None);
+}
