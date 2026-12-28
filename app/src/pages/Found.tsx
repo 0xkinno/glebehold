@@ -32,7 +32,13 @@ const START = [
   { name: "secretary", one: "0", period: "0" },
 ];
 
+/** A form of its own for each account and network it is opened from. */
 export default function Found() {
+  const [params] = useSearchParams();
+  return <Form key={params.toString()} />;
+}
+
+function Form() {
   const { me: person, ask, meet, neighbours } = useSession();
   const go = useNavigate();
   // Coming from an account that several people already share: they are the members.
@@ -40,11 +46,11 @@ export default function Found() {
   const from = params.get("from") ?? "";
   const on = params.get("on") === "testnet" ? "testnet" : "public";
   const me = from ? null : person;
-  const [name, setName] = useKept(`${from}name`, "");
-  const [members, setMembers] = useKept<{ label: string; address: string }[]>(`${from}members`, []);
+  const [name, setName] = useKept(`${from}${on}name`, "");
+  const [members, setMembers] = useKept<{ label: string; address: string }[]>(`${from}${on}members`, []);
   const [adding, setAdding] = useState("");
   const [offices, setOffices] = useKept(
-    `${from}offices`,
+    `${from}${on}offices`,
     START.map((o) => ({ ...o, holder: "" })),
   );
   const [joint, setJoint] = useKept("joint", "400");
@@ -53,18 +59,28 @@ export default function Found() {
   const [term, setTerm] = useState<string>("365");
   const [busy, setBusy] = useState("");
   const [wrong, setWrongAt] = useState({ text: "", at: "" });
+  const [ownKey, setOwnKey] = useState(false);
   useEffect(() => {
-    if (!from || members.length) return;
+    if (!from) return;
     let here = true;
     sharedAccount(from, NETS[on]).then(
-      (a) =>
-        here &&
-        setMembers(
-          a.signers.map((s, i) => ({
-            label: neighbours.find((n) => n.address === s.key)?.name ?? `Signer ${i + 1}`,
-            address: s.key,
-          })),
-        ),
+      (a) => {
+        if (!here) return;
+        // The account's own key is a signer too, but its address is the shared account:
+        // it cannot vote or pay alone, so that person needs an address of their own.
+        const alone = (s: { key: string; weight: number }) => s.key !== from || s.weight >= a.needed;
+        setOwnKey(!a.signers.every(alone));
+        if (!members.length)
+          setMembers(
+            a.signers
+              .filter(alone)
+              .map((s, i) => ({
+                label: neighbours.find((n) => n.address === s.key)?.name ?? `Signer ${i + 1}`,
+                address: s.key,
+              }))
+              .sort((x, y) => x.label.localeCompare(y.label)),
+          );
+      },
       (e) => here && setWrongAt({ text: said(e), at: "member" }),
     );
     return () => {
@@ -187,6 +203,12 @@ export default function Found() {
               {on === "testnet"
                 ? "Name the offices, then move the money in."
                 : "That account is on the main network and Glebehold runs on the test network, so this is a rehearsal. No money moves."}
+            </p>
+          )}
+          {ownKey && !members.some((x) => x.address === from) && (
+            <p className="notice">
+              One signer is the shared account’s own key. In a club that address could not act alone, because it needs
+              the others’ signatures. Add that person below with a wallet address of their own.
             </p>
           )}
           <p>

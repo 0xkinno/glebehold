@@ -22,6 +22,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "overrides": {
+    "axios": "1.23.0"
+  },
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "prettier": "3.10.3"

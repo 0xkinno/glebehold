@@ -24,7 +24,7 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 - Members who have died count until they are voted out. An empty seat can still be filled by two members after the longer notice. Moving money by vote, or removing the people who have died, needs more than half of everyone, so a club that has lost half its members can fill seats and pay within limits but not change itself.
 - Records unused for about four months are archived by the network. Whoever next uses one pays to bring it back; nothing is lost. Anyone can call `extend` beforehand for the account, its offices and its roll.
 - The contract's code is shared by every club and has its own rent. If nobody renews it, the next person to use any club pays, about 43 XLM on testnet. We renewed it when we deployed.
-- A body never goes below three members, and no vote carries on one yes.
+- A body never goes below three members, so with three a vote to expel cannot be called. Emptying that person's seat can. No vote carries on one yes.
 
 ## Things to know
 

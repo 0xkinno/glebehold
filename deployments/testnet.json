@@ -3,25 +3,25 @@
   "deployer": "GAKJF5WAUYP3V26XLJZVUFS7MEVVTYJGXKZNHCQZ7FSDVW4GOAUOOC3Z",
   "coin": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "wasm": {
-    "glebehold": "11cd45b397c2e972d3a0a9e08dc9e7611ae6a87b128c4dfcd331f1ab3e93e99f",
+    "glebehold": "d7e83d484b54f237798850eaf0e3a6c9839a3ab756c69b01a403b780920d7e40",
     "registry": "cf1b3991ddc4a139385896ee15a081284d0c5565cbfcb9670ce429e83a67f2c3",
     "passkey": "b0a052b19e92fefecc66a1063efa0fab25fc197b673f5a0f2f10f49d481906e4",
     "grant_desk": "8963bc6b26745a930d7a767bdf27c926fc2ac747ae69b40b91eaeeda18a0e92b"
   },
   "transactions": {
-    "upload glebehold": "d5eb2be35e0799e02829708c07120ba91783311ab49dd55fc4ebebe5a40daaa9",
-    "upload registry": "9ec066564c11fd5097a3dc58a3545bc4cfb91114a75a4967a5bb549d504d78a4",
-    "upload passkey": "b02b86ef8764d6e7eb730c7910586c0935114b04c2bea1e335b7cb7398ca64d1",
-    "upload grant_desk": "4ad945d92df741998780ee841dc8af5af91bb2d54b5841d65956504c9983fbb7",
-    "renew glebehold": "348d8df8bfa9f783b395eb422e102e76c2be5452538c8a7f780c34f939761efd",
-    "renew registry": "96e6454931a807d6c95d336dc20f0128cd2ecdbbafd4c9026a7bd3e0269d8954",
-    "renew passkey": "fe1bd8a17f9a99adbce54652a79fdb8190a9d7255daeda1e4a9e1594484efad9",
-    "renew grant_desk": "3ef25a6ed23dbb4f9f367dcc08b3807074009e1873585514722d572226467327",
-    "deploy registry": "320c0509c632e6fe048060c62bd88f9dbaa8ac8c66c83a426683b8c1aa3fd804",
-    "deploy grant desk": "9a6755d1c4af2de7c59a9b0351d5b3c1fd111097523f19019cc6822d1945df74"
+    "upload glebehold": "9ffff981997d90f8c205e440176953bc71c06f02298de4c532c81cf2bf91a3b7",
+    "upload registry": "976d024c4ddfe0e6c0be7f0186ca07b0305445bc0db8d5206a720a50a7ad0d98",
+    "upload passkey": "2b3df867f33eb38531435ad542786c0b99b6f98ab69942889bae5c14e027e4ab",
+    "upload grant_desk": "c25fd0e8e1bf47de538a62049c5975f3997430c2c9c089f23e549985713c19a4",
+    "renew glebehold": "2e4b3fc8c7eb54da8db634bc5446f6e98792fc5d6b4f99ee358b68cbc91d5d64",
+    "renew registry": "8a9835f3d20d750b72841d19300c9909aeb7ff81d2f90d726bdfea4757ea04b7",
+    "renew passkey": "0b719222a285ad77a95b4a60358d259adbc6477ac3944ca58e64770791c1bcbe",
+    "renew grant_desk": "6ee1e970e30707d052f2d388f5d049f4c78a3ad3679297b6b6ec320037d11570",
+    "deploy registry": "47d8470e44adfa79528e9f6c825bc3dce73f98ecd0cb38fc5419478a2ca6e95f",
+    "deploy grant desk": "9a6a30b8b7b6af31989f8b579112966736a9a3261c660b3c615e99fa688d4b19"
   },
-  "bytes": 32239,
-  "registry": "CDRVHK2TDWTBZGKJDYBTPGGMOSKUCIVTLKE6P7CWXLZA3EGF765U5VOT",
-  "desk": "CADGZPHEAMXNKVCK3IJQIZYMQBEMYR3O7SISJ6ZUDRFKBCXLGUY7HG62",
-  "deployedAt": "2026-12-28T08:21:06.000Z"
+  "bytes": 32467,
+  "registry": "CBULQFP4DZ5LZIGZSAHW77CNCJJURRMRRN2AAS4YUXHWGGKPJCPMOGBL",
+  "desk": "CCLJGFQYZLFXPPEKD2GRRCNGMEERG6A26OUPKJ6WI73DXNXZV3AEHYXU",
+  "deployedAt": "2026-12-28T09:57:46.000Z"
 }

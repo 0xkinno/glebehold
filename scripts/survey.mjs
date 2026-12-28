@@ -8,7 +8,7 @@ const USDC = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 const LIMIT = 200_000,
   minutes = Number(process.argv[2] ?? 40);
 const end = Date.now() + minutes * 60_000;
-const t = { read: 0, shared: 0, stuckAlready: 0, afterOne: 0, afterTwo: 0, twoOrFewer: 0 };
+const t = { read: 0, shared: 0, stuckAlready: 0, afterOne: 0, afterTwo: 0 };
 const bySigners = {};
 let url = `https://horizon.stellar.org/accounts?asset=${USDC}&limit=200&order=asc`;
 let stopped = "the list ended",
@@ -59,7 +59,6 @@ while (url) {
   url = page._links.next.href;
   if (t.read % 10_000 < 200) console.log(t.read, t.shared, t.afterOne, t.afterTwo);
 }
-delete t.twoOrFewer;
 const pct = (n) => Math.round((1000 * n) / t.shared) / 10;
 const out = {
   asset: USDC,

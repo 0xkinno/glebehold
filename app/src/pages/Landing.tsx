@@ -97,7 +97,7 @@ function Hero() {
         </div>
         <div className="plate" data-seated={seated}>
           <a href={`https://stellar.expert/explorer/testnet/tx/${refused.hash}`} target="_blank" rel="noreferrer">
-            <span>Former treasurer</span>
+            <span>Treasurer voted out</span>
             <strong className="no">Refused</strong>
           </a>
           <a href={`https://stellar.expert/explorer/testnet/tx/${paid.hash}`} target="_blank" rel="noreferrer">
@@ -105,7 +105,7 @@ function Hero() {
             <strong className="yes">Paid {money(lastRecord.roofer)} USDC</strong>
           </a>
           <div>
-            <span>Signatures needed from the former one</span>
+            <span>Signatures needed from the last one</span>
             <strong>0</strong>
           </div>
         </div>
@@ -186,7 +186,7 @@ function Moves() {
     {
       art: <RefusedScene />,
       title: "The old key is refused",
-      text: "From the moment the vote is decided, before the notice even ends. A payment signed earlier fails too.",
+      text: "Once more than half of all members say yes, the old key stops working, even before the notice ends. A payment signed earlier fails too.",
     },
   ];
   return (
@@ -242,7 +242,7 @@ function Limits() {
                 [
                   "Up to 100 USDC a payment and 250 a month.",
                   "Up to 400 USDC a month between them.",
-                  "No officer can send this, not even all of them together.",
+                  "Too large for one payment by officers. In parts, they could send at most 650 USDC a month.",
                 ][level - 1]
               }
             </span>
@@ -396,10 +396,10 @@ function Record() {
     <section className="record">
       <div className="wrap">
         <div>
-          <h2>It runs when nobody is watching</h2>
+          <h2>A script does it alone</h2>
           <p>
-            A script founds a club, moves its office and tries the old key four ways, again and again on the test
-            network. These are scripted runs, not customers. The ones that fail stay in the log.
+            A script founds a club, moves its office and tries the old key four ways, about every ten minutes on the
+            test network. These are scripted runs, not customers. The ones that fail stay in the log.
           </p>
           <Link className="btn alt" to="/proof">
             Check the proof
@@ -411,7 +411,7 @@ function Record() {
             <dd>{good.length}</dd>
           </div>
           <div>
-            <dt>attempts by a removed officer, all refused</dt>
+            <dt>attempts by a treasurer voted out, all refused</dt>
             <dd>{refused}</dd>
           </div>
           <div>

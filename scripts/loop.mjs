@@ -9,7 +9,13 @@ const out = at > 0 ? process.argv[at + 1] : null;
 const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const chain = new Chain();
 const started = Date.now();
-const record = { started: new Date(started).toISOString(), network: "testnet", scripted: true, ok: false };
+const record = {
+  started: new Date(started).toISOString(),
+  network: "testnet",
+  scripted: true,
+  contract: deployed.wasm.glebehold.slice(0, 8),
+  ok: false,
+};
 const h = new Handover(chain, deployed, {
   notice: 30,
   fund: 20n * UNIT,

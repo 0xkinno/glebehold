@@ -1,4 +1,23 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
+
+const axe = readFileSync(
+  createRequire(new URL("../../app/package.json", import.meta.url)).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+/** On a narrow phone nothing sticks out, and there are no accessibility faults. */
+async function narrow(page) {
+  const before = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.evaluate(axe);
+  const found = await page.evaluate(async () => ({
+    axe: (await globalThis.axe.run()).violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 100)}`),
+    wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(found).toEqual({ axe: [], wide: 0 });
+  await page.setViewportSize(before);
+}
 
 // A real account that takes two of three people, from the first question to its money in a club.
 test("an existing 2-of-3 account gets seats and moves its money", async ({ page }) => {
@@ -29,6 +48,7 @@ test("an existing 2-of-3 account gets seats and moves its money", async ({ page 
   await page.getByRole("button", { name: "Sign as Signer 2" }).click();
   await expect(page.getByRole("heading", { name: "Signed: 1 of 2" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Send 1 USDC/ })).toBeDisabled();
+  await narrow(page);
   await page.getByRole("button", { name: "Sign as Signer 3" }).click();
   await page.getByRole("button", { name: /^Send 1 USDC/ }).click();
   await expect(page.locator(".notice.good")).toContainText("The test arrived: 1 USDC", { timeout: 60_000 });
@@ -60,9 +80,23 @@ test("an existing 2-of-3 account gets seats and moves its money", async ({ page 
 
   await expect(page.getByRole("heading", { name: "The money is in the club" })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".before-after")).toContainText("Could lose 1 person.");
+  await narrow(page);
   await page.getByRole("link", { name: "Open Comisión de Becas" }).click();
   await expect(page.locator(".balance")).toContainText("50 USDC");
 
-  // The people who shared the account are the members now, and can vote on this device.
-  await expect(page.locator("#acting option")).toHaveCount(3);
+  // The people who shared the account are the members now, and every one of them can act alone.
+  await page.locator("#acting").selectOption({ label: "Signer 1, treasurer" });
+  await page.getByRole("button", { name: /Use a test supplier/ }).click();
+  await page.getByLabel("Amount in USDC").first().fill("5");
+  await page.getByLabel("Signer 1, treasurer").check();
+  await page.locator("[data-tour=pay] form button.btn").first().click();
+  await expect(page.locator(".toast")).toContainText(/: done/, { timeout: 60_000 });
+  await expect(page.locator(".balance")).toContainText("45 USDC");
+  await page
+    .locator("details", { hasText: "Call the vote" })
+    .last()
+    .evaluate((d) => (d.open = true));
+  await page.getByRole("combobox", { name: /^Member/ }).selectOption({ label: "Signer 3" });
+  await page.getByRole("button", { name: "Call the vote" }).click();
+  await expect(page.getByText(/Signer 3 for treasurer|Signer 3 as treasurer/).first()).toBeVisible({ timeout: 60_000 });
 });

@@ -19,8 +19,8 @@ export async function sharedAccount(address, { horizon, usdcIssuer }) {
     signers: a.signers
       .filter((s) => s.type === "ed25519_public_key" && s.weight > 0)
       .map(({ key, weight }) => ({ key, weight })),
-    /** Weight it takes to pay. A threshold of zero still needs one signature. */
-    needed: Math.max(1, a.thresholds.med_threshold),
+    /** Weight it takes to send a payment. A threshold of zero still needs one signature. */
+    needed: Math.max(1, a.thresholds.low_threshold, a.thresholds.med_threshold),
     usdc: BigInt(whole) * UNIT + BigInt(part.padEnd(7, "0")),
     fragility: fragility(a),
   };
@@ -70,20 +70,35 @@ export function readMove(chain, text, from, to) {
   return { tx, amount, id: hex(tx.hash()) };
 }
 
+/** The signature on `tx` that this key really made, if any. */
+function signatureOf(tx, key) {
+  const hash = tx.hash(),
+    k = Keypair.fromPublicKey(key);
+  return tx.signatures.find((s) => {
+    try {
+      return k.verify(hash, s.signature.value ?? s.signature);
+    } catch {
+      return false;
+    }
+  });
+}
 /** Which of the signers have validly signed, and how much that weighs. */
 export function signedBy(tx, signers) {
-  const hash = tx.hash();
-  const done = signers.filter(({ key }) => {
-    const k = Keypair.fromPublicKey(key);
-    return tx.signatures.some((s) => {
-      try {
-        return k.verify(hash, s.signature.value ?? s.signature);
-      } catch {
-        return false;
-      }
-    });
-  });
+  const done = signers.filter((s) => signatureOf(tx, s.key));
   return { keys: done.map((s) => s.key), weight: done.reduce((t, s) => t + s.weight, 0) };
+}
+/** Leave only the signatures it takes. The network refuses a transaction that carries any others. */
+export function trimMove(tx, signers, needed) {
+  const keep = [];
+  let weight = 0;
+  for (const s of [...signers].sort((a, b) => b.weight - a.weight)) {
+    const signature = weight < needed && signatureOf(tx, s.key);
+    if (!signature) continue;
+    keep.push(signature);
+    weight += s.weight;
+  }
+  tx.signatures.splice(0, tx.signatures.length, ...keep);
+  return tx;
 }
 
 /** Put the signatures of two copies of the same transaction together. */
@@ -97,7 +112,7 @@ export function mergeMoves(chain, a, b) {
 
 /** For trying it out: a real account on the test network that takes two of three people, with USDC in it. */
 export async function makeShared(chain, amount = 50n * UNIT) {
-  const [account, ...others] = Array.from({ length: 3 }, () => Keypair.random());
+  const [account, ...people] = Array.from({ length: 4 }, () => Keypair.random());
   await chain.friendbot(account.publicKey());
   await chain.classic(
     [
@@ -110,12 +125,12 @@ export async function makeShared(chain, amount = 50n * UNIT) {
         destAmount: money(amount).replace(/,/g, ""),
         path: [],
       }),
-      ...others.map((k) => Operation.setOptions({ signer: { ed25519PublicKey: k.publicKey(), weight: 1 } })),
-      // Two more accounts, so these people can vote in the club too.
-      ...others.map((k) => Operation.createAccount({ destination: k.publicKey(), startingBalance: "20" })),
-      Operation.setOptions({ masterWeight: 1, lowThreshold: 1, medThreshold: 2, highThreshold: 2 }),
+      ...people.map((k) => Operation.setOptions({ signer: { ed25519PublicKey: k.publicKey(), weight: 1 } })),
+      // Each of them gets an account of their own too, so they can vote in the club.
+      ...people.map((k) => Operation.createAccount({ destination: k.publicKey(), startingBalance: "20" })),
+      Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 2, highThreshold: 2 }),
     ],
     [account],
   );
-  return { address: account.publicKey(), people: [account, ...others] };
+  return { address: account.publicKey(), people };
 }

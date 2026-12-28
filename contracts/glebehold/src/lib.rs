@@ -44,6 +44,8 @@ pub const MIN_NOTICE: u64 = 30; // seconds, so a handover can be watched
 pub const MIN_ADJOURNED: u64 = 2_592_000; // thirty days
 #[cfg(not(feature = "mainnet"))]
 pub const MIN_ADJOURNED: u64 = MIN_NOTICE + 1;
+/// A club never has fewer members than this.
+pub const MIN_MEMBERS: u32 = 3;
 
 /// The least time to put a carried motion into effect. Shorter than a ledger
 /// or two and a vote could pass without anyone being able to use it.
@@ -351,6 +353,10 @@ impl Glebehold {
             }
             Business::Expel(a) => {
                 joined(&env, a)?;
+                // It could never take effect. Emptying their seat is a vote of its own.
+                if env.storage().instance().get(&Key::Roll).unwrap_or(0) <= MIN_MEMBERS {
+                    return Err(Error::LastMembers);
+                }
             }
             Business::Spend(_, amount) if *amount <= 0 => return Err(Error::BadAmount),
             _ => {}
@@ -394,9 +400,7 @@ impl Glebehold {
             m.no += 1
         }
         put_motion(&env, id, &m);
-        if aye {
-            hold_if_decided(&env, id, &m);
-        }
+        hold_if_decided(&env, id, &m);
         Voted { motion: id, member, aye }.publish(&env);
         Ok(())
     }
@@ -487,7 +491,7 @@ impl Glebehold {
                 let gone = joined(&env, &who)?;
                 settle(&env, &Key::Expelled(who.clone()), id)?;
                 let roll: u32 = inst.get(&Key::Roll).unwrap_or(0);
-                if roll <= 3 {
+                if roll <= MIN_MEMBERS {
                     return Err(Error::LastMembers);
                 }
                 let page = Key::Page((gone.number - 1) / PAGE);
@@ -852,8 +856,10 @@ fn put_motion(env: &Env, id: u32, m: &Motion) {
     env.storage().persistent().extend_ttl(&key, 30 * DAY, 120 * DAY);
 }
 
-/// The seat stops signing the moment the vote is decided. Without this, the
-/// notice period would be a warning to spend first.
+/// The seat stops signing the moment the vote is decided: more than half of
+/// everyone has said yes, and enough have voted for it to carry. Votes cannot be
+/// changed, so nothing can undo that. Without this, the notice period would be a
+/// warning to spend first.
 fn hold_if_decided(env: &Env, id: u32, m: &Motion) {
     let (key, next) = match &m.business {
         Business::Elect(name, who) => (Key::Held(name.clone()), Some(who.clone())),
@@ -864,11 +870,12 @@ fn hold_if_decided(env: &Env, id: u32, m: &Motion) {
     let store = env.storage().persistent();
     let old: Hold = store.get(&key).unwrap_or(Hold { motion: 0, until: 0, next: next.clone() });
     // An older vote does not replace what a newer one has decided.
-    let wins = m.yes * 2 > m.roll && old.motion <= id;
     let r = rules(env);
+    let turnout = matches!(m.business, Business::Expel(_)) || quorate(&r, m);
+    let wins = m.yes * 2 > m.roll && turnout && old.motion <= id;
     // If nobody uses the vote in time, the hold lapses with it.
     let until = m.opened + r.notice + r.window;
-    // Written on every yes, not only the deciding one. Members vote at the same
+    // Written on every vote, not only the deciding one. Members vote at the same
     // moment, each expecting to touch the same records as the others.
     store.set(&key, &if wins { Hold { motion: id, until, next } } else { old });
     store.extend_ttl(&key, 30 * DAY, 120 * DAY);
@@ -895,6 +902,11 @@ fn notice_for(r: &Rules, m: &Motion) -> u64 {
     }
 }
 
+/// Have enough members voted, for or against?
+fn quorate(r: &Rules, m: &Motion) -> bool {
+    (m.yes + m.no) as u64 * 10_000 >= m.roll as u64 * r.quorum_bps as u64
+}
+
 fn carried(env: &Env, id: u32) -> Result<Motion, Error> {
     let m = motion(env, id)?;
     let r = rules(env);
@@ -906,12 +918,11 @@ fn carried(env: &Env, id: u32) -> Result<Motion, Error> {
     if now < ready {
         return Err(Error::NoticeRunning);
     }
-    let quorate = (m.yes + m.no) as u64 * 10_000 >= m.roll as u64 * r.quorum_bps as u64;
     let ok = match m.business {
         // Two people must want it, and more than are against.
         Business::ElectAdjourned(..) => m.yes >= 2 && m.yes > m.no,
         // Who sits: a quorum of the roll, and a majority of those voting.
-        Business::Elect(..) | Business::Vacate(..) => quorate && m.yes >= 2 && m.yes > m.no,
+        Business::Elect(..) | Business::Vacate(..) => quorate(&r, &m) && m.yes >= 2 && m.yes > m.no,
         // Money, membership, limits: more than half of everyone.
         _ => m.yes * 2 > m.roll,
     };

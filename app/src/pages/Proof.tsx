@@ -49,8 +49,9 @@ export default function Proof() {
         <div>
           <h1>Proof</h1>
           <p>
-            A script runs a whole handover on the test network again and again with nobody watching. These runs are
-            scripted, not customers. Failures stay in the log.
+            A script runs a whole handover on the test network about every ten minutes, with nobody watching. These runs
+            are scripted, not customers. Failures stay in the log, and so do the runs on earlier versions of the
+            contract.
           </p>
         </div>
         <MinuteBook />

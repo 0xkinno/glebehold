@@ -212,12 +212,20 @@ fn expelling_someone_mid_vote_changes_neither_count() {
 #[test]
 fn a_body_never_falls_below_three_members() {
     let w = world();
-    for n in [4, 3] {
-        let id = w.carry(Business::Expel(w.p[n].addr.clone()), &[0, 1, 2]);
-        w.c().enact(&id);
+    w.env.mock_all_auths();
+    let all = [1, 3, 4].map(|n| w.c().call(&w.p[0].addr, &Business::Expel(w.p[n].addr.clone())));
+    for id in all {
+        for v in [0, 1, 2] {
+            w.c().vote(&w.p[v].addr, &id, &true);
+        }
     }
-    let id = w.carry(Business::Expel(w.p[1].addr.clone()), &[0, 2]);
-    assert_eq!(w.c().try_enact(&id), Err(Ok(Error::LastMembers)));
+    w.wait(NOTICE);
+    w.c().enact(&all[1]);
+    w.c().enact(&all[2]);
+    // Three left. A vote already open cannot take one more, and no new one can be called.
+    assert_eq!(w.c().try_enact(&all[0]), Err(Ok(Error::LastMembers)));
+    let again = Business::Expel(w.p[1].addr.clone());
+    assert_eq!(w.c().try_call(&w.p[0].addr, &again), Err(Ok(Error::LastMembers)));
 }
 
 #[test]
@@ -488,9 +496,17 @@ proptest! {
                 }
                 Step::Expel(p, v) => if m.roll[p].is_some() {
                     let size = m.roll.iter().flatten().count();
-                    let ok = m.decides(v) && size > 3;
+                    let who = w.p[p].addr.clone();
+                    if size <= 3 {
+                        let caller = m.roll.iter().position(|r| r.is_some()).unwrap();
+                        w.env.mock_all_auths();
+                        let refused = w.c().try_call(&w.p[caller].addr, &Business::Expel(who));
+                        prop_assert_eq!(refused, Err(Ok(Error::LastMembers)));
+                        continue;
+                    }
+                    let ok = m.decides(v);
                     if m.decides(v) { m.leaving[p] = Some((m.count + 1, m.now + NOTICE + 600)); }
-                    let id = run(&mut m, Business::Expel(w.p[p].addr.clone()), v);
+                    let id = run(&mut m, Business::Expel(who), v);
                     prop_assert_eq!(w.c().try_enact(&id).is_ok(), ok);
                     if ok {
                         m.roll[p] = None;

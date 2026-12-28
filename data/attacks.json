@@ -1,57 +1,57 @@
 {
- "ran": "2026-12-28T08:25:33.423Z",
- "club": "CDO2SRFW7NBZNRHPO7LKZYWJJ3GDE2TMXPEJT3PCLABDNESBGL2RB66H",
+ "ran": "2026-12-28T10:01:58.434Z",
+ "club": "CAGPIWMCALANXWWRIGK2XKA54NE6COESTPCEH4FMMNXZW4HPP4OMUPTQ",
  "checks": 25,
  "refusals": [
   {
    "attack": "Víctor tries to spend before the notice ends",
    "error": "SeatHeld",
-   "hash": "db1c1b5d686dc084a13a0f732d003ff54cb99a98a35d58bc4079bb5ea6ec19fb"
+   "hash": "44d7ea2d1c78be44164ee898eb10d49ba3ee2c3dbb71a3ace2de9341cea4deb5"
   },
   {
    "attack": "Víctor tries the grant desk",
    "error": "NobodyActing",
-   "hash": "6ddfa4b8ecf946b28df15d328cadea13993083d47ecbbf2f42d9e6cdea0c8d8d"
+   "hash": "a191ce50ffaf01ae3a5da884249bd278f7983c53a125205f6a1543d1478ecf32"
   },
   {
    "attack": "The former treasurer pays",
    "error": "NotInOffice",
-   "hash": "79872d20df24805c1da08eb7ed4f2e7695c31a4c9fa1a162720b32646fb11aba"
+   "hash": "6237c9fb8a9aca67d593d170d9986bc500f98c72e3a33bb0b213b163123b08c5"
   },
   {
    "attack": "A payment signed before the vote",
    "error": "NotInOffice",
-   "hash": "20c0ca6111515eb210518ad97f48f5cb1a7852935b273c7a1afacad051694959"
+   "hash": "f2cbdbfdec690a531a2668faa35f84fd7a261ca1928cdf05109b6bce68f4cb82"
   },
   {
    "attack": "A stranger signs",
    "error": "NotInOffice",
-   "hash": "ad7ea61018e3bb5e161b14dceed1989e8b628f4f24d40d3543595648d223be9f"
+   "hash": "e710020bc9d4c3516a98e10f972755b06a0fd55016fc2bb8dba522db50ab6950"
   },
   {
    "attack": "A forged signature",
    "error": "BadSignature",
-   "hash": "c25db5d7055f248e715b80aa24fcb2fc1308541a12293dbc25ea42ff0f00d009"
+   "hash": "487c254266bc3fc86842ae88dd6179311ef21798af255efcbef14451733c544c"
   },
   {
    "attack": "A co-signer is removed",
    "error": "OverMandate",
-   "hash": "7ae68ba9da3404a1038e340c8590e4f47b28e4e2a88d4bc7900263d052dbf369"
+   "hash": "eebbbdc453010dfe0bf4e4f5692c16aadbab7db4d9a46b3c33cd4f4eaaffb4a3"
   },
   {
    "attack": "An allowance for later",
    "error": "StandingPower",
-   "hash": "917944ad9ad9b5ff1aa2b3ed06cbab70f5f0508bed8b6fb2cf1f7fe3bc7acee8"
+   "hash": "2bc1ad3cd8b344c81bb7f1b051a3208a388e2c2ee319f4fc2eba65c6822a9061"
   },
   {
    "attack": "Officers rewrite the rules",
    "error": "NotForOfficers",
-   "hash": "a28d550673b75456dd745e744d9a845bbaa1c4f4938003257b4945fa2cd3ae77"
+   "hash": "171e05a01fef7a8bd9be0d6c3fa4af15769feff79c938aa12a20a5992823e361"
   },
   {
    "attack": "Someone admitted late votes",
    "error": "JoinedTooLate",
-   "hash": "03caa0525277fc5f2f75ced60f120d00284844115c3cd1a7138a713b9c5b903c"
+   "hash": "ed6400d26aa94c5c86695f494dd81e11f70bbecb66d98bcad3ac95bacfd7407b"
   }
  ]
 }

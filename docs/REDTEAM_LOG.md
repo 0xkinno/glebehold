@@ -42,4 +42,27 @@ A visitor with ten minutes and no help:
 | Leaving the handover for another page lost it | It carries on. What you type when founding a club survives a reload |
 | "The same loss" compared one person gone with two | The text now says what each account lost |
 
+## Round 3, 28 December
+
+Five reviewers, after the hold and the grant desk were added. We redeployed the contract for the first two.
+
+| Found | Done |
+|---|---|
+| With a quorum above half, a vote still short of it already stopped the officer | The seat is held only when enough have voted for the result to be certain |
+| With three members, a vote to expel stopped the officer but could never take effect | It cannot be called. Emptying the seat can |
+| If the network's answer to a payment was lost, the page called it a failure, and someone could pay twice | Only the network's own record, or the transaction's time limit, decides |
+| After the last payment of a handover, a failed read made the button pay again | What was sent is remembered. Only the read is repeated |
+| Moving a shared account's money: one signature too many and the network refused it all | Only valid signatures from listed signers are sent, and only as many as it takes |
+| Signatures being collected for a move were lost on a reload | They are kept on the device |
+| A shared account's own key became a member that could not vote or pay alone | The page says so and asks for an address of that person's own |
+| "Before and now" suggested a three-member club can lose more people than it can | It says how many, and when that is no better than before |
+| The grant desk's own errors were explained with the club's words | It has its own |
+| The example for other sites did not pass a type check | Fixed, and a test compares every export with its type |
+| Some of our sentences claimed more than the evidence | Reworded in the README, the site and the evidence files |
+
+Found by us in the same round:
+
+- Two members voting at the same moment could make one vote fail. Every vote now writes the same records.
+- When we restarted the unattended log for a new contract, we left out the earlier runs, two of which had failed. They are back, marked as earlier.
+
 Known and left as they are: see [RISK.md](RISK.md).

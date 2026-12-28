@@ -3,7 +3,9 @@
 // a payment two officers sign on two devices, officers using a contract the members allowed,
 // and a club that holds the treasurer's office in its own branch.
 import { readFileSync, writeFileSync } from "node:fs";
-import { Chain, Club, Handover, OFFICES, UNIT, motion, money, foundOp } from "../packages/client/src/index.mjs";
+import { Chain, Club, Handover, UNIT, motion, money } from "../packages/client/src/index.mjs";
+import { foundOp } from "../packages/client/src/club.mjs";
+import { OFFICES } from "../packages/client/src/handover.mjs";
 
 const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const { registry } = deployed;

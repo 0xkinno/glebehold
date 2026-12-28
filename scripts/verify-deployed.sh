@@ -3,8 +3,10 @@
 # Needs Rust 1.100.1 with the wasm32v1-none target, and Stellar CLI 30.1.0.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+cli="${STELLAR:-stellar}"
+command -v "$cli" >/dev/null || { echo "Stellar CLI not found: $cli"; exit 1; }
 out=$(mktemp -d)
-"${STELLAR:-stellar}" contract build --out-dir "$out" >/dev/null 2>&1
+"$cli" contract build --out-dir "$out" >"$out/log" 2>&1 || { cat "$out/log"; exit 1; }
 for name in glebehold registry passkey grant_desk; do
   want=$(node -p "require('./deployments/testnet.json').wasm['$name']")
   got=$(sha256sum "$out/$name.wasm" | cut -d' ' -f1)

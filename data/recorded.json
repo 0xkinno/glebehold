@@ -1,88 +1,89 @@
 {
- "club": "CDZPXMRBMEJPKQE7IKSQS2BJH5KIYA4PEKNBOCMCTVEPSG6JZWOSIG5I",
- "founded": 1798446106,
+ "club": "CCYRTF4DZTFA7YP3BHIXMFMVBFEEKKBU66YSTOA5VJFBCHFDRBAQ2TPQ",
+ "founded": 1798452101,
  "roofer": "900000000",
+ "supplier": "GDGHMYUN2RJLRZUSCS6RX36NCYAG5UT4NIA6GG3Y3GFNOT4A5L7YFTQ3",
  "clinic": "400000000",
  "log": [
   {
    "step": 1,
    "label": "Five members and two suppliers get accounts",
-   "hash": "d05871b7379e9959c18d0c44098bb596cf791dad75f5840fa1eb0cfc357a8338",
+   "hash": "d917521fb77eb670a508b03e2edc2787ed52e5f8646d4e7fe64709504f1aae4f",
    "ok": true,
-   "at": 1798446101,
-   "ledger": 6484488
+   "at": 1798452096,
+   "ledger": 6485687
   },
   {
    "step": 1,
    "label": "The club is founded",
-   "hash": "196949f4041cd92c6bd8599fc788770941d71bd6a824133dba3cd5e3a1a28f1c",
+   "hash": "4ea4a2970c33113eda04d682fa68ce2c5cda464e9ff40f83303eea2cee06ab4b",
    "ok": true,
-   "at": 1798446106,
-   "ledger": 6484489
+   "at": 1798452101,
+   "ledger": 6485688
   },
   {
    "step": 1,
    "label": "Money goes in",
-   "hash": "574787ea6f1de93bab64db0049f85a60a0c6c3000bf960778e4df21225503592",
+   "hash": "e39051af51a372c42be1490420de220996f54433efa6970dfb0d7b8851c8aa3d",
    "ok": true,
-   "at": 1798446111,
-   "ledger": 6484490
+   "at": 1798452106,
+   "ledger": 6485689
   },
   {
    "step": 1,
    "label": "A donor sets money aside for the roof",
-   "hash": "90ced5c47db7dab34ad82f2afbe818c205bf65d92c12745443207ff719da67f8",
+   "hash": "5c09c33fadeb357e1dca52ab515af4036dd34ec04a9a55702f97084e633041ab",
    "ok": true,
-   "at": 1798446116,
-   "ledger": 6484491
+   "at": 1798452111,
+   "ledger": 6485690
   },
   {
    "step": 2,
    "label": "Víctor pays the clinic's supplier",
-   "hash": "d6c984145fda4533998133b7cb961c4313f9d0304a461f99d3c8bacf8002d54c",
+   "hash": "66527a03369ca15f54367e26b60440958049632d1e6d815703c00d5d57517e29",
    "ok": true,
-   "at": 1798446121,
-   "ledger": 6484492
+   "at": 1798452116,
+   "ledger": 6485691
   },
   {
    "step": 3,
    "label": "Lucía calls a vote: Mateo for treasurer",
-   "hash": "239865a5d71faee195e21666ad367f3619a006a63764fe3418988d3d45b73880",
+   "hash": "6780e48b90c89802ea3585a8c74d15713d4e4b677a884e3f8698801c5dbea9f3",
    "ok": true,
-   "at": 1798446126,
-   "ledger": 6484493
+   "at": 1798452121,
+   "ledger": 6485692
   },
   {
    "step": 3,
    "label": "Lucía votes yes",
-   "hash": "5fc711787ac13185d7f9238522548d9d070c546bd9ceddbaf18c8a0f87231287",
+   "hash": "873b9c000623ca15ac00d0cc6ade96d368b677309af855bbbec1ef62c1d61142",
    "ok": true,
-   "at": 1798446131,
-   "ledger": 6484494
-  },
-  {
-   "step": 3,
-   "label": "Daniel votes yes",
-   "hash": "c47f3450502552757315c15e9a5949fb68f4e305f7a69664f0e2c71431639a12",
-   "ok": true,
-   "at": 1798446131,
-   "ledger": 6484494
+   "at": 1798452126,
+   "ledger": 6485693
   },
   {
    "step": 3,
    "label": "Inés votes yes",
-   "hash": "c2bdbb654e9f999c0e2e70d27dd0f2cbac894097245c7b94354ca207795bc09e",
+   "hash": "c73e20df0c92761b0ffec58229dfd5f8151579ea976747b42e32f7899c9936ef",
    "ok": true,
-   "at": 1798446131,
-   "ledger": 6484494
+   "at": 1798452126,
+   "ledger": 6485693
+  },
+  {
+   "step": 3,
+   "label": "Daniel votes yes",
+   "hash": "19e493520833f87b884097956292db75ffc08b17b54dc0a13d0faea8f305bd94",
+   "ok": true,
+   "at": 1798452126,
+   "ledger": 6485693
   },
   {
    "step": 4,
    "label": "Víctor tries to spend before the notice ends",
-   "hash": "4f5b1e56c3d2bc3e99626141172b99eed52148663a052182af0e083d91fa1171",
+   "hash": "0a463dc51263d18c1b622aaee57cc87b64531cf4618c82fb8bb24400ea8ac60c",
    "ok": false,
-   "at": 1798446136,
-   "ledger": 6484495,
+   "at": 1798452131,
+   "ledger": 6485694,
    "why": {
     "code": 26,
     "name": "SeatHeld",
@@ -92,10 +93,10 @@
   {
    "step": 5,
    "label": "Víctor tries the grant desk",
-   "hash": "9f6c803a06865c8b68877e4dd6a6d155b20de29d9bec73217f6cc8443af3fd62",
+   "hash": "dd05b1de43ab659dcbf84a2f1565801369a472eadd492efbfcbe3e7258dd8629",
    "ok": false,
-   "at": 1798446141,
-   "ledger": 6484496,
+   "at": 1798452136,
+   "ledger": 6485695,
    "why": {
     "code": 7100,
     "name": "NobodyActing",
@@ -105,26 +106,26 @@
   {
    "step": 6,
    "label": "Mateo takes the treasurer's seat",
-   "hash": "95ccff61e124dbe74e359580457fe22428f3d39ce002451b414946d10c9de45b",
+   "hash": "9df7fbdc7344750b02d882c31fc8fc0868a1a5fdd28f12d20105de0f218d2f9e",
    "ok": true,
-   "at": 1798446176,
-   "ledger": 6484503
+   "at": 1798452171,
+   "ledger": 6485702
   },
   {
    "step": 7,
    "label": "Mateo draws the grant into the club's account",
-   "hash": "05203e50673f370296199a26796ecad8ccf24855bdc7d39c111d2bbce75bef24",
+   "hash": "4ff8e64df8d91454e1ce42d1640af8586eb43e8f506833822b57e3c0ca7cdade",
    "ok": true,
-   "at": 1798446181,
-   "ledger": 6484504
+   "at": 1798452176,
+   "ledger": 6485703
   },
   {
    "step": 8,
    "label": "Mateo pays the roofer",
-   "hash": "98f910071664137ca972be8fae32ba788d4322f8791e249e0c16224b87067616",
+   "hash": "477b35cdc5c1a7f310ada8c5e7a0cffc7df336901102da6ee15f6361a344f238",
    "ok": true,
-   "at": 1798446186,
-   "ledger": 6484505
+   "at": 1798452181,
+   "ledger": 6485704
   }
  ],
  "motion": 1,
@@ -132,27 +133,27 @@
   {
    "key": "victor",
    "name": "Víctor",
-   "address": "GC5RJLV6AX2BMRO5Z3PFFGMB3PA6QLYP5PTQ7SZCVFQJ3OIZLJA6CRNV"
+   "address": "GBAHGLI5RRCCMYUUJTRSHFHCYUGE7RQF3LEDWU7QJQRL2ZHECQ6XMBY7"
   },
   {
    "key": "daniel",
    "name": "Daniel",
-   "address": "GBSIXIPJA7NFI72WGELW4VA3G2WJJQMZAMS7VX3SGJO4BLEOSDDVZBEP"
+   "address": "GCNXVCUVVYY7W552TNEQRXEDNOSQ5NCAEWFQ5IGIIZIWZXOCAO6E74GZ"
   },
   {
    "key": "lucia",
    "name": "Lucía",
-   "address": "GABUA3WTRQ3HXGGNMEDILSJ7W3Z532TWS4BTCZ74PKQREZIDPK7GE6YX"
+   "address": "GBVVYHPK4VUO3DSEKAARJWSWBED4LWT3RQJJMKOW2UX7WBXIQTVISGCQ"
   },
   {
    "key": "mateo",
    "name": "Mateo",
-   "address": "GDL4OEUVIZFZBAH5NDSVJBLEVYS5LTPKZLACATHZI3QCBYZ4KMZNVJEU"
+   "address": "GDXWCXYJKV6CQP4M5DGV65P2DKB3ZYFYEGN6KYQFJHIR5ZMDUF2PAK3I"
   },
   {
    "key": "ines",
    "name": "Inés",
-   "address": "GC7V644IKV4TPPZEDE2TJVEH5CJEIXDG6MT6XRBWWJCFWIDJVYPXAJ5X"
+   "address": "GCEBHEZNZSEWXY3DT3AFATJN3UDYECNAO6MHB4L6EHAGDUJNENTGPSDT"
   }
  ],
  "name": "Club San Miguel",
@@ -160,27 +161,27 @@
  "seats": [
   {
    "office": "treasurer",
-   "holder": "GDL4OEUVIZFZBAH5NDSVJBLEVYS5LTPKZLACATHZI3QCBYZ4KMZNVJEU",
-   "since": "1798446176",
-   "until": "1829982176"
+   "holder": "GDXWCXYJKV6CQP4M5DGV65P2DKB3ZYFYEGN6KYQFJHIR5ZMDUF2PAK3I",
+   "since": "1798452171",
+   "until": "1829988171"
   },
   {
    "office": "chair",
-   "holder": "GBSIXIPJA7NFI72WGELW4VA3G2WJJQMZAMS7VX3SGJO4BLEOSDDVZBEP",
-   "since": "1798446106",
-   "until": "1829982106"
+   "holder": "GCNXVCUVVYY7W552TNEQRXEDNOSQ5NCAEWFQ5IGIIZIWZXOCAO6E74GZ",
+   "since": "1798452101",
+   "until": "1829988101"
   },
   {
    "office": "secretary",
-   "holder": "GABUA3WTRQ3HXGGNMEDILSJ7W3Z532TWS4BTCZ74PKQREZIDPK7GE6YX",
-   "since": "1798446106",
-   "until": "1829982106"
+   "holder": "GBVVYHPK4VUO3DSEKAARJWSWBED4LWT3RQJJMKOW2UX7WBXIQTVISGCQ",
+   "since": "1798452101",
+   "until": "1829988101"
   }
  ],
- "desk": "CADGZPHEAMXNKVCK3IJQIZYMQBEMYR3O7SISJ6ZUDRFKBCXLGUY7HG62",
- "grant": 1,
+ "desk": "CCLJGFQYZLFXPPEKD2GRRCNGMEERG6A26OUPKJ6WI73DXNXZV3AEHYXU",
+ "grant": 3,
  "compare": {
-  "address": "GCLCSYMQMGCGXV2ULL2K43LAYWU5TVB56PU46F6MGREI7N6NDTNKZCRA",
+  "address": "GCHBPXTJBBCU32THL3NC6DUVXDXDFR4KFAHU2V6JWHSN2BKO7OKS2K3Z",
   "code": "opBadAuth"
  }
 }

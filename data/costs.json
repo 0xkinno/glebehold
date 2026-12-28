@@ -5,88 +5,88 @@
   {
    "call": "The club is founded",
    "ok": true,
-   "hash": "196949f4041cd92c6bd8599fc788770941d71bd6a824133dba3cd5e3a1a28f1c",
-   "instructions": 4637322,
+   "hash": "4ea4a2970c33113eda04d682fa68ce2c5cda464e9ff40f83303eea2cee06ab4b",
+   "instructions": 4646822,
    "entries": 15,
    "written": 13,
    "writeBytes": 4108,
-   "fee": 10266901
+   "fee": 9778534
   },
   {
    "call": "Money goes in",
    "ok": true,
-   "hash": "574787ea6f1de93bab64db0049f85a60a0c6c3000bf960778e4df21225503592",
+   "hash": "e39051af51a372c42be1490420de220996f54433efa6970dfb0d7b8851c8aa3d",
    "instructions": 289658,
    "entries": 4,
    "written": 2,
    "writeBytes": 340,
-   "fee": 148333
+   "fee": 148427
   },
   {
    "call": "A donor sets money aside for the roof",
    "ok": true,
-   "hash": "90ced5c47db7dab34ad82f2afbe818c205bf65d92c12745443207ff719da67f8",
-   "instructions": 822529,
-   "entries": 7,
+   "hash": "5c09c33fadeb357e1dca52ab515af4036dd34ec04a9a55702f97084e633041ab",
+   "instructions": 831640,
+   "entries": 6,
    "written": 4,
    "writeBytes": 848,
-   "fee": 1406778
+   "fee": 920402
   },
   {
    "call": "Víctor pays the clinic's supplier",
    "ok": true,
-   "hash": "d6c984145fda4533998133b7cb961c4313f9d0304a461f99d3c8bacf8002d54c",
-   "instructions": 2591706,
+   "hash": "66527a03369ca15f54367e26b60440958049632d1e6d815703c00d5d57517e29",
+   "instructions": 2591827,
    "entries": 14,
    "written": 4,
    "writeBytes": 588,
-   "fee": 454838
+   "fee": 455132
   },
   {
    "call": "Lucía calls a vote: Mateo for treasurer",
    "ok": true,
-   "hash": "239865a5d71faee195e21666ad367f3619a006a63764fe3418988d3d45b73880",
-   "instructions": 1122285,
+   "hash": "6780e48b90c89802ea3585a8c74d15713d4e4b677a884e3f8698801c5dbea9f3",
+   "instructions": 1122770,
    "entries": 4,
    "written": 2,
    "writeBytes": 1296,
-   "fee": 805490
+   "fee": 806023
   },
   {
    "call": "Lucía votes yes",
    "ok": true,
-   "hash": "5fc711787ac13185d7f9238522548d9d070c546bd9ceddbaf18c8a0f87231287",
-   "instructions": 1244386,
+   "hash": "873b9c000623ca15ac00d0cc6ade96d368b677309af855bbbec1ef62c1d61142",
+   "instructions": 1244939,
    "entries": 6,
    "written": 3,
    "writeBytes": 680,
-   "fee": 578983
-  },
-  {
-   "call": "Daniel votes yes",
-   "ok": true,
-   "hash": "c47f3450502552757315c15e9a5949fb68f4e305f7a69664f0e2c71431639a12",
-   "instructions": 1244386,
-   "entries": 6,
-   "written": 3,
-   "writeBytes": 680,
-   "fee": 29453
+   "fee": 29466
   },
   {
    "call": "Inés votes yes",
    "ok": true,
-   "hash": "c2bdbb654e9f999c0e2e70d27dd0f2cbac894097245c7b94354ca207795bc09e",
-   "instructions": 1244386,
+   "hash": "c73e20df0c92761b0ffec58229dfd5f8151579ea976747b42e32f7899c9936ef",
+   "instructions": 1244939,
    "entries": 6,
    "written": 3,
    "writeBytes": 680,
-   "fee": 29179
+   "fee": 579363
+  },
+  {
+   "call": "Daniel votes yes",
+   "ok": true,
+   "hash": "19e493520833f87b884097956292db75ffc08b17b54dc0a13d0faea8f305bd94",
+   "instructions": 1244939,
+   "entries": 6,
+   "written": 3,
+   "writeBytes": 680,
+   "fee": 29192
   },
   {
    "call": "Víctor tries to spend before the notice ends",
    "ok": false,
-   "hash": "4f5b1e56c3d2bc3e99626141172b99eed52148663a052182af0e083d91fa1171",
-   "instructions": 2613056,
+   "hash": "0a463dc51263d18c1b622aaee57cc87b64531cf4618c82fb8bb24400ea8ac60c",
+   "instructions": 2613177,
    "entries": 14,
    "written": 4,
    "writeBytes": 588,
@@ -95,38 +95,38 @@
   {
    "call": "Víctor tries the grant desk",
    "ok": false,
-   "hash": "9f6c803a06865c8b68877e4dd6a6d155b20de29d9bec73217f6cc8443af3fd62",
-   "instructions": 1717865,
+   "hash": "dd05b1de43ab659dcbf84a2f1565801369a472eadd492efbfcbe3e7258dd8629",
+   "instructions": 1726172,
    "entries": 12,
    "written": 3,
    "writeBytes": 812,
-   "fee": 8089
+   "fee": 8091
   },
   {
    "call": "Mateo takes the treasurer's seat",
    "ok": true,
-   "hash": "95ccff61e124dbe74e359580457fe22428f3d39ce002451b414946d10c9de45b",
-   "instructions": 1233110,
+   "hash": "9df7fbdc7344750b02d882c31fc8fc0868a1a5fdd28f12d20105de0f218d2f9e",
+   "instructions": 1235615,
    "entries": 6,
    "written": 3,
    "writeBytes": 660,
-   "fee": 288068
+   "fee": 288442
   },
   {
    "call": "Mateo draws the grant into the club's account",
    "ok": true,
-   "hash": "05203e50673f370296199a26796ecad8ccf24855bdc7d39c111d2bbce75bef24",
-   "instructions": 1750050,
+   "hash": "4ff8e64df8d91454e1ce42d1640af8586eb43e8f506833822b57e3c0ca7cdade",
+   "instructions": 1758357,
    "entries": 12,
    "written": 3,
    "writeBytes": 812,
-   "fee": 9135
+   "fee": 9137
   },
   {
    "call": "Mateo pays the roofer",
    "ok": true,
-   "hash": "98f910071664137ca972be8fae32ba788d4322f8791e249e0c16224b87067616",
-   "instructions": 2645209,
+   "hash": "477b35cdc5c1a7f310ada8c5e7a0cffc7df336901102da6ee15f6361a344f238",
+   "instructions": 2645331,
    "entries": 14,
    "written": 4,
    "writeBytes": 588,
@@ -135,62 +135,62 @@
   {
    "call": "Two officers on separate devices pay 120 USDC, more than either may send alone",
    "ok": true,
-   "hash": "d3d40806dde9cb73b68b237b38f14189c366ca4a106f3334e0576c1f2b65fb52",
-   "instructions": 3827171,
+   "hash": "b9f32b75cdb38329d816c190982018bc255e58acd8b3c973962064b98fd80536",
+   "instructions": 3815591,
    "entries": 18,
    "written": 4,
    "writeBytes": 572,
-   "fee": 418037
+   "fee": 418301
   },
   {
    "call": "The members vote to let two officers use the registry",
    "ok": true,
-   "hash": "9de2ca194561b79453fcdec0f59dbd1340d9708f20de2d5f85e6090824b2aedb",
-   "instructions": 1161790,
+   "hash": "139c510ec4ef6e13081e441870481ea62a95f70112a1acdcf2ef76c0a7c91fb3",
+   "instructions": 1164195,
    "entries": 4,
    "written": 3,
    "writeBytes": 1492,
-   "fee": 556664
+   "fee": 557033
   },
   {
    "call": "Two officers of the club found a branch, with the club as its treasurer",
    "ok": true,
-   "hash": "2b4c5f398aba98d1ab8e04f1429ade465ca5db6aef339213ecce40df4eece59c",
-   "instructions": 7343791,
+   "hash": "843560ed6918a692a3ee7177da3123220bb8729fdbc9739a3dd7ad7b9ef412b3",
+   "instructions": 7346970,
    "entries": 25,
    "written": 11,
    "writeBytes": 3192,
-   "fee": 7306761
+   "fee": 7311618
   },
   {
    "call": "The club sends its branch 30 USDC",
    "ok": true,
-   "hash": "fa17e5f9a3880d780e2790f8692f263295ada23925a6945eaf09e2706608205c",
-   "instructions": 2673922,
+   "hash": "f099617af583a6d633b29c7eadcf6d9292ef5275e7783e3d68ca99430faeceaa",
+   "instructions": 2671267,
    "entries": 15,
    "written": 4,
    "writeBytes": 696,
-   "fee": 595939
+   "fee": 596326
   },
   {
    "call": "The club's members agree to serve in the branch",
    "ok": true,
-   "hash": "433e9a1cb256cb06e025425836e47eeaba96532123e19b8ab1e87455188ec8ab",
-   "instructions": 1174119,
+   "hash": "d096a7a4ad05e29574b47a9dfd16b0eef85523eadb8cb98863095dae5b05610f",
+   "instructions": 1176524,
    "entries": 4,
    "written": 3,
    "writeBytes": 1572,
-   "fee": 556701
+   "fee": 557069
   },
   {
    "call": "The branch pays 10 USDC, signed by the club's own treasurer for the club",
    "ok": true,
-   "hash": "1fdd92f969dedaaca31378b9332d669f8522610548bbf47a597f60858aa77d84",
-   "instructions": 3991194,
+   "hash": "db7f9b2d8b7192d92020eb7b8c945e7f8f39cd2a2d2b8fb222ee6d25e616a97b",
+   "instructions": 3988501,
    "entries": 21,
    "written": 4,
    "writeBytes": 588,
-   "fee": 457063
+   "fee": 457356
   }
  ]
 }

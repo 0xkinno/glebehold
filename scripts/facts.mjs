@@ -2,6 +2,7 @@
 // Every number the site and the docs state, computed from the files that hold the evidence.
 //   node scripts/facts.mjs           write docs/FACTS.json and fill the marked places in the documents
 //   node scripts/facts.mjs --check   fail if it is out of date, or a document disagrees with it
+import { FORMER } from "./former.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const text = (p) => readFileSync(at(p), "utf8");
@@ -28,8 +29,7 @@ const count =
   tests("contracts/glebehold/src/cases.rs") +
   tests("contracts/glebehold/src/newest.rs") +
   tests("contracts/glebehold/src/held.rs");
-// Every payment or draw someone tried after losing their office, in every run we publish.
-const FORMER = /^Víctor('s key)? tries|signed earlier|^The former treasurer pays|signed before the vote/;
+// Every payment or draw someone tried after being voted out, in every run we publish.
 const tried = [
   ...json("data/runs.json").runs.flatMap((r) => r.transactions),
   ...recorded.log,
@@ -40,9 +40,15 @@ const f = (key, what, value, from, show = true) => ({ key, what, value: String(v
 const facts = [
   f(
     "removed",
-    "Attempts by a removed officer that moved money, in every scripted run we publish",
+    "Attempts by a treasurer after more than half had voted them out that moved money, in every scripted run we publish",
     `${tried.filter((t) => t.ok).length} of ${tried.length}`,
     "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
+  ),
+  f(
+    "runs",
+    "Scripted handovers in the log",
+    `${json("data/runs.json").runs.length} runs, ${json("data/runs.json").runs.filter((r) => !r.ok).length} failed`,
+    "data/runs.json",
   ),
   f("contract_tests", "Contract tests", count, "cargo test --workspace"),
   f(
@@ -103,13 +109,13 @@ const facts = [
   f(
     "survey_one",
     "Shared accounts stuck after losing one signer",
-    `${n(s.afterOne)} (${(s.shareAfterOne * (s.shareAfterOne <= 1 ? 100 : 1)).toFixed(1)}%)`,
+    `${n(s.afterOne)} (${s.shareAfterOne.toFixed(1)}%)`,
     "data/survey.json",
   ),
   f(
     "survey_two",
     "Shared accounts stuck after losing two",
-    `${n(s.afterTwo)} (${(s.shareAfterTwo * (s.shareAfterTwo <= 1 ? 100 : 1)).toFixed(1)}%)`,
+    `${n(s.afterTwo)} (${s.shareAfterTwo.toFixed(1)}%)`,
     "data/survey.json",
   ),
   f("branch_club", "A club that is treasurer of another club", branch.branch, "scripts/branch.mjs", false),

@@ -6,6 +6,13 @@ import { Club } from "./club.mjs";
 import { deskSpec } from "./spec.mjs";
 import { reason } from "./words.mjs";
 
+/** The desk's own errors. Anything else it reports comes from asking the club who acts. */
+const DESK_REASONS = {
+  1: ["NoSuchGrant", "The desk has no grant with this number."],
+  2: ["BadAmount", "That is not an amount this grant can pay."],
+  3: ["TooSoon", "The donor cannot take this grant back yet."],
+};
+
 const SPEC = new contract.Spec(deskSpec);
 
 export class GrantDesk {
@@ -40,5 +47,7 @@ export class GrantDesk {
 /** Why the desk refused, or null if something else did. */
 export function deskReason(error, desk) {
   const code = codeFrom(error?.events, desk);
-  return code === null ? null : reason(code);
+  if (code === null) return null;
+  const [name, text] = DESK_REASONS[code] ?? [];
+  return name ? { code, name, text } : reason(code);
 }

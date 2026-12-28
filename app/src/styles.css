@@ -2036,3 +2036,17 @@ blockquote {
   background: #b3362a;
   border-color: #b3362a;
 }
+@media (max-width: 1080px) {
+  .capsule > .btn,
+  .capsule > .who {
+    margin-left: auto;
+  }
+}
+@media (max-height: 760px) and (min-width: 761px) {
+  .copy h1 {
+    font-size: clamp(36px, min(5vw, 8vh), 64px);
+  }
+  .hero .field {
+    transform: translateY(34px);
+  }
+}

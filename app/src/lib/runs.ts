@@ -5,6 +5,8 @@ export interface Run {
   started: string;
   ok: boolean;
   seconds: number;
+  /** The first digits of the club code it ran on, or "earlier" for a version we have replaced. */
+  contract: string;
   club?: string;
   error?: string;
   transactions: { label: string; hash: string; ok: boolean; why?: string }[];

@@ -47,6 +47,8 @@ export interface Sent {
   ok: boolean;
   ledger: number;
   at: number;
+  /** What the contract returned. */
+  value?: xdr.ScVal;
 }
 export interface Refused extends Sent {
   why: Reason | null;
@@ -144,6 +146,8 @@ export class Club {
   chain: Chain;
   address: string;
   state(): Promise<ClubState>;
+  /** Read any view of the contract, for example `read("acting", { office: "treasurer" })`. */
+  read(fn: string, args?: Record<string, unknown>): Promise<any>;
   op(fn: string, args: Record<string, unknown>): xdr.Operation;
   callMotion(person: Person, business: Business, opts?: Pays): Promise<Sent & { id: number }>;
   vote(person: Person, id: number, aye: boolean, opts?: Pays): Promise<Sent>;
@@ -175,7 +179,7 @@ export class Club {
 }
 export function duesAddress(club: string, number: bigint | number): string;
 export function noticeOf(m: Pick<Minute, "business">, rules: Rules): bigint;
-export function decided(m: Pick<Minute, "yes" | "roll">): boolean;
+export function decided(m: Pick<Minute, "yes" | "no" | "roll">, rules: Rules): boolean;
 /** notice: still running. carried: ready to use. short: not enough votes yet. lapsed: too late. */
 export function motionStatus(m: Minute, rules: Rules, now: number): "done" | "notice" | "carried" | "short" | "lapsed";
 export class GrantDesk {
@@ -184,8 +188,11 @@ export class GrantDesk {
     donor: Keypair,
     grant: { body: string; office: string; amount: bigint; until: bigint },
   ): Promise<Sent & { id: number }>;
+  op(fn: string, args: Record<string, unknown>): xdr.Operation;
   draw(person: Person, id: number, amount: bigint, opts?: Pays): Promise<Sent>;
-  grant(id: number): Promise<{ body: string; office: string; left: bigint; until: bigint }>;
+  grant(
+    id: number,
+  ): Promise<{ donor: string; coin: string; body: string; office: string; left: bigint; until: bigint }>;
 }
 export interface Shared {
   address: string;
@@ -206,8 +213,15 @@ export function signedBy(
   tx: import("@stellar/stellar-sdk").Transaction,
   signers: { key: string; weight: number }[],
 ): { keys: string[]; weight: number };
+export function trimMove<T extends import("@stellar/stellar-sdk").Transaction>(
+  tx: T,
+  signers: { key: string; weight: number }[],
+  needed: number,
+): T;
 export function mergeMoves(chain: Chain, a: string, b: string): string;
 export function makeShared(chain: Chain, amount?: bigint): Promise<{ address: string; people: Keypair[] }>;
+/** Why the grant desk refused, or null if something else did. */
+export function deskReason(error: unknown, desk: string): Reason | null;
 export function clubReason(error: unknown, club: string): Reason | null;
 /** Why the coin refused a transfer, in plain words. */
 export function coinReason(error: unknown, coin: string): string | null;
@@ -222,6 +236,7 @@ export function found(
     members: string[];
     first: [string, string][];
   },
+  opts?: Pays,
 ): Promise<Sent & { club: Club }>;
 export function clubsFrom(chain: Chain, registry: string, start?: number, limit?: number): Promise<string[]>;
 export function clubCount(chain: Chain, registry: string): Promise<number>;
@@ -246,6 +261,8 @@ export type HandoverResult = {
   club: string;
   founded: number;
   state: ClubState;
+  /** The roofer's address. */
+  supplier: string;
   roofer: bigint;
   clinic: bigint;
   log: Line[];
@@ -292,6 +309,8 @@ export class Handover {
   tryEarly(): Promise<Refused>;
   payRoofer(): Promise<Sent>;
   result(): Promise<HandoverResult>;
+  /** Sell what the suppliers were paid, back to test XLM. */
+  tidy(): Promise<void>;
 }
 export function twoOfThree(chain: Chain): Promise<{
   address: string;

@@ -17,6 +17,7 @@ import {
   type Person,
 } from "glebehold-client";
 import { chain, clock, day, feeAccount, lasting, registry, short } from "../lib/net";
+import { lastRecord } from "../lib/record";
 import { useSession } from "../lib/session";
 import { because, describe, standing } from "../lib/words";
 import { Chair, Sitter } from "../art/Chair";
@@ -383,12 +384,15 @@ function Open({ address }: { address: string }) {
 
 /** An office can be held by another club. Its own officers sign for it. */
 function Body({ address, name }: { address: string; name(a: string): string }) {
-  const [club, setClub] = useState<string | null>(null);
+  const [club, setClub] = useState("");
+  const [kind, setKind] = useState("Reading what this is");
   useEffect(() => {
-    new Club(chain, address).state().then(
-      (s) => setClub(s.name),
-      () => {},
-    );
+    isClub(chain, registry, address)
+      .then(async (yes) => {
+        if (yes) setClub((await new Club(chain, address).state()).name);
+        else setKind("A contract account, such as a passkey");
+      })
+      .catch(() => setKind("The network did not say what this is"));
   }, [address]);
   return club ? (
     <>
@@ -400,7 +404,7 @@ function Body({ address, name }: { address: string; name(a: string): string }) {
     <>
       {name(address)}
       <br />
-      <span className="small">A passkey account</span>
+      <span className="small">{kind}</span>
     </>
   );
 }
@@ -578,6 +582,11 @@ function Pay({
             spellCheck={false}
           />
         </label>
+        {!to && (
+          <button type="button" className="quiet" onClick={() => setTo(lastRecord.supplier)}>
+            Use a test supplier: the roofer from the recorded handover
+          </button>
+        )}
         <label>
           Amount in USDC
           <input
@@ -635,7 +644,8 @@ function Pay({
           {read && (
             <>
               <p>
-                Pays <strong>{money(read.amount)} USDC</strong> to <code className="whole">{read.to}</code>. Signed by{" "}
+                Pays <strong>{money(read.amount)} USDC</strong> to <code className="whole">{read.to}</code>. Marked as
+                signed by{" "}
                 {read.signers
                   .filter((x) => x.signed)
                   .map((x) => name(x.address))

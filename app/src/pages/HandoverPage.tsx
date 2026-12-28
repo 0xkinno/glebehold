@@ -133,12 +133,9 @@ export default function HandoverPage() {
         current.seated = false;
       }
       const h = getRun().h!;
-      await all[at]!.run(h);
-      if (at === 1)
-        twoOfThree(chain).then(
-          (c) => getRun().h === h && setRun({ compare: { address: c.address, code: c.alone.inner } }),
-          () => {},
-        );
+      if (getRun().sent < at) await all[at]!.run(h);
+      setRun({ sent: at });
+      if (at === 1) ask(h);
       if (at === 4) Object.assign(current, { run: h, seated: true });
       if (at === STEPS - 1) {
         const r = await h.result();
@@ -477,7 +474,17 @@ function Table({
   );
 }
 
-function Comparison({ c }: { c: Compare | null }) {
+/** Lose two people from an ordinary 2-of-3 account and ask the network what is left. */
+function ask(h: Handover) {
+  setRun({ compare: null });
+  const say = (compare: Compare | "failed") => getRun().h === h && setRun({ compare });
+  twoOfThree(chain).then(
+    (c) => say({ address: c.address, code: c.alone.inner }),
+    () => say("failed"),
+  );
+}
+
+function Comparison({ c }: { c: Compare | "failed" | null }) {
   return (
     <section className="compare no-print">
       <h2>And an ordinary shared account?</h2>
@@ -486,7 +493,14 @@ function Comparison({ c }: { c: Compare | null }) {
         two people. The one who was left asked the network to replace a signer. This club could also lose two of its
         five members and still vote.
       </p>
-      {c ? (
+      {c === "failed" ? (
+        <>
+          <p className="notice">The network did not answer, so there is nothing to compare yet.</p>
+          <button type="button" className="btn alt" onClick={() => ask(getRun().h!)}>
+            Ask again
+          </button>
+        </>
+      ) : c ? (
         <p className="verdict">
           Refused, not enough signatures (<code>{c.code}</code>). That account can never change who controls it.{" "}
           <a href={`${chain.net.explorer}/account/${c.address}`} target="_blank" rel="noreferrer">
@@ -498,10 +512,12 @@ function Comparison({ c }: { c: Compare | null }) {
           <Spinner /> Asking the network
         </p>
       )}
-      <p className="small">
-        The network turned this request down before it reached a ledger, so there is no transaction to link, only the
-        account.
-      </p>
+      {c !== "failed" && (
+        <p className="small">
+          The network turned this request down before it reached a ledger, so there is no transaction to link, only the
+          account.
+        </p>
+      )}
     </section>
   );
 }

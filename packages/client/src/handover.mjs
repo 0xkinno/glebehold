@@ -1,6 +1,6 @@
 // The whole handover, one step at a time. The page at /handover, `npm run judge`
 // and the unattended runs all use this file, so they show the same thing.
-import { Asset, Operation, Keypair, UNIT } from "./chain.mjs";
+import { Asset, Operation, Keypair, UNIT, pause } from "./chain.mjs";
 import { clubReason, found, motion } from "./club.mjs";
 import { GrantDesk } from "./desk.mjs";
 import { honestDraw, honestPayment, sendRefused, sendRefusedDraw } from "./refuse.mjs";
@@ -18,7 +18,6 @@ export const OFFICES = [
   { name: "secretary", per_payment: 0n, per_period: 0n },
 ];
 const DAY = 86_400n;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class Handover {
   /**
@@ -158,15 +157,20 @@ export class Handover {
   /** 3. Lucía calls the motion and three members vote for it. */
   async vote() {
     const { lucia, mateo, ines, daniel } = this.people;
-    const r = await this.club.callMotion(lucia, motion.elect("treasurer", mateo.address));
-    this.motion = r.id;
-    this.note(3, `Lucía calls a vote: ${mateo.name === "You" ? "you" : mateo.name} for treasurer`, r);
-    this.opened = r.at;
-    await Promise.all(
-      [lucia, ines, daniel].map(async (p) =>
-        this.note(3, `${p.name} votes yes`, await this.club.vote(p, this.motion, true)),
-      ),
+    // Asked again after a dropped connection, it goes on from where it stopped.
+    if (!this.motion) {
+      const r = await this.club.callMotion(lucia, motion.elect("treasurer", mateo.address));
+      this.motion = r.id;
+      this.note(3, `Lucía calls a vote: ${mateo.name === "You" ? "you" : mateo.name} for treasurer`, r);
+      this.opened = r.at;
+    }
+    const ballots = await Promise.allSettled(
+      [lucia, ines, daniel]
+        .filter((p) => !this.log.some((l) => l.label === `${p.name} votes yes`))
+        .map(async (p) => this.note(3, `${p.name} votes yes`, await this.club.vote(p, this.motion, true))),
     );
+    const lost = ballots.find((b) => b.status === "rejected");
+    if (lost) throw lost.reason;
   }
   /** 4. The vote is decided, the notice still runs, and the treasurer tries to spend. */
   async trySpend() {
@@ -192,7 +196,7 @@ export class Handover {
       } catch (e) {
         if (clubReason(e, this.club.address)?.name !== "NoticeRunning" || i > 240) throw e;
         tick();
-        await wait(1500);
+        await pause(1500);
       }
     }
   }
@@ -251,6 +255,7 @@ export class Handover {
       founded: this.log[1]?.at,
       state,
       roofer,
+      supplier: this.roofer.publicKey(),
       clinic,
       log: this.log,
       motion: this.motion,

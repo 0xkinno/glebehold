@@ -251,9 +251,71 @@ fn the_deciding_vote_writes_the_same_records_as_the_others() {
     w.env.mock_all_auths();
     let id = w.c().call(&w.p[2].addr, &Business::Elect(symbol_short!("treasurer"), w.p[3].addr.clone()));
     let mut written = std::vec::Vec::new();
-    for v in 2..5 {
-        w.c().vote(&w.p[v].addr, &id, &true);
+    for (v, aye) in [(1, false), (2, true), (3, true), (4, true)] {
+        w.c().vote(&w.p[v].addr, &id, &aye);
         written.push(w.env.cost_estimate().resources().write_entries);
     }
     assert!(written.iter().all(|n| *n == written[0]), "{written:?}");
+}
+
+/// The same five people under a stricter quorum.
+fn strict(quorum_bps: u32, members: usize) -> (World, GlebeholdClient<'static>) {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    let rules = Rules { quorum_bps, ..w.c().rules() };
+    let mut roll = Vec::new(&w.env);
+    for p in &w.p[..members] {
+        roll.push_back(p.addr.clone());
+    }
+    let offices = vec![&w.env, Office { name: t.clone(), per_payment: 100, per_period: 250 }];
+    let seats = vec![&w.env, (t, w.p[0].addr.clone())];
+    let id = w.env.register(Glebehold, (String::from_str(&w.env, "Strict"), rules, offices, roll, seats));
+    w.env.mock_all_auths();
+    let c = GlebeholdClient::new(&w.env, &id);
+    (w, c)
+}
+
+/// Three of five is more than half, but short of a two-thirds quorum. Until a
+/// fourth person votes, either way, nothing is decided and nobody is stopped.
+#[test]
+fn a_vote_short_of_its_quorum_stops_nobody() {
+    let t = symbol_short!("treasurer");
+    for replace in [true, false] {
+        let (w, c) = strict(6_700, 5);
+        let business =
+            if replace { Business::Elect(t.clone(), w.p[2].addr.clone()) } else { Business::Vacate(t.clone()) };
+        let id = c.call(&w.p[2].addr, &business);
+        for v in 1..4 {
+            c.vote(&w.p[v].addr, &id, &true);
+        }
+        assert_eq!(c.acting(&t), Some(w.p[0].addr.clone()));
+        c.vote(&w.p[4].addr, &id, &false); // a no completes the quorum, and the vote is decided
+        assert_eq!(c.acting(&t), None);
+        w.wait(NOTICE);
+        if replace {
+            c.take_office(&id);
+            assert_eq!(c.acting(&t), Some(w.p[2].addr.clone()));
+        } else {
+            c.enact(&id);
+            assert_eq!(c.seat(&t), None);
+        }
+    }
+}
+
+#[test]
+fn an_expulsion_that_could_never_take_effect_cannot_be_called() {
+    let (w, c) = strict(5_000, 3);
+    let t = symbol_short!("treasurer");
+    let expel = Business::Expel(w.p[0].addr.clone());
+    assert_eq!(c.try_call(&w.p[1].addr, &expel), Err(Ok(Error::LastMembers)));
+    // Emptying the seat works, and sticks.
+    let id = c.call(&w.p[1].addr, &Business::Vacate(t.clone()));
+    for v in 1..3 {
+        c.vote(&w.p[v].addr, &id, &true);
+    }
+    assert_eq!(c.acting(&t), None);
+    w.wait(NOTICE);
+    c.enact(&id);
+    w.wait(10_000);
+    assert_eq!(c.acting(&t), None);
 }

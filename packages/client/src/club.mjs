@@ -324,15 +324,16 @@ export function foundOp(chain, registry, founder, { name, rules, offices, member
   return { op, address: (r) => scValToNative(r.value) };
 }
 
-/** Found a club through the registry. Returns the club and the transaction. */
-export async function found(chain, registry, founder, details) {
+/** Found a club through the registry. Returns the club and the transaction.
+ *  A founder with no account of their own, such as a passkey, needs `{ payer }` for the fee. */
+export async function found(chain, registry, founder, details, opts) {
   const { op, address } = foundOp(chain, registry, founder.address, details);
   // The registry numbers clubs in order. If someone else founds one between our
   // simulation and our transaction, the number is taken and ours fails: ask again.
   let r;
   for (let i = 0; !r; i++) {
     try {
-      r = await new Club(chain, registry).act(op, founder);
+      r = await new Club(chain, registry).act(op, founder, opts);
     } catch (e) {
       if (!e.failed || i === 4) throw e;
       await pause(500 + Math.random() * 4000);
@@ -353,13 +354,14 @@ export const isClub = async (chain, registry, address) =>
 /** An election for an empty seat, with no quorum, waits longer. */
 export const noticeOf = (m, rules) => (m.business.tag === "ElectAdjourned" ? rules.adjourned_notice : rules.notice);
 
-/** Votes cannot be changed, so once more than half of everyone has said yes the result is known. */
-export const decided = (m) => m.yes * 2 > m.roll;
+/** Votes cannot be changed, so once more than half of everyone has said yes, and enough have voted, the result is known. */
+export const decided = (m, rules) => m.yes * 2 > m.roll && quorate(m, rules);
+const quorate = (m, rules) => (m.yes + m.no) * 10_000 >= m.roll * rules.quorum_bps;
 
 function passes({ business, yes, no, roll }, rules) {
   if (business.tag === "ElectAdjourned") return yes >= 2 && yes > no;
   if (business.tag === "Elect" || business.tag === "Vacate")
-    return (yes + no) * 10_000 >= roll * rules.quorum_bps && yes >= 2 && yes > no;
+    return quorate({ yes, no, roll }, rules) && yes >= 2 && yes > no;
   return yes * 2 > roll;
 }
 

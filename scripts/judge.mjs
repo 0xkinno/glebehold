@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// npm run judge: a whole handover, eight attacks and one comparison, on testnet,
+// npm run judge: a whole handover, ten attacks and one comparison, on testnet,
 // from accounts made a moment ago. No keys, no wallet. Exits non-zero if any check fails.
-//   --save FILE   also write the eight refusals as JSON
+//   --save FILE   also write the ten refusals as JSON
 import { readFileSync, writeFileSync } from "node:fs";
 import { ATTACKS, Attacks, Chain, Handover, UNIT, money, twoOfThree } from "../packages/client/src/index.mjs";
 

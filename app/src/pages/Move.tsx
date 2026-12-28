@@ -11,10 +11,12 @@ import {
   readMove,
   sharedAccount,
   signedBy,
+  trimMove,
   type ClubState,
   type Shared,
 } from "glebehold-client";
 import { NETS, chain, lasting, registry, short } from "../lib/net";
+import { useKept } from "../lib/kept";
 import { useSession } from "../lib/session";
 import { because } from "../lib/words";
 import { KeyRing } from "../art/Scenes";
@@ -23,8 +25,18 @@ import { Copy, Problem, Spinner, TxLink } from "../parts/Bits";
 type Stage = "test" | "rest";
 interface Done {
   stage: Stage;
-  amount: bigint;
+  /** In the smallest unit, as text so it can be kept. */
+  amount: string;
   hash: string;
+}
+
+/** The transaction kept on this device, if it is still the one this page shows. */
+function open(code: string, from: string, to: string) {
+  try {
+    return code ? readMove(chain, code, from, to) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Move the money of an account several people share into the club they have just founded. */
@@ -36,11 +48,12 @@ export default function Move() {
   const [account, setAccount] = useState<Shared | null>(null);
   const [club, setClub] = useState<ClubState | null>(null);
   const [genuine, setGenuine] = useState(false);
-  const [code, setCode] = useState("");
+  // Signatures can take a day to collect, so they survive a reload and closing the page.
+  const [code, setCode] = useKept(`move.${from}.${to}`, "", localStorage);
   const [paste, setPaste] = useState("");
   const [busy, setBusy] = useState("");
   const [wrong, setWrong] = useState("");
-  const [done, setDone] = useState<Done[]>([]);
+  const [done, setDone] = useKept<Done[]>(`moved.${from}.${to}`, [], localStorage);
 
   const load = useCallback(async () => {
     const [a, s, ok] = await Promise.all([
@@ -52,7 +65,12 @@ export default function Move() {
     setClub(s);
     setGenuine(ok);
   }, [from, to]);
+  // A payment that has just arrived is news. Show it from the top.
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [done.length]);
+  useEffect(() => {
+    if (!from || !to) return;
     load().catch((e) => setWrong(because(e, to)));
   }, [load, to]);
 
@@ -72,6 +90,18 @@ export default function Move() {
     }
   };
 
+  if (!from || !to)
+    return (
+      <main id="main" className="wrap page">
+        <header className="lead">
+          <h1>Move a shared account’s money</h1>
+          <p>Start by checking the account. The next steps bring you back here.</p>
+          <Link className="btn" to="/check">
+            Check an account
+          </Link>
+        </header>
+      </main>
+    );
   if (!account || !club || !genuine)
     return (
       <main id="main" className="wrap page">
@@ -103,8 +133,8 @@ export default function Move() {
           <p>
             {done.map((d) => (
               <span key={d.hash}>
-                {money(d.amount)} USDC{d.stage === "test" && " as a test"}: <TxLink hash={d.hash}>transaction</TxLink>
-                .{" "}
+                {money(BigInt(d.amount))} USDC{d.stage === "test" && " as a test"}:{" "}
+                <TxLink hash={d.hash}>transaction</TxLink>.{" "}
               </span>
             ))}
           </p>
@@ -117,15 +147,26 @@ export default function Move() {
               lost={Math.min(account.fragility.toLoseControl, account.fragility.signers)}
             />
             <p className="big">
-              Could lose {account.fragility.toLoseControl - 1}{" "}
-              {account.fragility.toLoseControl === 2 ? "person" : "people"}.
+              {account.fragility.toLoseControl === 0
+                ? "Nobody could change who controls it."
+                : `Could lose ${account.fragility.toLoseControl - 1} ${account.fragility.toLoseControl === 2 ? "person" : "people"}.`}
             </p>
-            <p>After {account.fragility.toLoseControl}, nobody could change who controls it.</p>
+            {account.fragility.toLoseControl > 0 && (
+              <p>After {account.fragility.toLoseControl}, nobody could change who controls it.</p>
+            )}
           </section>
           <section>
             <h2>Now</h2>
-            <KeyRing total={club.roll} lost={0} />
-            <p className="big">The members can fill the seat.</p>
+            <KeyRing total={club.roll} lost={club.roll - 1} />
+            <p className="big">
+              Can lose {club.roll - 2} {club.roll === 3 ? "person" : "people"} and still fill a seat.
+            </p>
+            {club.roll - 1 <= account.fragility.toLoseControl && (
+              <p>
+                No better than before yet. Add members: each one is one more the club can lose, and a member without an
+                office cannot spend.
+              </p>
+            )}
             <p>
               By vote after {lasting(club.rules.notice)}. If too few answer, any two can fill an empty seat after{" "}
               {lasting(club.rules.adjourned_notice)}. A seat empties by itself when its term ends.
@@ -138,9 +179,11 @@ export default function Move() {
       </main>
     );
 
-  const read = code ? readMove(chain, code, from, to) : null;
+  const read = open(code, from, to);
+  const late = !!read && Number(read.tx.timeBounds?.maxTime ?? 0) < Date.now() / 1000;
   const signed = read ? signedBy(read.tx, account.signers) : { keys: [], weight: 0 };
   const enough = signed.weight >= account.needed;
+  const equal = account.signers.every((s) => s.weight === 1);
   const local = (key: string) => neighbours.find((n) => n.address === key);
   const label = (key: string, i: number) => local(key)?.name ?? `Signer ${i + 1}`;
   const sign = (key: string) =>
@@ -166,9 +209,9 @@ export default function Move() {
   const send = () =>
     attempt("Sending", async () => {
       const { tx, amount: sum } = readMove(chain, code, from, to);
-      const r = await chain.submit(tx);
+      const r = await chain.submit(trimMove(tx, account.signers, account.needed));
       setCode("");
-      setDone([...done, { stage, amount: sum, hash: r.hash }]);
+      setDone([...done, { stage, amount: sum.toString(), hash: r.hash }]);
       await load();
     });
 
@@ -177,8 +220,11 @@ export default function Move() {
       <header className="lead">
         <h1>Move the money in</h1>
         <p>
-          The people who share the old account approve this the way they always do. It takes a weight of{" "}
-          {account.needed} and each signature is checked here before anything is sent.
+          The people who share the old account approve this the way they always do.{" "}
+          {equal
+            ? `It takes ${account.needed} of its ${account.signers.length} signers`
+            : `Their signatures must add up to a weight of ${account.needed}`}
+          , and each signature is checked here before anything is sent.
         </p>
       </header>
       <dl className="move-facts">
@@ -213,7 +259,7 @@ export default function Move() {
       </dl>
       {done.map((d) => (
         <p className="notice good" key={d.hash}>
-          The test arrived: {money(d.amount)} USDC. <TxLink hash={d.hash}>transaction</TxLink>
+          The test arrived: {money(BigInt(d.amount))} USDC. <TxLink hash={d.hash}>transaction</TxLink>
         </p>
       ))}
       <Problem>{wrong}</Problem>
@@ -262,7 +308,7 @@ export default function Move() {
               </li>
             ))}
           </ul>
-          <button type="button" className="btn" disabled={!enough || !!busy} onClick={send}>
+          <button type="button" className="btn" disabled={!enough || late || !!busy} onClick={send}>
             {busy ? (
               <>
                 <Spinner />
@@ -271,6 +317,10 @@ export default function Move() {
             ) : (
               `Send ${money(read.amount)} USDC to the club`
             )}
+          </button>
+          {late && <p className="notice">This transaction was good for a day, and that day is over.</p>}
+          <button type="button" className="quiet" disabled={!!busy} onClick={() => setCode("")}>
+            Throw it away and prepare a new one
           </button>
           <details>
             <summary>Someone signs on another device</summary>

@@ -68,7 +68,7 @@ export function passkey(address, credential) {
   };
 }
 
-export function assertion({ authenticatorData, clientDataJSON, signature }) {
+function assertion({ authenticatorData, clientDataJSON, signature }) {
   const part = {
     authenticator_data: new Uint8Array(authenticatorData),
     client_data: new Uint8Array(clientDataJSON),

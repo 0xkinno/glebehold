@@ -2,15 +2,22 @@
  "facts": [
   {
    "key": "removed",
-   "what": "Attempts by a removed officer that moved money, in every scripted run we publish",
-   "value": "0 of 22",
+   "what": "Attempts by a treasurer after more than half had voted them out that moved money, in every scripted run we publish",
+   "value": "0 of 104",
    "from": "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
+   "show": true
+  },
+  {
+   "key": "runs",
+   "what": "Scripted handovers in the log",
+   "value": "38 runs, 2 failed",
+   "from": "data/runs.json",
    "show": true
   },
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "92",
+   "value": "94",
    "from": "cargo test --workspace",
    "show": true
   },
@@ -31,7 +38,7 @@
   {
    "key": "wasm_size",
    "what": "Size of the club contract",
-   "value": "32,239 bytes",
+   "value": "32,467 bytes",
    "from": "deployments/testnet.json",
    "show": true
   },
@@ -66,7 +73,7 @@
   {
    "key": "cost_found",
    "what": "Network fee for founding a club of five, paid once",
-   "value": "1.03 XLM",
+   "value": "0.98 XLM",
    "from": "data/costs.json",
    "show": true
   },
@@ -136,7 +143,7 @@
   {
    "key": "branch_club",
    "what": "A club that is treasurer of another club",
-   "value": "CAXV3QZ7RUWQBF6OTZ43J4YX2LKETXBJHCWE3VPBZJR2ZGZHELJNAUFF",
+   "value": "CC6H7QMNVQBFIPOG4TDU6U47UKCE3MSJBSCBWSN7THP3255PKK2K6UEJ",
    "from": "scripts/branch.mjs",
    "show": false
   }

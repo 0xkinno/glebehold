@@ -121,33 +121,48 @@ export class Chain {
     }).setTimeout(seconds);
   }
 
-  /** Send a signed transaction and wait. `mayFail` returns a failure instead of throwing it. */
+  /** What became of a transaction, or null if the network cannot be asked right now. */
+  async fate(hash) {
+    return this.rpc.getTransaction(hash).catch(() => null);
+  }
+  /**
+   * Send a signed transaction and wait. `mayFail` returns a failure instead of throwing it.
+   * A lost answer is not a failure: the network may have taken it, and saying otherwise
+   * could lead someone to pay twice. So from the first attempt on, only the network's own
+   * record of this hash, or its time limit, decides.
+   */
   async submit(tx, { mayFail = false } = {}) {
     const hash = hex(tx.hash());
     for (let i = 0; ; i++) {
-      const sent = await this.rpc.sendTransaction(tx);
-      if (sent.status === "PENDING" || sent.status === "DUPLICATE") break;
+      const sent = await this.rpc.sendTransaction(tx).catch(() => null);
+      if (!sent || sent.status === "PENDING" || sent.status === "DUPLICATE") break;
+      const known = await this.fate(hash); // refused now, but perhaps because an earlier copy is already in
+      if (known?.status === "SUCCESS" || known?.status === "FAILED") break;
       if (sent.status === "TRY_AGAIN_LATER" && i < 6) {
         await pause(2000);
         continue;
       }
       throw new Error(`The network did not take the transaction: ${sent.errorResult?.result?.type ?? sent.status}`);
     }
-    // Until its time limit has passed, the network may still accept it. Reporting a
-    // failure any earlier could lead someone to pay twice.
     const deadline = Number((tx.innerTransaction ?? tx).timeBounds?.maxTime ?? Date.now() / 1000 + 150);
+    const patience = Date.now() / 1000 + 300;
     for (let i = 1; ; i++) {
-      const got = await this.rpc.getTransaction(hash);
-      if (got.status === "SUCCESS")
+      const got = await this.fate(hash);
+      if (got?.status === "SUCCESS")
         return { hash, ok: true, ledger: got.ledger, at: Number(got.createdAt), value: got.returnValue, got };
-      if (got.status === "FAILED") {
+      if (got?.status === "FAILED") {
         if (mayFail) return { hash, ok: false, ledger: got.ledger, at: Number(got.createdAt), got };
         throw Object.assign(new Error(`Transaction ${hash} failed on the network`), { failed: hash });
       }
-      if (Number(got.latestLedgerCloseTime) > deadline)
+      if (got && Number(got.latestLedgerCloseTime) > deadline)
         throw Object.assign(
           new Error("The network was too busy and dropped this. Nothing happened, so it is safe to try again."),
           { failed: hash },
+        );
+      if (Date.now() / 1000 > patience)
+        throw Object.assign(
+          new Error(`The network has not said what became of this. Look up ${hash} before you try again.`),
+          { unknown: hash },
         );
       if (i % 10 === 0) await this.rpc.sendTransaction(tx).catch(() => {}); // a busy node can forget it
       await pause(1000);

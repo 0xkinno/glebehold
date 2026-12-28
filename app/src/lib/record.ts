@@ -10,6 +10,8 @@ export interface Record {
   log: Line[];
   balance: bigint;
   roofer: bigint;
+  /** The roofer's address on the test network. */
+  supplier: string;
   clinic: bigint;
   people: { key: string; name: string; address: string }[];
   seats: { office: string; holder: string; since: bigint; until: bigint }[];

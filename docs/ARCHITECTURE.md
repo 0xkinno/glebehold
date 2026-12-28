@@ -53,8 +53,8 @@ await club.pay("G…roofer", units("90"), [treasurer], feePayer);
 
 ## Why it is built this way
 
-- **The seat stops when the vote is decided, not when the notice ends.** Votes cannot be changed, so once more than half of everyone has said yes the result is known. Otherwise the notice would be a warning to spend first.
-- **Every yes vote writes the same records.** Members vote at the same moment, and each transaction names in advance what it will write. When only the deciding vote wrote the hold, two votes landing together made one of them fail on testnet.
+- **The seat stops when the vote is decided, not when the notice ends.** Votes cannot be changed, so once more than half of everyone has said yes, and enough have voted for the quorum, the result is known. Otherwise the notice would be a warning to spend first.
+- **Every vote writes the same records.** Members vote at the same moment, and each transaction names in advance what it will write. When only the deciding vote wrote the hold, two votes landing together made one of them fail on testnet.
 
 - **Offices are looked up when money moves, not when it is signed.** That is what makes a former officer's signature worthless.
 - **A payment renews only the club's own record.** The code is shared by every club, so its rent is paid apart, at deployment.

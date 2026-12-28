@@ -43,7 +43,7 @@ export function standing(m: Minute, rules: Rules, now: number): string {
     case "done":
       return "In effect";
     case "notice":
-      return `${decided(m) ? "Decided. " : ""}Notice ends in ${lasting(ends)}`;
+      return `${decided(m, rules) ? "Decided. " : ""}Notice ends in ${lasting(ends)}`;
     case "carried":
       return m.business.tag === "Elect" || m.business.tag === "ElectAdjourned"
         ? "Carried. Waiting for the person elected to accept"

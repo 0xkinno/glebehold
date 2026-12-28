@@ -10,18 +10,21 @@ interface Run {
   mode: Mode;
   h: Handover | null;
   at: number;
+  /** The last step whose transactions are all in. What is left of it only reads, so it is never sent again. */
+  sent: number;
   busy: boolean;
   auto: boolean;
   yours: boolean;
   log: Line[];
   wrong: string;
   record: Record | null;
-  compare: Compare | null;
+  compare: Compare | "failed" | null;
 }
 export const STEPS = 7;
 const BLANK: Omit<Run, "mode"> = {
   h: null,
   at: 0,
+  sent: -1,
   busy: false,
   auto: false,
   yours: false,
