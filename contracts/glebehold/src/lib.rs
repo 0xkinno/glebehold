@@ -17,6 +17,7 @@ mod test;
 mod depth;
 mod edges;
 mod cases;
+mod newest;
 
 const DAY: u32 = 17_280;
 const MAX_OFFICES: u32 = 7;
@@ -33,6 +34,13 @@ const MAX_SPAN: u64 = 315_360_000;
 pub const MIN_NOTICE: u64 = 259_200; // three days
 #[cfg(not(feature = "mainnet"))]
 pub const MIN_NOTICE: u64 = 30; // seconds, so a handover can be watched
+
+/// The least time to put a carried motion into effect. Shorter than a ledger
+/// or two and a vote could pass without anyone being able to use it.
+#[cfg(feature = "mainnet")]
+pub const MIN_WINDOW: u64 = DAY;
+#[cfg(not(feature = "mainnet"))]
+pub const MIN_WINDOW: u64 = 60;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -80,7 +88,8 @@ pub struct Rules {
     pub term: u64,
     /// Length of a spending period, in seconds.
     pub period: u64,
-    /// The most two officers together may move in one period.
+    /// The most officers signing together may move in one period. What each
+    /// sends alone counts against their own mandate, not against this.
     pub joint_limit: i128,
 }
 
@@ -157,8 +166,12 @@ pub enum Key {
     Joint,
     Seat(Symbol),
     Used(Symbol),
-    /// The newest motion that settled this office.
+    /// The newest motion that settled who holds this office.
     Settled(Symbol),
+    /// The same for this office's limits, a person's membership, and a permit.
+    SettledMandate(Symbol),
+    SettledMember(Address),
+    SettledPermit(Address),
     Member(Address),
     /// The last member number given out.
     Numbers,
@@ -206,7 +219,7 @@ impl Glebehold {
             || rules.quorum_bps > 10_000
             || rules.notice < MIN_NOTICE
             || rules.notice > MAX_SPAN
-            || !(1..=MAX_SPAN).contains(&rules.window)
+            || !(MIN_WINDOW..=MAX_SPAN).contains(&rules.window)
             || !(1..=MAX_SPAN).contains(&rules.term)
             || !(1..=MAX_SPAN).contains(&rules.period)
             || name.is_empty()
@@ -311,8 +324,12 @@ impl Glebehold {
         let Business::Elect(name, who) = m.business.clone() else {
             return Err(Error::WrongMotion);
         };
+        // Expelled by a newer vote: an older election cannot bring them back.
+        if last_settled(&env, &Key::SettledMember(who.clone())) > id {
+            return Err(Error::Superseded);
+        }
         who.require_auth();
-        settle(&env, &name, id)?;
+        settle(&env, &Key::Settled(name.clone()), id)?;
         m.done = true;
         put_motion(&env, id, &m);
         seat(&env, &name, &who, env.ledger().timestamp() + rules(&env).term);
@@ -358,14 +375,16 @@ impl Glebehold {
         match m.business {
             Business::Elect(..) => return Err(Error::NeedsAcceptance),
             Business::Vacate(name) => {
-                settle(&env, &name, id)?;
+                settle(&env, &Key::Settled(name.clone()), id)?;
                 pers.remove(&Key::Seat(name.clone()));
                 Vacated { office: name }.publish(&env);
             }
             Business::Admit(who) => {
+                settle(&env, &Key::SettledMember(who.clone()), id)?;
                 enrol(&env, &who, env.ledger().timestamp())?;
             }
             Business::Expel(who) => {
+                settle(&env, &Key::SettledMember(who.clone()), id)?;
                 let gone = joined(&env, &who)?;
                 let roll: u32 = inst.get(&Key::Roll).unwrap_or(0);
                 if roll <= 3 {
@@ -378,8 +397,16 @@ impl Glebehold {
                 }
                 pers.set(&page, &list);
                 pers.remove(&Key::Member(who.clone()));
-                Expelled { number: gone.number, who }.publish(&env);
                 inst.set(&Key::Roll, &(roll - 1));
+                // Their seats go too, except one a newer vote gave them.
+                for o in Self::offices(env.clone()).iter() {
+                    let theirs = sitting(&env, &o.name).is_some_and(|s| s.holder == who);
+                    if theirs && settle(&env, &Key::Settled(o.name.clone()), id).is_ok() {
+                        pers.remove(&Key::Seat(o.name.clone()));
+                        Vacated { office: o.name }.publish(&env);
+                    }
+                }
+                Expelled { number: gone.number, who }.publish(&env);
             }
             Business::Spend(to, amount) => {
                 token::Client::new(&env, &rules(&env).coin).transfer(
@@ -392,13 +419,18 @@ impl Glebehold {
                 if c == env.current_contract_address() || c == rules(&env).coin {
                     return Err(Error::NotPermitted);
                 }
+                settle(&env, &Key::SettledPermit(c.clone()), id)?;
                 inst.set(&Key::Permitted(c), &true);
             }
-            Business::Forbid(c) => inst.remove(&Key::Permitted(c)),
+            Business::Forbid(c) => {
+                settle(&env, &Key::SettledPermit(c.clone()), id)?;
+                inst.remove(&Key::Permitted(c));
+            }
             Business::Mandate(new) => {
                 if new.per_payment < 0 || new.per_period < 0 {
                     return Err(Error::BadAmount);
                 }
+                settle(&env, &Key::SettledMandate(new.name.clone()), id)?;
                 let mut list: Vec<Office> = inst.get(&Key::Offices).unwrap();
                 match list.iter().position(|o| o.name == new.name) {
                     Some(i) => list.set(i as u32, new),
@@ -620,15 +652,16 @@ fn seat(env: &Env, name: &Symbol, who: &Address, until: u64) {
     Seated { office: name.clone(), holder: who.clone(), until }.publish(env);
 }
 
-/// An older election, carried but never taken up, cannot unseat a newer one.
-fn settle(env: &Env, name: &Symbol, id: u32) -> Result<(), Error> {
-    let key = Key::Settled(name.clone());
-    let last: u32 = env.storage().persistent().get(&key).unwrap_or(0);
-    if id <= last {
+fn last_settled(env: &Env, key: &Key) -> u32 { env.storage().persistent().get(key).unwrap_or(0) }
+
+/// The newest decision wins. An older motion, carried but never used, cannot
+/// undo it, whoever tries to put it into effect.
+fn settle(env: &Env, key: &Key, id: u32) -> Result<(), Error> {
+    if id <= last_settled(env, key) {
         return Err(Error::Superseded);
     }
-    env.storage().persistent().set(&key, &id);
-    env.storage().persistent().extend_ttl(&key, 30 * DAY, 120 * DAY);
+    env.storage().persistent().set(key, &id);
+    env.storage().persistent().extend_ttl(key, 30 * DAY, 120 * DAY);
     Ok(())
 }
 

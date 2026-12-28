@@ -21,7 +21,7 @@ export const REASONS = {
   20: ["NeedsAcceptance", "The person elected has to accept the office themselves."],
   21: ["BadRules", "These rules are outside what a club may choose."],
   22: ["LastMembers", "A club must keep at least three members."],
-  23: ["Superseded", "A newer election has already filled this office."],
+  23: ["Superseded", "A newer vote has already decided this."],
   24: ["NeedsTwo", "Using another contract takes two officers."],
   25: ["EmptySeat", "Nobody holds this office now."],
 };

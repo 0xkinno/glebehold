@@ -12,7 +12,7 @@ let passed = 0, failed = 0;
 const refusals = [];
 const row = (ok, text, link = "") => { ok ? passed++ : failed++; console.log(`${ok ? "PASS" : "FAIL"}  ${text}${link && `\n      ${link}`}`); };
 
-console.log("Everything below happens on Stellar testnet. It takes about two minutes.\n");
+console.log("Everything below happens on Stellar testnet. It takes two to three minutes.\n");
 const h = new Handover(chain, registry, {
   notice: 30, fund: 200n * UNIT, clinic: 4n * UNIT, roofer: 9n * UNIT,
   on: (l) => { if (l.ok) row(true, l.label, chain.link(l.hash)); },
@@ -23,7 +23,7 @@ try {
   await h.signEarly();
   const attacks = new Attacks(h);
   await h.vote();
-  const compare = twoOfThree(chain, h.people.victor.keypair);
+  const compare = twoOfThree(chain);
   await attacks.admitLate();
   await h.accept();
   for (const a of ATTACKS) {

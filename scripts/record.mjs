@@ -10,7 +10,7 @@ const h = new Handover(chain, registry, { on: (l) => console.log(l.ok ? "done   
 await h.setup();
 await h.payClinic();
 await h.signEarly();
-const compare = twoOfThree(chain, h.people.victor.keypair);
+const compare = twoOfThree(chain);
 await h.vote();
 for (const step of ["accept", "tryOldKey", "tryEarly", "payRoofer"]) await h[step]();
 const { state, ...result } = await h.result();

@@ -66,7 +66,7 @@ export class Club {
   pay(to: string, amount: bigint, officers: Officer[], payer: Keypair | KeyPerson | WalletPerson): Promise<Sent>;
   signPayment(to: string, amount: bigint, officers: Officer[], payer: Keypair, ledgers?: number): Promise<{ entry: xdr.SorobanAuthorizationEntry }>;
   readPayment(text: string): { to: string; amount: bigint; signers: { address: string; signed: boolean }[]; untilLedger: number };
-  finishPayment(text: string, officer: Officer, payer: Keypair | KeyPerson | WalletPerson): Promise<Sent>;
+  finishPayment(text: string, officer: Officer, payer: Keypair | KeyPerson | WalletPerson): Promise<Sent | { code: string }>;
   act(op: xdr.Operation, person: Person, opts?: Pays): Promise<Sent>;
   dues(): Promise<{ number: number; amount: bigint; hash: string; at: number }[]>;
 }
@@ -106,7 +106,7 @@ export class Handover {
   payRoofer(): Promise<Sent>;
   result(): Promise<HandoverResult>;
 }
-export function twoOfThree(chain: Chain, payer: Keypair): Promise<{
+export function twoOfThree(chain: Chain): Promise<{
   address: string; made: string;
   alone: { status: string; code?: string; inner?: string; hash: string }; two: { status: string; hash: string };
 }>;

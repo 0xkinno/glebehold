@@ -1,47 +1,47 @@
 {
- "ran": "2026-12-28T04:29:04.372Z",
- "club": "CACIBSDV6WNZZXT7ULX7O673LEJZYCULK2VBVCHBDBYZ2IVUEXB7CBCG",
+ "ran": "2026-12-28T04:47:17.741Z",
+ "club": "CBJI4VH74YHRXQMOZBTZT43UY2WI7QUNWJCWT2S7D36MOHELKKW3GN76",
  "checks": 21,
  "refusals": [
   {
    "attack": "The last treasurer pays",
    "error": "NotInOffice",
-   "hash": "4dabeb52bfef791c2d6d5ca1257cf8265d803d3d6022219a556f0e20b1f00666"
+   "hash": "59b92393e51e9a25d3fa300a2a3bb547a02eae79ba9ed938732b3388ee713691"
   },
   {
    "attack": "A payment signed before the vote",
    "error": "NotInOffice",
-   "hash": "acba20bdd7f88302fa1f4352758fbe1acd5f785d1ad3663d21c9fbf102388717"
+   "hash": "d49c170804e7f7dd327b903a24f78a9f31d3bc4241697a79a2057703211c2fa5"
   },
   {
    "attack": "A stranger signs",
    "error": "NotInOffice",
-   "hash": "e1463911a2a56e8b6d6b17a027e5ab031a09678d7c36079caa13313dd600901f"
+   "hash": "1a8a901656a33a114b87911eddf5d8f1db53bb6dc0664eb8a16e35e13978d77e"
   },
   {
    "attack": "A forged signature",
    "error": "BadSignature",
-   "hash": "caad44bd2745cd9e3df93e07836d1254601ff4498161dfd9db9376ddcecef7f5"
+   "hash": "23364a6489187bd33f295d531b9507b37c48938605c945807d91d87f9c538f81"
   },
   {
    "attack": "A co-signer is removed",
    "error": "OverMandate",
-   "hash": "28042588905f57260bd35e5e3b97304374272f4a18450fde2d0eb85df7dfe89c"
+   "hash": "12557f7e8fa8486aaea504aaacbaa7028fca64b084f931d8bd6387b67b6e4287"
   },
   {
    "attack": "An allowance for later",
    "error": "StandingPower",
-   "hash": "202c2974a8a2211f1071723ecd5f348c200ad20342e75f517058ff78a903e233"
+   "hash": "41a7218c27faae3688b946326533b76c1d09928eaafe26fb792e04a819b3b14c"
   },
   {
    "attack": "Officers rewrite the rules",
    "error": "NotForOfficers",
-   "hash": "da0d90dfc9b6136d4defc3e3588f3215db8c17317d426ade961d33ea7f85a5c5"
+   "hash": "c742106989af24358033438256e3e235b945b713b1f2bac85a5fac80d839cf27"
   },
   {
    "attack": "Someone admitted late votes",
    "error": "JoinedTooLate",
-   "hash": "0ad6b9e8fc2c6ccde0433cae3e673d669be9976ea45c1a762678a22a0dd623e5"
+   "hash": "c472b009173fad2c3b39d11a6546526f0e1a9a3cb06f6a78e8f5bb94658f49b5"
   }
  ]
 }

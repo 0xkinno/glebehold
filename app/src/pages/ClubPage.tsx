@@ -14,6 +14,10 @@ type Dues = Awaited<ReturnType<Club["dues"]>>;
 
 export default function ClubPage() {
   const { address = "" } = useParams();
+  return <Open key={address} address={address} />; // a fresh page for each club, so one never shows another's figures
+}
+
+function Open({ address }: { address: string }) {
   const { me, neighbours, ask } = useSession();
   const club = useMemo(() => new Club(chain, address), [address]);
   const [s, setS] = useState<ClubState | null>(null);
@@ -31,7 +35,6 @@ export default function ClubPage() {
     club.dues().then(setDues, () => {});
   }, [club, address]);
   useEffect(() => {
-    setS(null); setWrong("");
     load().catch((e) => setWrong(because(e, address)));
     const t = setInterval(() => setNow(Date.now() / 1000), 1000);
     return () => clearInterval(t);
@@ -48,13 +51,17 @@ export default function ClubPage() {
 
   const here = people.filter((p) => s.members.some((m) => m.who === p.address));
   const actor = here.find((p) => p.address === acting) ?? here[0] ?? null;
+  const off = !!busy || genuine !== true;
+  const inFull = (a: string) => people.find((p) => p.address === a)?.name ?? a;
 
   /** Do one thing on the network, then read the club again. */
   const act = async (label: string, work: () => Promise<{ hash: string }>) => {
     setBusy(label); setWrong(""); setLast(null);
-    try { const r = await work(); setLast({ text: label, hash: r.hash }); await load(); return true; }
-    catch (e) { setWrong(because(e, address)); return false; }
-    finally { setBusy(""); }
+    try { const r = await work(); setLast({ text: label, hash: r.hash }); }
+    catch (e) { setWrong(because(e, address)); setBusy(""); return false; }
+    await load().catch(() => setWrong("That worked, but the page could not read the club again. Reload to see the change."));
+    setBusy("");
+    return true;
   };
   const payer = async () => (actor && "keypair" in actor.person ? actor.person.keypair : feeAccount());
   const asActor = async <T,>(work: (p: Person, o: { payer: Keypair }) => Promise<T>) => {
@@ -64,14 +71,14 @@ export default function ClubPage() {
 
   return <main id="main" className="wrap page club">
     <header className="club-head"><div><h1>{s.name}</h1><Copy text={address} label={short(address, 8)} what="club address" />
-      {genuine === false && <p className="notice" role="alert"><strong>Careful.</strong> This contract did not come from our registry, so its code may differ from what this page describes.</p>}</div>
+      {genuine === false && <p className="notice" role="alert"><strong>Careful.</strong> This contract did not come from our registry, so its code may differ from what this page describes. You can look, but nothing here can be signed.</p>}</div>
       <div className="balance" data-tour="balance"><span>In the account</span><strong>{money(s.balance)} USDC</strong></div></header>
 
     <div className="acting" data-tour="acting">{here.length ? <><label htmlFor="acting">Acting as</label>
       <select id="acting" value={actor?.address} onChange={(e) => setActing(e.target.value)}>{here.map((p) => <option key={p.address} value={p.address}>{p.name}, {s.offices.find((o) => o.seat?.holder === p.address)?.name ?? "member"}</option>)}</select>
       {actor?.test && <span className="small">A test key kept in this browser</span>}</>
       : <p>{me ? "The account you connected is not a member of this club, so you can look but not act." : "You are looking at this club from outside."} {!me && <button type="button" className="quiet" onClick={ask}>Connect</button>}</p>}<Tour /></div>
-    <div aria-live="polite">{busy && <p className="notice"><Spinner /> {busy}</p>}{last && !busy && <p className="notice good">{last.text}: done. <TxLink hash={last.hash}>transaction</TxLink></p>}</div>
+    <div aria-live="polite">{busy && <p className="notice"><Spinner /> {busy}</p>}{last && !busy && <p className="notice good">{last.hash ? <>{last.text}: done. <TxLink hash={last.hash}>transaction</TxLink></> : "Signed. One more person has to sign before it can be sent."}</p>}</div>
     <Problem>{wrong}</Problem>
 
     <section data-tour="seats"><h2>Who holds each office</h2><ul className="seats">{s.offices.map((o) => {
@@ -80,25 +87,25 @@ export default function ClubPage() {
         <div><h3>{o.name}</h3>{live ? <><p className="holder">{o.seat!.holder.startsWith("C") ? <Body address={o.seat!.holder} name={name} /> : name(o.seat!.holder)}</p><p className="small">Until {day(o.seat!.until)}</p></>
           : <p className="holder">{o.seat ? "Term is over" : "Empty"}</p>}
           <p className="small">{o.per_payment > 0n ? `Alone: up to ${money(o.per_payment)} USDC a payment, ${money(o.per_period)} per period. Sent so far: ${money(o.spent.total)}.` : "Cannot pay alone."}</p>
-          {live && actor?.address === o.seat!.holder && <button type="button" className="quiet" disabled={!!busy} onClick={() => confirm(`Give up the ${o.name}'s seat? It empties at once.`) && act(`Resign as ${o.name}`, () => asActor((p, x) => club.resign(p, o.name, x)))}>Resign</button>}</div></Glow>;
+          {live && actor?.address === o.seat!.holder && <button type="button" className="quiet" disabled={off} onClick={() => confirm(`Give up the ${o.name}'s seat? It empties at once.`) && act(`Resign as ${o.name}`, () => asActor((p, x) => club.resign(p, o.name, x)))}>Resign</button>}</div></Glow>;
     })}</ul></section>
 
     <div className="two">
-      <Pay s={s} club={club} people={people} name={name} act={act} busy={!!busy} now={now} payer={payer} />
+      <Pay s={s} club={club} people={people} name={name} act={act} busy={off} now={now} payer={payer} />
       <section data-tour="motions"><h2>Votes</h2>
         <p className="small">At least {s.rules.quorum_bps / 100}% of members must vote, and more yes than no. The notice is {lasting(s.rules.notice)}.</p>
-        <ul className="motions">{s.minutes.map((m) => <Motion key={m.id} m={m} s={s} now={now} name={name} busy={!!busy || !actor} actor={actor?.address}
+        <ul className="motions">{s.minutes.map((m) => <Motion key={m.id} m={m} s={s} now={now} name={inFull} busy={off || !actor} actor={actor?.address}
           vote={(aye) => act(`Vote ${aye ? "yes" : "no"} on motion ${m.id}`, () => asActor((p, x) => club.vote(p, m.id, aye, x)))}
           finish={() => m.business.tag === "Elect" ? act("Take the seat", () => asActor((p, x) => club.takeOffice(p, m.id, x))) : act(`Put motion ${m.id} into effect`, () => asActor((p, x) => club.enact(p, m.id, x)))} />)}
           {!s.minutes.length && <li className="none">No votes yet.</li>}</ul>
-        {actor && <Call s={s} name={name} busy={!!busy} call={(b) => act("Call a vote", () => asActor((p, x) => club.callMotion(p, b, x)))} />}</section>
+        {actor && <Call s={s} name={name} busy={off} call={(b) => act("Call a vote", () => asActor((p, x) => club.callMotion(p, b, x)))} />}</section>
     </div>
 
     <section data-tour="members"><h2>Members and dues</h2><p>Each member has their own address for paying dues. It is the club's address with the member's number in it, so a payment arrives already labelled. Few wallets accept these addresses yet. This page can pay one for you.</p>
       <div className="scroll"><table><thead><tr><th scope="col">No.</th><th scope="col">Member</th><th scope="col">Dues address</th><th scope="col">Paid in the last day</th></tr></thead>
         <tbody>{s.members.map((m) => { const mine = dues.filter((d) => d.number === Number(m.number)); return <tr key={m.who}><td>{Number(m.number)}</td><td>{name(m.who)}</td><td><Copy text={duesAddress(address, m.number)} what="dues address" /></td>
           <td>{mine.length ? <>{money(mine.reduce((a, d) => a + d.amount, 0n))} USDC <TxLink hash={mine.at(-1)!.hash}>last</TxLink></> : "Nothing"}</td></tr>; })}</tbody></table></div>
-      {actor && "keypair" in actor.person && <PayDues key={actor.address} busy={!!busy} name={actor.name} pay={(amount) => act(`${actor.name === "You" ? "Your" : `${actor.name}'s`} dues`, async () => {
+      {actor && "keypair" in actor.person && <PayDues key={actor.address} busy={off} name={actor.name} pay={(amount) => act(`${actor.name === "You" ? "Your" : `${actor.name}'s`} dues`, async () => {
         const k = (actor.person as { keypair: Keypair }).keypair;
         if ((await chain.balance(k.publicKey()).catch(() => 0n)) < amount) await chain.buyUsdc(k, amount, "15");
         const n = s.members.find((m) => m.who === actor.address)!.number;
@@ -115,12 +122,12 @@ function Body({ address, name }: { address: string; name(a: string): string }) {
 }
 
 function Motion({ m, s, now, name, busy, actor, vote, finish }: { m: Minute; s: ClubState; now: number; name(a: string): string; busy: boolean; actor?: string; vote(aye: boolean): void; finish(): void }) {
-  const at = motionStatus(m, s.rules, now), open = at === "notice" || at === "short" || at === "carried";
+  const at = motionStatus(m, s.rules, now), open = at === "notice";
   const canFinish = at === "carried" && (m.business.tag !== "Elect" || m.business.values[1] === actor);
   return <li data-at={at}><p><b>{m.id}.</b> {describe(m.business, name)}</p>
     <div className="bar" role="img" aria-label={`${m.yes} yes, ${m.no} no, ${m.roll} members`}><i style={{ width: `${(100 * m.yes) / m.roll}%` }} /><i style={{ width: `${(100 * m.no) / m.roll}%` }} /></div>
     <p className="small">{m.yes} yes, {m.no} no, {m.roll} members. {standing(m, s.rules, now)}. Opened {clock(m.opened)}.</p>
-    {open && !busy && <div className="cta"><button type="button" className="btn alt small" onClick={() => vote(true)}>Yes</button><button type="button" className="btn alt small" onClick={() => vote(false)}>No</button>
+    {(open || canFinish) && !busy && <div className="cta">{open && <><button type="button" className="btn alt small" onClick={() => vote(true)}>Yes</button><button type="button" className="btn alt small" onClick={() => vote(false)}>No</button></>}
       {canFinish && <button type="button" className="btn small" onClick={finish}>{m.business.tag === "Elect" ? "Take the seat" : "Put into effect"}</button>}</div>}</li>;
 }
 
@@ -152,6 +159,17 @@ function Pay({ s, club, people, name, act, busy, now, payer }: { s: ClubState; c
     }
     if (await act(`Pay ${amount} USDC`, async () => club.pay(to.trim(), value, chosen.map(officer), await payer()))) { setTo(""); setAmount(""); }
   };
+  const finish = async () => {
+    let passOn = "";
+    setWrong("");
+    const ok = await act(`Pay ${money(read!.amount)} USDC`, async () => {
+      const r = await club.finishPayment(code.trim(), officer(next!.address), await payer());
+      if ("hash" in r) return r;
+      passOn = r.code;
+      return { hash: "" };
+    });
+    if (ok) { setCode(""); setMade(passOn); }
+  };
   return <section data-tour="pay"><h2>Pay a bill</h2>
     <form className="form" onSubmit={submit}>
       <label>Receiver<input value={to} onChange={(e) => setTo(e.target.value)} placeholder="G… or C…" autoComplete="off" spellCheck={false} /></label>
@@ -161,11 +179,11 @@ function Pay({ s, club, people, name, act, busy, now, payer }: { s: ClubState; c
       <p className="small">One officer: up to their own limit. Two officers: up to {money(s.rules.joint_limit)} USDC per period. More than that goes to a vote.</p>
       <Problem>{wrong}</Problem>
       <button className="btn" disabled={busy}>{missing.length ? "Sign, then pass it on" : "Pay"}</button></form>
-    {made && <div className="notice good" role="status"><p>Signed. Send this code to {missing.map(name).join(" and ")}. They paste it below on their own device. It works for about a day.</p><Copy text={made} label={`${made.slice(0, 18)}…`} what="payment code" /></div>}
+    {made && <div className="notice good" role="status"><p>Signed. Send this code to whoever still has to sign. They paste it below on their own device. It works for about a day.</p><Copy text={made} label={`${made.slice(0, 18)}…`} what="payment code" /></div>}
     <details><summary>Finish a payment someone else signed</summary><div className="form"><label>Payment code<textarea rows={3} value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} /></label>
       {read === undefined && <Problem>This code is not a payment from this club.</Problem>}
-      {read && <><p>Pays <strong>{money(read.amount)} USDC</strong> to <code>{short(read.to, 8)}</code>. Signed by {read.signers.filter((x) => x.signed).map((x) => name(x.address)).join(", ") || "nobody"}.</p>
-        {next ? <button type="button" className="btn" disabled={busy} onClick={() => act(`Pay ${money(read.amount)} USDC`, async () => club.finishPayment(code.trim(), officer(next.address), await payer())).then((ok) => ok && setCode(""))}>Sign as {name(next.address)} and send</button>
+      {read && <><p>Pays <strong>{money(read.amount)} USDC</strong> to <code className="whole">{read.to}</code>. Signed by {read.signers.filter((x) => x.signed).map((x) => name(x.address)).join(", ") || "nobody"}.</p>
+        {next ? <button type="button" className="btn" disabled={busy} onClick={finish}>Sign as {name(next.address)}</button>
           : <p>Nobody on this device is asked to sign it.</p>}</>}</div></details></section>;
 }
 

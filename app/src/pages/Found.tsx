@@ -24,6 +24,7 @@ export default function Found() {
   const [term, setTerm] = useState<string>("365");
   const [busy, setBusy] = useState("");
   const [wrong, setWrong] = useState("");
+  const seats = () => offices.flatMap((o): [string, string][] => (all.some((m) => m.address === o.holder) ? [[o.name, o.holder]] : []));
   const all = me ? [{ label: "You", address: me.address }, ...members] : members;
 
   const add = () => {
@@ -54,7 +55,7 @@ export default function Found() {
         name: name.trim(), members: all.map((m) => m.address),
         rules: { notice: BigInt(notice), window: 7n * DAY, quorum_bps: quorum * 100, term: BigInt(term) * DAY, period: 30n * DAY, joint_limit: units(joint) },
         offices: offices.map((o) => ({ name: o.name, per_payment: units(o.one), per_period: units(o.period) })),
-        first: offices.flatMap((o): [string, string][] => (o.holder ? [[o.name, o.holder]] : [])),
+        first: seats(),
       });
       go(`/club/${r.club.address}`);
     } catch (err) { setWrong(/BadRules|#21/.test(String((err as { detail?: string }).detail)) ? "The club did not accept these rules. Check that no limit for one payment is higher than the limit per period." : said(err)); }
@@ -72,7 +73,7 @@ export default function Found() {
         <div className="row"><label htmlFor="member" className="sr">Stellar address of a member</label><input id="member" value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="G… or C…" autoComplete="off" spellCheck={false} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" className="btn alt" onClick={add}>Add</button></div>
         <button type="button" className="quiet" disabled={!!busy} onClick={makeTest}>Add two test members for me</button></section>
       <section><h2>Offices</h2>{offices.map((o, i) => <fieldset className="office" key={o.name}><legend>{o.name}</legend>
-        <label>Held first by<select value={o.holder} onChange={(e) => set(i, { holder: e.target.value })}><option value="">Nobody yet</option>{all.map((m) => <option key={m.address} value={m.address}>{m.label}</option>)}</select></label>
+        <label>Held first by<select value={all.some((m) => m.address === o.holder) ? o.holder : ""} onChange={(e) => set(i, { holder: e.target.value })}><option value="">Nobody yet</option>{all.map((m) => <option key={m.address} value={m.address}>{m.label}</option>)}</select></label>
         <label>Alone, per payment<input value={o.one} inputMode="decimal" onChange={(e) => set(i, { one: e.target.value })} /></label><label>Alone, per 30 days<input value={o.period} inputMode="decimal" onChange={(e) => set(i, { period: e.target.value })} /></label></fieldset>)}
         <label>Two officers together, per 30 days<input value={joint} inputMode="decimal" onChange={(e) => setJoint(e.target.value)} /></label></section>
       <section><h2>Votes</h2><div className="thirds"><label>Notice before a vote takes effect<select value={notice} onChange={(e) => setNotice(e.target.value)}>{NOTICES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>

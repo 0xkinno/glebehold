@@ -101,16 +101,21 @@ export class Chain {
       if (sent.status === "TRY_AGAIN_LATER" && i < 6) { await pause(2000); continue; }
       throw new Error(`The network did not take the transaction: ${sent.errorResult?.result?.type ?? sent.status}`);
     }
-    for (let i = 0; i < 60; i++) {
+    // Until its time limit has passed, the network may still accept it. Reporting a
+    // failure any earlier could lead someone to pay twice.
+    const deadline = Number((tx.innerTransaction ?? tx).timeBounds?.maxTime ?? Date.now() / 1000 + 150);
+    for (let i = 1; ; i++) {
       const got = await this.rpc.getTransaction(hash);
       if (got.status === "SUCCESS") return { hash, ok: true, ledger: got.ledger, at: Number(got.createdAt), value: got.returnValue, got };
       if (got.status === "FAILED") {
         if (mayFail) return { hash, ok: false, ledger: got.ledger, at: Number(got.createdAt), got };
         throw Object.assign(new Error(`Transaction ${hash} failed on the network`), { failed: hash });
       }
+      if (Number(got.latestLedgerCloseTime) > deadline)
+        throw Object.assign(new Error("The network was too busy and dropped this. Nothing happened, so it is safe to try again."), { failed: hash });
+      if (i % 10 === 0) await this.rpc.sendTransaction(tx).catch(() => {}); // a busy node can forget it
       await pause(1000);
     }
-    throw new Error(`Transaction ${hash} was not seen in a ledger within a minute`);
   }
 
   /** Classic operations, signed by every keypair given. The first one pays. */

@@ -14,3 +14,5 @@ START_HERE.md
 BEAT.md
 TASK.md
 PROGRESS.private.md
+test-results/
+playwright-report/

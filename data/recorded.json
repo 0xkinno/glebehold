@@ -1,88 +1,88 @@
 {
- "club": "CD3I573NJB4TV6XYPIFN2HYY3FI4DMLOZ2ORVMR5N3OE3MJWTXVTOE6T",
- "founded": 1798430811,
+ "club": "CDFEJZQOHEBLO4KF7V67GJK733LKMFY66XHRUNGV4F7TD5Q6HPQ32OFZ",
+ "founded": 1798433251,
  "roofer": "900000000",
  "clinic": "400000000",
  "log": [
   {
    "step": 1,
    "label": "Five members and two suppliers get accounts",
-   "hash": "22dd5c383ae61d8935f3c7b4ecfe6621f059e3b829596d5c49bb2362e1374334",
+   "hash": "2479f8c4ab8f0b5cc38b0e18117e83e98d4f1504626493bd43c0e410298cff24",
    "ok": true,
-   "at": 1798430801,
-   "ledger": 6481428
+   "at": 1798433246,
+   "ledger": 6481917
   },
   {
    "step": 1,
    "label": "The club is founded",
-   "hash": "1cb9a8c5f8dc2bb0e8baec8930d3045d1c4240fbc6f4aaae3b62056a5177674c",
+   "hash": "e9a72b6ec8bfbccb27b99152161b19e430ebb472ad0f084aa99b739c6972c33a",
    "ok": true,
-   "at": 1798430811,
-   "ledger": 6481430
+   "at": 1798433251,
+   "ledger": 6481918
   },
   {
    "step": 1,
    "label": "Money goes in",
-   "hash": "70c854cb1b0b3401c8dec5a643790ec04b68bd077b5aaa40574fc4da088e499a",
+   "hash": "1961468dbe11d2d014197905facb1c40b2e92ca9c431c1ba4c5e0c8bad342759",
    "ok": true,
-   "at": 1798430816,
-   "ledger": 6481431
+   "at": 1798433256,
+   "ledger": 6481919
   },
   {
    "step": 2,
    "label": "Víctor pays the clinic's supplier",
-   "hash": "502ccbc0382e09acbcd0078b1d0bcabf22d555f43256caebe26e7bd8f7da6765",
+   "hash": "4c41d8bd0b4d79871bfb46dd5f28b7578028150cc5fca213f4a7251f2fc45f39",
    "ok": true,
-   "at": 1798430821,
-   "ledger": 6481432
+   "at": 1798433266,
+   "ledger": 6481921
   },
   {
    "step": 5,
    "label": "Lucía calls a vote: Mateo for treasurer",
-   "hash": "31b39995980acd94b462138fb1df39785336525671789fb9854d7d021a54ae91",
+   "hash": "92f67d2d365cb2714bb215e4553ae4d64fe5f819bead7fde7555fb0af80b34da",
    "ok": true,
-   "at": 1798430826,
-   "ledger": 6481433
-  },
-  {
-   "step": 5,
-   "label": "Daniel votes yes",
-   "hash": "68fd7e62d4cd54025f3bdeeba8ab9395f5c66ef2e2e715517e17b83af3e73ab1",
-   "ok": true,
-   "at": 1798430831,
-   "ledger": 6481434
-  },
-  {
-   "step": 5,
-   "label": "Inés votes yes",
-   "hash": "09eede73970253d4c5ea01235e5a1930c0e9e04369fecad39f88ea4b8092f2be",
-   "ok": true,
-   "at": 1798430831,
-   "ledger": 6481434
+   "at": 1798433271,
+   "ledger": 6481922
   },
   {
    "step": 5,
    "label": "Lucía votes yes",
-   "hash": "1087c6d97043aaf9ad54cb7ef6a46b484a4fcf60c13515dc1be4e5d9b6a1e5c6",
+   "hash": "dc80ede3698eef70b462e402863568e8e90f421973224441a38262bd1e8fe5e6",
    "ok": true,
-   "at": 1798430831,
-   "ledger": 6481434
+   "at": 1798433276,
+   "ledger": 6481923
+  },
+  {
+   "step": 5,
+   "label": "Daniel votes yes",
+   "hash": "7e2e5a8776f9bbc8c6d0f12847d8cf03d4b88f73f207398ddfeb8ff900fe215c",
+   "ok": true,
+   "at": 1798433276,
+   "ledger": 6481923
+  },
+  {
+   "step": 5,
+   "label": "Inés votes yes",
+   "hash": "d0bd8489801067506b4facce2b5fc0b967742b1e366a1b54a325ae46a16ebc43",
+   "ok": true,
+   "at": 1798433276,
+   "ledger": 6481923
   },
   {
    "step": 6,
    "label": "Mateo takes the treasurer's seat",
-   "hash": "2677b32206264a184e656ee015311d36864e1163d110dfc6891de911de9d544e",
+   "hash": "7867bbba9a441f6cbe11edd72cfe17b0d69028b5152ff06f6b926c79f1ba5397",
    "ok": true,
-   "at": 1798430876,
-   "ledger": 6481443
+   "at": 1798433326,
+   "ledger": 6481933
   },
   {
    "step": 7,
    "label": "Víctor's key tries to pay",
-   "hash": "324d22543a25e34e5f2bc91c247634dcc17e5692bc633056e6bc6048957e257c",
+   "hash": "65f73bd1f777586d38cbd43a83084d7df2e96e1c296c4760739e372f5db4e4b3",
    "ok": false,
-   "at": 1798430881,
-   "ledger": 6481444,
+   "at": 1798433331,
+   "ledger": 6481934,
    "why": {
     "code": 2,
     "name": "NotInOffice",
@@ -92,10 +92,10 @@
   {
    "step": 7,
    "label": "The payment Víctor signed earlier is sent",
-   "hash": "b4998b142c4ed84236bbd6c472abb8b6bcdb9ffb12b8c4a22bb4144bb195fbe1",
+   "hash": "070d3ee460dd5163745f13a69be6b3922450cdc5cfc6c5f7c2892e136321eb4b",
    "ok": false,
-   "at": 1798430886,
-   "ledger": 6481445,
+   "at": 1798433336,
+   "ledger": 6481935,
    "why": {
     "code": 2,
     "name": "NotInOffice",
@@ -105,10 +105,10 @@
   {
    "step": 8,
    "label": "Mateo pays the roofer",
-   "hash": "cd95ac02f3a8cc616d2dd1dd874fcd1aa035171065c727ae20d4e0166a9fb9af",
+   "hash": "65037bec4991729836817837bee256af31f6741e5606a8f48dc3fa69e4b3f00a",
    "ok": true,
-   "at": 1798430891,
-   "ledger": 6481446
+   "at": 1798433341,
+   "ledger": 6481936
   }
  ],
  "motion": 1,
@@ -116,27 +116,27 @@
   {
    "key": "victor",
    "name": "Víctor",
-   "address": "GBUNUO3N5JNMPXQ7H2OHBKKDRFLCRPXWDGVXM4YKV5RKJ7ZFWAB3YTST"
+   "address": "GCVB5E2QK7VDAIK767FHBETOENO3QA4JEL4WAW5KI42BZWV5PNAZANBZ"
   },
   {
    "key": "daniel",
    "name": "Daniel",
-   "address": "GC23LUSWHDHVHQUCATINF6QTDSFD2JPUZX7SXRG6QGV3ZSERUA7RCKB7"
+   "address": "GBHNTZTAB3FTCL46652GIX6K7CSFS6AVDNWSLPV7XCW5BFLM5IPWGHU3"
   },
   {
    "key": "lucia",
    "name": "Lucía",
-   "address": "GA4SIOGCQZWOBZFJX7XLBPTPJJXX6KPC6XSPHYGHF4XGQHQNJWHM33OC"
+   "address": "GAGBEI7HUGYSCR4GVG5PRXJDKJVBFX2TP2YVEO3JUXW3VX4K2HFQZIGD"
   },
   {
    "key": "mateo",
    "name": "Mateo",
-   "address": "GAYRN2WUQX25FBG5J2RMR2XFYOXZP6ODKOZPLWLDYL3STAKHEVQPNSQX"
+   "address": "GBKAHF3ERQPDQTNDMUM2SINAQCVWF2RN7L35T4UEMIJO4W6FMI6WEEHP"
   },
   {
    "key": "ines",
    "name": "Inés",
-   "address": "GDVBEMKQ6WEMCIQ7N7Y55M6PJV2NWIPGRE2C2B2NDZCDNPR3JPREOAL3"
+   "address": "GDDN43ZLNIJOTNNC55GECERCTUK754WW6VWSH5P23ZUCJY5FS34FTP7T"
   }
  ],
  "name": "Club San Miguel",
@@ -144,25 +144,25 @@
  "seats": [
   {
    "office": "treasurer",
-   "holder": "GAYRN2WUQX25FBG5J2RMR2XFYOXZP6ODKOZPLWLDYL3STAKHEVQPNSQX",
-   "since": "1798430876",
-   "until": "1829966876"
+   "holder": "GBKAHF3ERQPDQTNDMUM2SINAQCVWF2RN7L35T4UEMIJO4W6FMI6WEEHP",
+   "since": "1798433326",
+   "until": "1829969326"
   },
   {
    "office": "chair",
-   "holder": "GC23LUSWHDHVHQUCATINF6QTDSFD2JPUZX7SXRG6QGV3ZSERUA7RCKB7",
-   "since": "1798430811",
-   "until": "1829966811"
+   "holder": "GBHNTZTAB3FTCL46652GIX6K7CSFS6AVDNWSLPV7XCW5BFLM5IPWGHU3",
+   "since": "1798433251",
+   "until": "1829969251"
   },
   {
    "office": "secretary",
-   "holder": "GA4SIOGCQZWOBZFJX7XLBPTPJJXX6KPC6XSPHYGHF4XGQHQNJWHM33OC",
-   "since": "1798430811",
-   "until": "1829966811"
+   "holder": "GAGBEI7HUGYSCR4GVG5PRXJDKJVBFX2TP2YVEO3JUXW3VX4K2HFQZIGD",
+   "since": "1798433251",
+   "until": "1829969251"
   }
  ],
  "compare": {
-  "address": "GBFAULYEI6JIDYISB3OWFTDS72ORCN4JKWUFIJRMUEN3HSXAXWNPN5AX",
+  "address": "GATYVOR7HB2TFVR4SKVC6JP5NMWFZEYUNMMBDCZSQQYMYJY5IE4BPKR3",
   "code": "opBadAuth"
  }
 }

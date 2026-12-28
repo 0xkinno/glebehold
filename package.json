@@ -3,8 +3,13 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "workspaces": ["packages/client", "app"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/client",
+    "app"
+  ],
   "scripts": {
     "start": "npm run dev -w app",
     "build": "npm run build -w app",
@@ -12,6 +17,10 @@
     "judge": "node scripts/judge.mjs",
     "verify": "node scripts/verify.mjs",
     "loop": "node scripts/loop.mjs",
-    "facts": "node scripts/facts.mjs"
+    "facts": "node scripts/facts.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }

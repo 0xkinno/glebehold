@@ -1,6 +1,6 @@
 import { clubReason, money, type Business, type Minute, type Rules } from "glebehold-client";
 import { motionStatus } from "glebehold-client";
-import { lasting, said, short } from "./net";
+import { lasting, said } from "./net";
 
 type Name = (address: string) => string;
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -12,8 +12,8 @@ export function describe(b: Business, name: Name): string {
     case "Admit": return `Let ${name(b.values[0])} in as a member`;
     case "Expel": return `Remove ${name(b.values[0])} from the club`;
     case "Spend": return `Pay ${money(b.values[1])} USDC to ${name(b.values[0])}`;
-    case "Permit": return `Let two officers use the contract ${short(b.values[0])}`;
-    case "Forbid": return `Stop officers using the contract ${short(b.values[0])}`;
+    case "Permit": return `Let two officers use the contract ${b.values[0]}`;
+    case "Forbid": return `Stop officers using the contract ${b.values[0]}`;
     case "Mandate": return `${cap(b.values[0].name)} may send ${money(b.values[0].per_payment)} USDC at a time, ${money(b.values[0].per_period)} per period`;
   }
 }

@@ -77,7 +77,7 @@ fn founding_refuses_rules_that_could_trap_the_money() {
     assert!(!try_found(good.clone(), vec![&w.env, office(TR, -1)], 3, "negative"));
     assert!(!try_found(good.clone(), Vec::new(&w.env), 3, "no offices"));
     let bad: [fn(&mut Rules); 9] = [
-        |r| r.notice = MIN_NOTICE - 1, |r| r.notice = MAX_SPAN + 1, |r| r.window = 0,
+        |r| r.notice = MIN_NOTICE - 1, |r| r.notice = MAX_SPAN + 1, |r| r.window = MIN_WINDOW - 1,
         |r| r.window = u64::MAX, |r| r.term = 0, |r| r.period = 0, |r| r.quorum_bps = 0,
         |r| r.quorum_bps = 10_001, |r| r.joint_limit = -1,
     ];
@@ -420,7 +420,10 @@ proptest! {
                     let ok = m.carries(v) && size > 3;
                     let id = run(&mut m, Business::Expel(w.p[p].addr.clone()), v);
                     prop_assert_eq!(w.c().try_enact(&id).is_ok(), ok);
-                    if ok { m.roll[p] = None; }
+                    if ok {
+                        m.roll[p] = None;
+                        for seat in m.seats.iter_mut() { if seat.is_some_and(|(h, _)| h == p) { *seat = None; } }
+                    }
                 },
                 Step::Admit(p, v) => if m.roll[p].is_none() {
                     let ok = m.carries(v);

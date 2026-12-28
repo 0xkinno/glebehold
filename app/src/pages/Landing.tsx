@@ -34,7 +34,7 @@ function Hero() {
     <Field>
       {[[410, 668, 0.62], [600, 634, 0.5], [1000, 634, 0.5], [1190, 668, 0.62]].map(([x, y, s]) =>
         <g key={x} className="side" transform={`translate(${x} ${y}) scale(${s})`}><Chair ink="#6F6484" fill="#F1ECFB" /></g>)}
-      <g transform="translate(800 812) scale(1.28)"><Chair />
+      <g transform="translate(800 812) scale(1.08)"><Chair />
         {!still && <><m.g style={{ x: oldX, opacity: oldFade }}><Sitter ink="#1B1524" /></m.g><m.g style={{ x: newX, opacity: newFade }}><Sitter dashed={false} /></m.g></>}</g>
     </Field>
     <div className="copy"><h1><span>The treasurer left.</span> <span>The money didn’t.</span></h1>
@@ -125,6 +125,6 @@ function Record() {
 }
 
 function Close() {
-  return <section className="close"><Field dusk><g transform="translate(800 812) scale(1.28)"><Chair fill="#F6F3EC" /></g></Field>
+  return <section className="close"><Field dusk><g transform="translate(800 812) scale(1.08)"><Chair fill="#F6F3EC" /></g></Field>
     <div className="copy"><h2>Who holds it after you?</h2><p>Sit five people down, lose one, and see who can still pay the roofer.</p><div className="cta"><Link className="btn" to="/handover">Run a handover</Link></div></div></section>;
 }

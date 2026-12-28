@@ -85,7 +85,7 @@ export default function HandoverPage() {
       }
       const h = run.current;
       await all[at]!.run(h, () => {});
-      if (at === 4) twoOfThree(chain, h.people.victor!.keypair!).then((c) => alive.current && setCompare({ address: c.address, code: c.alone.inner }), () => {});
+      if (at === 4) twoOfThree(chain).then((c) => alive.current && setCompare({ address: c.address, code: c.alone.inner }), () => {});
       if (at === 5) Object.assign(current, { run: h, seated: true });
       if (at === 8) {
         const r = await h.result();

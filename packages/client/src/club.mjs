@@ -34,6 +34,21 @@ export function clubReason(error, club) {
   return code === null ? null : reason(code);
 }
 
+/**
+ * Stops a person from signing more than the call they were shown. A contract that
+ * only looks like a club could ask for their own money inside a "vote".
+ */
+export function assertOnlyCall(op, auth, person) {
+  const shown = op.body.invokeHostFunctionOp.hostFunction.invokeContract.toXDR("base64");
+  for (const entry of auth) {
+    const { function: fn, subInvocations } = entry.rootInvocation;
+    const who = entry.credentials.address ?? entry.credentials.addressV2;
+    if (subInvocations.length || fn.contractFn?.toXDR("base64") !== shown ||
+      (who && Address.fromScAddress(who.address).toString() !== person))
+      throw new Error("This contract asked you to sign something other than what is on the screen. Nothing was signed.");
+  }
+}
+
 export class Club {
   constructor(chain, address) { this.chain = chain; this.address = address; }
 
@@ -70,10 +85,14 @@ export class Club {
    *   { address, sign }               a contract account such as a passkey; `payer` covers the fee
    */
   async act(op, person, { payer } = {}) {
-    if (person.keypair) return this.chain.invoke(op, person.keypair);
     const { rpc: server, net } = this.chain;
-    if (person.signTransaction) {
+    if (person.keypair || person.signTransaction) {
       const ready = await this.chain.prepare((await this.chain.builder(person.address, "10000")).addOperation(op).build());
+      assertOnlyCall(op, ready.operations[0].auth ?? [], person.address);
+      if (person.keypair) {
+        ready.sign(person.keypair);
+        return this.chain.submit(ready);
+      }
       const signed = await person.signTransaction(ready.toXDR());
       return this.chain.submit(TransactionBuilder.fromXDR(signed, net.passphrase));
     }
@@ -81,6 +100,7 @@ export class Club {
     const tx = (await this.chain.builder(payer.publicKey(), "10000")).addOperation(op).build();
     const sim = await server.simulateTransaction(tx);
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
+    assertOnlyCall(op, sim.result.auth, person.address);
     const until = sim.latestLedger + 60;
     const auth = await Promise.all(sim.result.auth.map((e) => authorizeEntry(e, person.sign, until, net.passphrase)));
     const ready = await this.chain.prepare(
@@ -142,11 +162,16 @@ export class Club {
     const signers = delegates.map((d) => ({ address: Address.fromScAddress(d.address).toString(), signed: d.signature.type !== "scvVoid" }));
     return { entry, to, amount, signers, untilLedger: c.signatureExpirationLedger };
   }
-  /** Add one officer's signature to a payment another officer started, and send it. */
+  /**
+   * Add one officer's signature to a payment another officer started, and send it.
+   * If someone else still has to sign, returns `{ code }` to pass on instead.
+   */
   async finishPayment(text, officer, payer) {
     const { entry, untilLedger } = this.readPayment(text);
     const { net, rpc: server } = this.chain;
     const signed = await authorizeEntry(entry, officer.keypair ?? officer.sign, untilLedger, net.passphrase, officer.address);
+    const code = signed.toXDR("base64");
+    if (this.readPayment(code).signers.some((s) => !s.signed)) return { code };
     const func = xdr.HostFunction.hostFunctionTypeInvokeContract(signed.rootInvocation.function.contractFn);
     const tx = (await this.chain.builder(payer.address ?? payer.publicKey(), "10000"))
       .addOperation(Operation.invokeHostFunction({ func, auth: [signed] })).build();
@@ -159,11 +184,17 @@ export class Club {
   async dues() {
     const { sequence } = await this.chain.rpc.getLatestLedger();
     const topic = (v) => v.toXDR("base64");
-    const { events } = await this.chain.rpc.getEvents({
-      startLedger: Math.max(1, sequence - 17_000), limit: 100,
-      filters: [{ type: "contract", contractIds: [this.chain.coin],
-        topics: [[topic(nativeToScVal("transfer", { type: "symbol" })), "*", topic(Address.fromString(this.address).toScVal()), "*"]] }],
-    });
+    const filters = [{ type: "contract", contractIds: [this.chain.coin],
+      topics: [[topic(nativeToScVal("transfer", { type: "symbol" })), "*", topic(Address.fromString(this.address).toScVal()), "*"]] }];
+    // One answer covers only part of the day, so follow the cursor to the newest ledger.
+    const events = [];
+    let page = { startLedger: Math.max(1, sequence - 17_000) };
+    for (let i = 0; i < 20; i++) {
+      const got = await this.chain.rpc.getEvents({ ...page, filters, limit: 100 });
+      events.push(...got.events);
+      if (!got.cursor || got.cursor === page.cursor || Number(BigInt(got.cursor.split("-")[0]) >> 32n) >= sequence) break;
+      page = { cursor: got.cursor };
+    }
     return events.map((e) => ({ value: scValToNative(e.value), hash: e.txHash, at: Date.parse(e.ledgerClosedAt) / 1000 }))
       .filter((e) => e.value?.to_muxed_id !== undefined)
       .map((e) => ({ number: Number(e.value.to_muxed_id), amount: BigInt(e.value.amount), hash: e.hash, at: e.at }));

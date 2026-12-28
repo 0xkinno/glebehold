@@ -152,7 +152,9 @@ export class Handover {
  * The same loss on an ordinary shared account: two of three must sign, and two
  * are gone. The one who is left asks the network to replace a signer.
  */
-export async function twoOfThree(chain, payer) {
+export async function twoOfThree(chain) {
+  const payer = Keypair.random();
+  await chain.friendbot(payer.publicKey());
   const [account, second, third, fresh] = Array.from({ length: 4 }, () => Keypair.random());
   const made = await chain.classic([
     Operation.createAccount({ destination: account.publicKey(), startingBalance: "10" }),
