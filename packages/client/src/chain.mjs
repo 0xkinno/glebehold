@@ -30,7 +30,7 @@ export function money(value) {
 
 export const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 export const unhex = (text) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
-const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+export const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The public RPC refuses bursts. Ask at most four things at once, and ask again when it is busy. */
 function patient(server) {
@@ -106,7 +106,7 @@ export class Chain {
       if (got.status === "SUCCESS") return { hash, ok: true, ledger: got.ledger, at: Number(got.createdAt), value: got.returnValue, got };
       if (got.status === "FAILED") {
         if (mayFail) return { hash, ok: false, ledger: got.ledger, at: Number(got.createdAt), got };
-        throw new Error(`Transaction ${hash} failed on the network`);
+        throw Object.assign(new Error(`Transaction ${hash} failed on the network`), { failed: hash });
       }
       await pause(1000);
     }

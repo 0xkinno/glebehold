@@ -10,6 +10,7 @@ import { refusal } from "./chain.mjs";
  *   { address, keypair }                       a G... account whose key is in this browser
  *   { address, sign }                          any wallet: sign(preimage, payload) -> { signatureScVal } or bytes
  *   { address, officers: [...] }               another body that holds the office; its own officers sign
+ *   { address }                                someone who will add their signature later, on their own device
  */
 export function delegateTree(officers) {
   return officers.map((o) => ({
@@ -31,6 +32,7 @@ export async function signEntryAsOfficers(entry, officers, validUntil, passphras
   for (const o of leaves(officers)) {
     if (done.has(o.address)) continue; // the SDK fills every node with this address
     done.add(o.address);
+    if (!o.keypair && !o.sign) continue;
     signed = await authorizeEntry(signed, o.keypair ?? o.sign, validUntil, passphrase, o.address);
   }
   return signed;
@@ -61,8 +63,9 @@ export function assertOnlyTransfer(entry, { coin, from, to, amount }) {
 /**
  * Simulate, attach officers, sign, simulate again (the second pass runs
  * __check_auth and prices it), and return a transaction for the fee payer.
+ * `check` sees the entry before anyone signs it, and throws to stop.
  */
-export async function buildAsBody(server, tx, body, officers, passphrase) {
+export async function buildAsBody(server, tx, body, officers, passphrase, check = () => {}) {
   const sim = await server.simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
   const until = sim.latestLedger + 60;
@@ -71,6 +74,7 @@ export async function buildAsBody(server, tx, body, officers, passphrase) {
     const cred = e.credentials;
     const who = cred.address ?? cred.addressV2;
     const mine = who && Address.fromScAddress(who.address).toString() === body;
+    if (mine) check(e);
     auth.push(mine ? await signEntryAsOfficers(e, officers, until, passphrase) : e);
   }
   const withAuth = TransactionBuilder.cloneFrom(tx).clearOperations()

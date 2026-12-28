@@ -1,7 +1,7 @@
 // A club on Stellar: read it, vote in it, sit in its offices, pay from it.
 import { contract, authorizeEntry, rpc, StrKey, TransactionBuilder } from "./sdk.mjs";
-import { Address, Operation, nativeToScVal, scValToNative, xdr, refusal, codeFrom } from "./chain.mjs";
-import { buildAsBody, signEntryAsOfficers } from "./officers.mjs";
+import { pause, Address, Operation, nativeToScVal, scValToNative, xdr, refusal, codeFrom } from "./chain.mjs";
+import { assertOnlyTransfer, buildAsBody, signEntryAsOfficers } from "./officers.mjs";
 import { glebeholdSpec, registrySpec } from "./spec.mjs";
 import { reason } from "./words.mjs";
 
@@ -100,18 +100,24 @@ export class Club {
 
   /** Pay from the club. The officers sign; `payer` only covers the network fee. */
   async pay(to, amount, officers, payer) {
-    return this.actAsClub(this.chain.transferOp(this.address, to, amount), officers, payer);
+    return this.actAsClub(this.chain.transferOp(this.address, to, amount), officers, payer, this.only(to, amount));
   }
-  async actAsClub(op, officers, payer) {
-    const signer = payer.keypair ?? payer;
-    const source = payer.address ?? signer.publicKey();
+  /** Stops anyone from being asked to sign more than the payment they were shown. */
+  only(to, amount) {
+    return (entry) => assertOnlyTransfer(entry, { coin: this.chain.coin, from: this.address, to, amount });
+  }
+  async actAsClub(op, officers, payer, check) {
+    const source = payer.address ?? payer.publicKey();
     const tx = (await this.chain.builder(source, "10000")).addOperation(op).build();
-    const ready = await buildAsBody(this.chain.rpc, tx, this.address, officers, this.chain.net.passphrase);
+    const ready = await buildAsBody(this.chain.rpc, tx, this.address, officers, this.chain.net.passphrase, check);
+    return this.send(ready, payer);
+  }
+  async send(ready, payer) {
     if (payer.signTransaction) {
       const signed = await payer.signTransaction(ready.toXDR());
       return this.chain.submit(TransactionBuilder.fromXDR(signed, this.chain.net.passphrase));
     }
-    ready.sign(signer);
+    ready.sign(payer.keypair ?? payer);
     return this.chain.submit(ready);
   }
 
@@ -121,21 +127,72 @@ export class Club {
     const tx = (await this.chain.builder(payer.publicKey())).addOperation(op).build();
     const sim = await this.chain.rpc.simulateTransaction(tx);
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
+    this.only(to, amount)(sim.result.auth[0]);
     const until = sim.latestLedger + ledgers;
     return { op, func: tx.operations[0].func, entry: await signEntryAsOfficers(sim.result.auth[0], officers, until, this.chain.net.passphrase) };
   }
+
+  /** What a half-signed payment asks for, read from the payment itself. */
+  readPayment(text) {
+    const entry = xdr.SorobanAuthorizationEntry.fromXDR(text, "base64");
+    const args = entry.rootInvocation.function.contractFn.args;
+    const to = Address.fromScVal(args[1]).toString(), amount = BigInt(scValToNative(args[2]));
+    this.only(to, amount)(entry);
+    const { addressCredentials: c, delegates } = entry.credentials.addressWithDelegates;
+    const signers = delegates.map((d) => ({ address: Address.fromScAddress(d.address).toString(), signed: d.signature.type !== "scvVoid" }));
+    return { entry, to, amount, signers, untilLedger: c.signatureExpirationLedger };
+  }
+  /** Add one officer's signature to a payment another officer started, and send it. */
+  async finishPayment(text, officer, payer) {
+    const { entry, untilLedger } = this.readPayment(text);
+    const { net, rpc: server } = this.chain;
+    const signed = await authorizeEntry(entry, officer.keypair ?? officer.sign, untilLedger, net.passphrase, officer.address);
+    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(signed.rootInvocation.function.contractFn);
+    const tx = (await this.chain.builder(payer.address ?? payer.publicKey(), "10000"))
+      .addOperation(Operation.invokeHostFunction({ func, auth: [signed] })).build();
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
+    return this.send(rpc.assembleTransaction(tx, sim).build(), payer);
+  }
+
+  /** Dues received in the last day: which member number, how much, and where to see it. */
+  async dues() {
+    const { sequence } = await this.chain.rpc.getLatestLedger();
+    const topic = (v) => v.toXDR("base64");
+    const { events } = await this.chain.rpc.getEvents({
+      startLedger: Math.max(1, sequence - 17_000), limit: 100,
+      filters: [{ type: "contract", contractIds: [this.chain.coin],
+        topics: [[topic(nativeToScVal("transfer", { type: "symbol" })), "*", topic(Address.fromString(this.address).toScVal()), "*"]] }],
+    });
+    return events.map((e) => ({ value: scValToNative(e.value), hash: e.txHash, at: Date.parse(e.ledgerClosedAt) / 1000 }))
+      .filter((e) => e.value?.to_muxed_id !== undefined)
+      .map((e) => ({ number: Number(e.value.to_muxed_id), amount: BigInt(e.value.amount), hash: e.hash, at: e.at }));
+  }
 }
 
-/** Found a club through the registry. Returns the club and the transaction. */
-export async function found(chain, registry, founder, { name, rules, offices, members, first }) {
+
+/** The call that founds a club for `founder`, and how to read the new address from its result. */
+export function foundOp(chain, registry, founder, { name, rules, offices, members, first }) {
   const args = SPEC.funcArgsToScVals("__constructor", { name, rules: { coin: chain.coin, ...rules }, offices, members, first });
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(32));
   const op = Operation.invokeContractFunction({
     contract: registry, function: "found",
-    args: [Address.fromString(founder.address).toScVal(), xdr.ScVal.scvVec(args), nativeToScVal(salt)],
+    args: [Address.fromString(founder).toScVal(), xdr.ScVal.scvVec(args), nativeToScVal(salt)],
   });
-  const r = await new Club(chain, registry).act(op, founder);
-  return { ...r, club: new Club(chain, scValToNative(r.value)) };
+  return { op, address: (r) => scValToNative(r.value) };
+}
+
+/** Found a club through the registry. Returns the club and the transaction. */
+export async function found(chain, registry, founder, details) {
+  const { op, address } = foundOp(chain, registry, founder.address, details);
+  // The registry numbers clubs in order. If someone else founds one between our
+  // simulation and our transaction, the number is taken and ours fails: ask again.
+  let r;
+  for (let i = 0; !r; i++) {
+    try { r = await new Club(chain, registry).act(op, founder); }
+    catch (e) { if (!e.failed || i === 4) throw e; await pause(500 + Math.random() * 4000); }
+  }
+  return { ...r, club: new Club(chain, address(r)) };
 }
 
 export async function clubsFrom(chain, registry, start = 1, limit = 50) {
@@ -154,3 +211,4 @@ export function motionStatus(m, rules, now) {
   if (now < ends) return "notice";
   return enough ? "carried" : "short";
 }
+export const clubCount = async (chain, registry) => Number(scValToNative(await chain.read(registry, "count")));

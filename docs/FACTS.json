@@ -1,0 +1,95 @@
+{
+ "facts": [
+  {
+   "key": "contract_tests",
+   "what": "Contract tests",
+   "value": "45",
+   "from": "cargo test --workspace",
+   "show": true
+  },
+  {
+   "key": "planted_bugs",
+   "what": "Bugs planted in the contract and caught by its tests",
+   "value": "18 of 18",
+   "from": "scripts/plant-bugs.py",
+   "show": true
+  },
+  {
+   "key": "judge_checks",
+   "what": "Checks in the unattended judge run",
+   "value": "21 of 21",
+   "from": "npm run judge",
+   "show": true
+  },
+  {
+   "key": "wasm_size",
+   "what": "Size of the club contract",
+   "value": "28,198 bytes",
+   "from": "scripts/deploy.mjs",
+   "show": true
+  },
+  {
+   "key": "cases",
+   "what": "Published cases read",
+   "value": "42",
+   "from": "data/cases.json",
+   "show": true
+  },
+  {
+   "key": "cases_vote",
+   "what": "Cases where a vote would have restored control",
+   "value": "3",
+   "from": "data/cases.json",
+   "show": true
+  },
+  {
+   "key": "cases_limit",
+   "what": "Cases where a limit would have stopped the loss",
+   "value": "8",
+   "from": "data/cases.json",
+   "show": true
+  },
+  {
+   "key": "cases_no",
+   "what": "Cases where this would not have helped",
+   "value": "31",
+   "from": "data/cases.json",
+   "show": true
+  },
+  {
+   "key": "survey_read",
+   "what": "Mainnet accounts set up to hold USDC that we read",
+   "value": "200,000",
+   "from": "scripts/survey.mjs",
+   "show": true
+  },
+  {
+   "key": "survey_shared",
+   "what": "Of those, accounts with more than one signer",
+   "value": "50,977",
+   "from": "data/survey.json",
+   "show": true
+  },
+  {
+   "key": "survey_one",
+   "what": "Shared accounts stuck after losing one signer",
+   "value": "3,342 (6.6%)",
+   "from": "data/survey.json",
+   "show": true
+  },
+  {
+   "key": "survey_two",
+   "what": "Shared accounts stuck after losing two",
+   "value": "50,252 (98.6%)",
+   "from": "data/survey.json",
+   "show": true
+  },
+  {
+   "key": "branch_club",
+   "what": "A club that is treasurer of another club",
+   "value": "CCWFAEBOSH3EZERT56FURM3RSG32NNO7COFHFW72CZHET4NLYE3E3YSR",
+   "from": "scripts/branch.mjs",
+   "show": false
+  }
+ ]
+}

@@ -28,6 +28,7 @@ export class Chain {
   friendbot(address: string): Promise<void>;
   classic(ops: xdr.Operation[], signers: Keypair[]): Promise<Sent>;
   invoke(op: xdr.Operation, keypair: Keypair): Promise<Sent>;
+  read(contract: string, fn: string, args?: xdr.ScVal[]): Promise<xdr.ScVal>;
   balance(address: string): Promise<bigint>;
   transferOp(from: string, to: string, amount: bigint): xdr.Operation;
   buyUsdc(keypair: Keypair, amount: bigint, maxXlm?: string): Promise<Sent>;
@@ -62,7 +63,12 @@ export class Club {
   takeOffice(person: Person, id: number, opts?: Pays): Promise<Sent>;
   enact(person: Person, id: number, opts?: Pays): Promise<Sent>;
   resign(person: Person, office: string, opts?: Pays): Promise<Sent>;
-  pay(to: string, amount: bigint, officers: Officer[], payer: Keypair | WalletPerson): Promise<Sent>;
+  pay(to: string, amount: bigint, officers: Officer[], payer: Keypair | KeyPerson | WalletPerson): Promise<Sent>;
+  signPayment(to: string, amount: bigint, officers: Officer[], payer: Keypair, ledgers?: number): Promise<{ entry: xdr.SorobanAuthorizationEntry }>;
+  readPayment(text: string): { to: string; amount: bigint; signers: { address: string; signed: boolean }[]; untilLedger: number };
+  finishPayment(text: string, officer: Officer, payer: Keypair | KeyPerson | WalletPerson): Promise<Sent>;
+  act(op: xdr.Operation, person: Person, opts?: Pays): Promise<Sent>;
+  dues(): Promise<{ number: number; amount: bigint; hash: string; at: number }[]>;
 }
 export function duesAddress(club: string, number: bigint | number): string;
 /** notice: still running. carried: ready to use. short: not enough votes yet. lapsed: too late. */
@@ -72,6 +78,7 @@ export function found(chain: Chain, registry: string, founder: Person, club: {
   name: string; rules: Omit<Rules, "coin">; offices: Office[]; members: string[]; first: [string, string][];
 }): Promise<Sent & { club: Club }>;
 export function clubsFrom(chain: Chain, registry: string, start?: number, limit?: number): Promise<string[]>;
+export function clubCount(chain: Chain, registry: string): Promise<number>;
 export function isClub(chain: Chain, registry: string, address: string): Promise<boolean>;
 
 export interface Line { step: number; label: string; hash: string; ok: boolean; at: number; ledger: number; why?: Reason }
