@@ -6,7 +6,7 @@ import { Chair, Sitter } from "../art/Chair";
 import { Field } from "../art/Field";
 import { AcceptScene, Ledger, Letter, RefusedScene, VoteScene, WhoSigns } from "../art/Scenes";
 import { TxLink } from "../parts/Bits";
-import { clock } from "../lib/net";
+import { clock, deployment } from "../lib/net";
 import { lastRecord } from "../lib/record";
 import { useRuns } from "../lib/runs";
 import { CaseCard, cases, count, former } from "../parts/CaseCard";
@@ -22,6 +22,7 @@ export function Landing() {
       <Moves />
       <Limits />
       <Inside />
+      <Follows />
       <CheckYours />
       <SomeCases />
       <Record />
@@ -47,7 +48,7 @@ function Hero() {
     newFade = useTransform(scrollYProgress, [0.12, 0.35, 0.72], [0, 0.7, 1]);
   const [seated, setSeated] = useState(false);
   useEffect(() => scrollYProgress.on("change", (v) => setSeated(v > 0.7)), [scrollYProgress]);
-  const refused = line(7, false),
+  const refused = line(4, false),
     paid = line(8, true);
   return (
     <section className="hero-track" ref={box} data-still={still || undefined}>
@@ -185,7 +186,7 @@ function Moves() {
     {
       art: <RefusedScene />,
       title: "The old key is refused",
-      text: "Even a payment signed before the vote and sent after it. What counts is who holds the office now.",
+      text: "From the moment the vote is decided, before the notice even ends. A payment signed earlier fails too.",
     },
   ];
   return (
@@ -301,6 +302,57 @@ rootInvocation
   );
 }
 
+/** A second contract, live on the test network, that never learns a person's name. */
+function Follows() {
+  const no = line(5, false),
+    yes = line(7, true);
+  return (
+    <section className="inside-pay follows">
+      <div className="wrap">
+        <div>
+          <h2>Hand over once. Every app that asks for the office follows</h2>
+          <p>
+            Our grant desk is a separate contract. A donor sets money aside for a club’s treasurer, and the desk asks
+            the club who that is, each time. After the vote it refused the old one and paid out for the new one. Nobody
+            changed anything in it.
+          </p>
+          <ul className="lines">
+            <li data-ok={false}>
+              <span>Víctor tries the desk after the vote</span>
+              <TxLink hash={no.hash}>refused</TxLink>
+            </li>
+            <li data-ok={true}>
+              <span>Mateo draws the same grant</span>
+              <TxLink hash={yes.hash}>accepted</TxLink>
+            </li>
+          </ul>
+          <a
+            href={`https://stellar.expert/explorer/testnet/contract/${deployment.desk}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            The grant desk on the test network
+          </a>
+        </div>
+        <div>
+          <p>Any Stellar contract can do the same with one line:</p>
+          <pre tabIndex={0} aria-label="How a contract asks for the office">
+            <code>{`office_gate::require_office(
+  &env, &club, &symbol_short!("treasurer"));`}</code>
+          </pre>
+          <a
+            href="https://github.com/0xkinno/glebehold/blob/main/docs/USE_THE_OFFICE.md"
+            target="_blank"
+            rel="noreferrer"
+          >
+            How to use it
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function CheckYours() {
   return (
     <section className="check-band">
@@ -346,8 +398,8 @@ function Record() {
         <div>
           <h2>It runs when nobody is watching</h2>
           <p>
-            A script founds a club, moves its office and tries the old key, again and again on the test network. These
-            are scripted runs, not customers. The ones that fail stay in the log.
+            A script founds a club, moves its office and tries the old key four ways, again and again on the test
+            network. These are scripted runs, not customers. The ones that fail stay in the log.
           </p>
           <Link className="btn alt" to="/proof">
             Check the proof
@@ -359,7 +411,7 @@ function Record() {
             <dd>{good.length}</dd>
           </div>
           <div>
-            <dt>old keys and early payments refused</dt>
+            <dt>attempts by a removed officer, all refused</dt>
             <dd>{refused}</dd>
           </div>
           <div>

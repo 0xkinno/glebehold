@@ -6,20 +6,33 @@ import { Chain, Handover, UNIT, money } from "../packages/client/src/index.mjs";
 
 const at = process.argv.indexOf("--out");
 const out = at > 0 ? process.argv[at + 1] : null;
-const { registry } = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
+const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const chain = new Chain();
 const started = Date.now();
 const record = { started: new Date(started).toISOString(), network: "testnet", scripted: true, ok: false };
-const h = new Handover(chain, registry, {
+const h = new Handover(chain, deployed, {
   notice: 30,
   fund: 20n * UNIT,
+  grant: 9n * UNIT,
   clinic: 4n * UNIT,
   roofer: 9n * UNIT,
   on: (l) =>
     console.log(`${l.ok ? "done   " : "refused"}  ${l.label}${l.why ? `: ${l.why.name}` : ""}  ${chain.link(l.hash)}`),
 });
 try {
-  for (const step of ["setup", "payClinic", "signEarly", "vote", "accept", "tryOldKey", "tryEarly", "payRoofer"]) {
+  for (const step of [
+    "setup",
+    "payClinic",
+    "signEarly",
+    "vote",
+    "trySpend",
+    "tryDesk",
+    "accept",
+    "tryOldKey",
+    "tryEarly",
+    "draw",
+    "payRoofer",
+  ]) {
     record.step = step;
     await h[step]();
   }
@@ -31,9 +44,13 @@ try {
   must("Mateo holds the seat", seat.holder === h.people.mateo.address);
   must("the roofer was paid once", r.roofer === 9n * UNIT);
   must("the clinic was paid once", r.clinic === 4n * UNIT);
-  must("the club has the rest", r.state.balance === 7n * UNIT);
+  must("the club has the rest", r.state.balance === 16n * UNIT);
+  must("the grant is drawn", (await h.desk.grant(h.grant)).left === 0n);
   const refused = r.log.filter((l) => !l.ok);
-  must("both refusals name the office", refused.length === 2 && refused.every((l) => l.why?.name === "NotInOffice"));
+  must(
+    "each refusal has its own reason",
+    refused.map((l) => l.why?.name).join() === "SeatHeld,NobodyActing,NotInOffice,NotInOffice",
+  );
   Object.assign(record, { ok: true, club: r.club, refused: refused.length });
   console.log(`\nThe club holds ${money(r.state.balance)} USDC. Signatures needed from the former treasurer: 0.`);
   await h.tidy().catch((e) => console.log("could not sell the suppliers' test USDC:", e.message));

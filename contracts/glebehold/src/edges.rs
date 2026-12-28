@@ -46,7 +46,12 @@ fn founding_accepts_each_limit_exactly_and_nothing_past_it() {
     assert!(!can_found(&w, |_| {}, MAX_NAME as usize + 1, &one, None));
     assert!(can_found(&w, |_| {}, 1, &[(1, 1); MAX_OFFICES as usize], None));
     assert!(!can_found(&w, |_| {}, 1, &[(1, 1); MAX_OFFICES as usize + 1], None));
-    assert!(can_found(&w, |r| r.notice = MAX_SPAN, 1, &one, None));
+    assert!(can_found(&w, |r| (r.notice, r.adjourned_notice) = (MAX_SPAN - 1, MAX_SPAN), 1, &one, None));
+    assert!(!can_found(&w, |r| r.adjourned_notice = MAX_SPAN + 1, 1, &one, None));
+    assert!(can_found(&w, |r| r.adjourned_notice = r.notice + 1, 1, &one, None));
+    assert!(!can_found(&w, |r| r.adjourned_notice = r.notice, 1, &one, None));
+    assert!(can_found(&w, |r| r.quorum_bps = MIN_QUORUM_BPS, 1, &one, None));
+    assert!(!can_found(&w, |r| r.quorum_bps = MIN_QUORUM_BPS - 1, 1, &one, None));
     assert!(can_found(&w, |r| r.joint_limit = 0, 1, &[(0, 0)], None));
     assert!(!can_found(&w, |_| {}, 1, &[(-1, 1)], None));
     assert!(!can_found(&w, |_| {}, 1, &[(1, -1)], None));

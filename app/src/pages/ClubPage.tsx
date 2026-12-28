@@ -239,7 +239,11 @@ function Open({ address }: { address: string }) {
                           name(o.seat!.holder)
                         )}
                       </p>
-                      <p className="small">Until {day(o.seat!.until)}</p>
+                      {o.acting ? (
+                        <p className="small">Until {day(o.seat!.until)}</p>
+                      ) : (
+                        <p className="held">The members have voted. This officer can no longer sign.</p>
+                      )}
                     </>
                   ) : (
                     <p className="holder">{o.seat ? "Term is over" : "Empty"}</p>
@@ -274,8 +278,8 @@ function Open({ address }: { address: string }) {
         <section data-tour="motions">
           <h2>Votes</h2>
           <p className="small">
-            At least {s.rules.quorum_bps / 100}% of members must vote, and more yes than no. The notice is{" "}
-            {lasting(s.rules.notice)}.
+            Who sits: at least {Math.round(s.rules.quorum_bps / 100)}% of members must vote, and more yes than no.
+            Money, members and limits: more than half of everyone. The notice is {lasting(s.rules.notice)}.
           </p>
           <ul className="motions">
             {s.minutes.map((m) => (
@@ -293,7 +297,7 @@ function Open({ address }: { address: string }) {
                   )
                 }
                 finish={() =>
-                  m.business.tag === "Elect"
+                  m.business.tag === "Elect" || m.business.tag === "ElectAdjourned"
                     ? act("Take the seat", () => asActor((p, x) => club.takeOffice(p, m.id, x)))
                     : act(`Put motion ${m.id} into effect`, () => asActor((p, x) => club.enact(p, m.id, x)))
                 }
@@ -420,9 +424,10 @@ function Motion({
   vote(aye: boolean): void;
   finish(): void;
 }) {
+  const election = m.business.tag === "Elect" || m.business.tag === "ElectAdjourned";
   const at = motionStatus(m, s.rules, now),
     open = at === "notice";
-  const canFinish = at === "carried" && (m.business.tag !== "Elect" || m.business.values[1] === actor);
+  const canFinish = at === "carried" && (!election || m.business.values[1] === actor);
   return (
     <li data-at={at}>
       <p>
@@ -449,7 +454,7 @@ function Motion({
           )}
           {canFinish && (
             <button type="button" className="btn small" onClick={finish}>
-              {m.business.tag === "Elect" ? "Take the seat" : "Put into effect"}
+              {election ? "Take the seat" : "Put into effect"}
             </button>
           )}
         </div>
@@ -656,6 +661,7 @@ function Pay({
 
 const KINDS = {
   Elect: "Put someone in an office",
+  ElectAdjourned: "Fill an empty office when too few answer",
   Vacate: "Empty an office",
   Admit: "Let someone in",
   Expel: "Remove a member",
@@ -682,7 +688,7 @@ function Call({
   const [amount, setAmount] = useState("");
   const [period, setPeriod] = useState("");
   const [wrong, setWrong] = useState("");
-  const pick = tag === "Elect" || tag === "Expel";
+  const pick = tag === "Elect" || tag === "ElectAdjourned" || tag === "Expel";
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setWrong("");
@@ -692,19 +698,21 @@ function Call({
       const b: Business =
         tag === "Elect"
           ? motion.elect(office, a)
-          : tag === "Vacate"
-            ? motion.vacate(office)
-            : tag === "Admit"
-              ? motion.admit(a)
-              : tag === "Expel"
-                ? motion.expel(a)
-                : tag === "Spend"
-                  ? motion.spend(a, units(amount))
-                  : tag === "Permit"
-                    ? motion.permit(a)
-                    : tag === "Forbid"
-                      ? motion.forbid(a)
-                      : motion.mandate({ name: office, per_payment: units(amount), per_period: units(period) });
+          : tag === "ElectAdjourned"
+            ? motion.electAdjourned(office, a)
+            : tag === "Vacate"
+              ? motion.vacate(office)
+              : tag === "Admit"
+                ? motion.admit(a)
+                : tag === "Expel"
+                  ? motion.expel(a)
+                  : tag === "Spend"
+                    ? motion.spend(a, units(amount))
+                    : tag === "Permit"
+                      ? motion.permit(a)
+                      : tag === "Forbid"
+                        ? motion.forbid(a)
+                        : motion.mandate({ name: office, per_payment: units(amount), per_period: units(period) });
       if (await call(b)) {
         setWho("");
         setAmount("");
@@ -739,7 +747,7 @@ function Call({
             ))}
           </select>
         </label>
-        {(tag === "Elect" || tag === "Vacate" || tag === "Mandate") && (
+        {(tag === "Elect" || tag === "ElectAdjourned" || tag === "Vacate" || tag === "Mandate") && (
           <label>
             Office
             <select value={office} onChange={(e) => setOffice(e.target.value)}>
@@ -779,6 +787,12 @@ function Call({
             Most every {lasting(s.rules.period)}, USDC
             <input value={period} onChange={(e) => setPeriod(e.target.value)} inputMode="decimal" />
           </label>
+        )}
+        {tag === "ElectAdjourned" && (
+          <p className="small">
+            Only for an office nobody holds. Two yes votes are enough if more are not against, after a longer notice of{" "}
+            {lasting(s.rules.adjourned_notice)}.
+          </p>
         )}
         <Problem>{wrong}</Problem>
         <button className="btn alt" disabled={busy}>

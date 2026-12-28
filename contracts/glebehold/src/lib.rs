@@ -16,6 +16,7 @@ use soroban_sdk::{
 mod cases;
 mod depth;
 mod edges;
+mod held;
 mod newest;
 mod test;
 
@@ -27,6 +28,8 @@ const MAX_MEMBERS: u32 = 200;
 const MAX_FOUNDERS: u32 = 50;
 const PAGE: u64 = 50;
 const MAX_NAME: u32 = 64;
+/// A third of the roll. Below this a handful could speak for everyone.
+const MIN_QUORUM_BPS: u32 = 3_334;
 /// Ten years. Keeps every sum of times far from overflow.
 const MAX_SPAN: u64 = 315_360_000;
 /// The shortest notice a body may choose, so a vote cannot be sprung on people.
@@ -35,10 +38,17 @@ pub const MIN_NOTICE: u64 = 259_200; // three days
 #[cfg(not(feature = "mainnet"))]
 pub const MIN_NOTICE: u64 = 30; // seconds, so a handover can be watched
 
+/// The shortest adjourned notice. Two people can fill an empty seat after it, so
+/// the others must have had a fair chance to hear of it.
+#[cfg(feature = "mainnet")]
+pub const MIN_ADJOURNED: u64 = 2_592_000; // thirty days
+#[cfg(not(feature = "mainnet"))]
+pub const MIN_ADJOURNED: u64 = MIN_NOTICE + 1;
+
 /// The least time to put a carried motion into effect. Shorter than a ledger
 /// or two and a vote could pass without anyone being able to use it.
 #[cfg(feature = "mainnet")]
-pub const MIN_WINDOW: u64 = DAY;
+pub const MIN_WINDOW: u64 = 86_400; // one day, in seconds
 #[cfg(not(feature = "mainnet"))]
 pub const MIN_WINDOW: u64 = 60;
 
@@ -70,6 +80,8 @@ pub enum Error {
     Superseded = 23,
     NeedsTwo = 24,
     EmptySeat = 25,
+    SeatHeld = 26,
+    NotVacant = 27,
 }
 
 /// The rules agreed at founding. Only a carried motion can change a mandate.
@@ -82,7 +94,10 @@ pub struct Rules {
     pub notice: u64,
     /// Seconds after the notice in which a carried motion must be used.
     pub window: u64,
-    /// Share of the roll that must vote, in basis points.
+    /// Notice for an adjourned meeting, used only to fill an empty seat when
+    /// too few members answered. Must be longer than `notice`.
+    pub adjourned_notice: u64,
+    /// Share of the roll that must vote on who sits, in basis points.
     pub quorum_bps: u32,
     /// Length of a term of office, in seconds.
     pub term: u64,
@@ -126,6 +141,9 @@ pub enum Business {
     Permit(Address),
     Forbid(Address),
     Mandate(Office),
+    /// Like Elect, but only for an empty seat, after a longer notice and with no
+    /// quorum. A body whose members have drifted away can still be brought back.
+    ElectAdjourned(Symbol, Address),
 }
 
 #[contracttype]
@@ -156,6 +174,17 @@ pub struct Spent {
     pub total: i128,
 }
 
+/// More than half of the whole roll has voted to change who sits. Votes cannot
+/// be changed, so the result is known before the notice ends.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hold {
+    pub motion: u32,
+    pub until: u64,
+    /// The one person this vote does not hold back: the one it elects.
+    pub next: Option<Address>,
+}
+
 #[contracttype]
 pub enum Key {
     Name,
@@ -182,6 +211,10 @@ pub enum Key {
     Motion(u32),
     Vote(u32, Address),
     Permitted(Address),
+    /// Whoever sits here has lost the vote and cannot sign.
+    Held(Symbol),
+    /// The members have voted to expel this person: no seat of theirs can sign.
+    Leaving(Address),
 }
 
 #[contractevent(topics = ["called"])]
@@ -226,6 +259,12 @@ pub struct Expelled {
     pub number: u64,
     pub who: Address,
 }
+#[contractevent(topics = ["held"])]
+pub struct SeatWasHeld {
+    #[topic]
+    pub motion: u32,
+    pub until: u64,
+}
 /// Written by `__check_auth`: the offices the network verified for this
 /// authorization. Not "everyone who signed": whoever submits can strip a name.
 #[contractevent(topics = ["acted"])]
@@ -248,10 +287,11 @@ impl Glebehold {
         members: Vec<Address>,
         first: Vec<(Symbol, Address)>,
     ) -> Result<(), Error> {
-        if rules.quorum_bps == 0
+        if rules.quorum_bps < MIN_QUORUM_BPS
             || rules.quorum_bps > 10_000
             || rules.notice < MIN_NOTICE
-            || rules.notice > MAX_SPAN
+            || rules.adjourned_notice <= rules.notice
+            || !(MIN_ADJOURNED..=MAX_SPAN).contains(&rules.adjourned_notice)
             || !(MIN_WINDOW..=MAX_SPAN).contains(&rules.window)
             || !(1..=MAX_SPAN).contains(&rules.term)
             || !(1..=MAX_SPAN).contains(&rules.period)
@@ -298,6 +338,12 @@ impl Glebehold {
             Business::Elect(o, _) | Business::Vacate(o) => {
                 office(&env, o)?;
             }
+            Business::ElectAdjourned(o, _) => {
+                office(&env, o)?;
+                if sitting(&env, o).is_some() {
+                    return Err(Error::NotVacant);
+                }
+            }
             Business::Admit(a) => {
                 if member_of(&env, a).is_some() {
                     return Err(Error::AlreadyMember);
@@ -334,7 +380,7 @@ impl Glebehold {
         if since != 0 && since >= m.opened {
             return Err(Error::JoinedTooLate);
         }
-        if m.done || env.ledger().timestamp() >= m.opened + rules(&env).notice {
+        if m.done || env.ledger().timestamp() >= m.opened + notice_for(&rules(&env), &m) {
             return Err(Error::Closed);
         }
         let key = Key::Vote(id, member.clone());
@@ -348,6 +394,9 @@ impl Glebehold {
             m.no += 1
         }
         put_motion(&env, id, &m);
+        if aye {
+            hold_if_decided(&env, id, &m);
+        }
         Voted { motion: id, member, aye }.publish(&env);
         Ok(())
     }
@@ -356,8 +405,16 @@ impl Glebehold {
     /// transaction the last holder's signature stops working.
     pub fn take_office(env: Env, id: u32) -> Result<(), Error> {
         let mut m = carried(&env, id)?;
-        let Business::Elect(name, who) = m.business.clone() else {
-            return Err(Error::WrongMotion);
+        let (name, who) = match m.business.clone() {
+            Business::Elect(name, who) => (name, who),
+            Business::ElectAdjourned(name, who) => {
+                // Someone may have filled the seat since the motion opened.
+                if sitting(&env, &name).is_some() {
+                    return Err(Error::NotVacant);
+                }
+                (name, who)
+            }
+            _ => return Err(Error::WrongMotion),
         };
         // Expelled by a newer vote: an older election cannot bring them back.
         if last_settled(&env, &Key::Expelled(who.clone())) > id {
@@ -415,7 +472,7 @@ impl Glebehold {
         let inst = env.storage().instance();
         let pers = env.storage().persistent();
         match m.business {
-            Business::Elect(..) => return Err(Error::NeedsAcceptance),
+            Business::Elect(..) | Business::ElectAdjourned(..) => return Err(Error::NeedsAcceptance),
             Business::Vacate(name) => {
                 settle(&env, &Key::Settled(name.clone()), id)?;
                 pers.remove(&Key::Seat(name.clone()));
@@ -498,6 +555,11 @@ impl Glebehold {
     pub fn seat(env: Env, office: Symbol) -> Option<Seat> {
         sitting(&env, &office)
     }
+    /// Who may act for this office right now, for other contracts to ask.
+    /// None if the seat is empty, the term is over or the vote is lost.
+    pub fn acting(env: Env, office: Symbol) -> Option<Address> {
+        sitting(&env, &office).map(|s| s.holder).filter(|who| !held(&env, &office, who))
+    }
     pub fn roll(env: Env) -> u32 {
         env.storage().instance().get(&Key::Roll).unwrap_or(0)
     }
@@ -568,15 +630,19 @@ impl CustomAccountInterface for Glebehold {
         let list: Vec<Office> = env.storage().instance().get(&Key::Offices).unwrap();
         let mut acting: Vec<Office> = Vec::new(&env);
         for p in people.iter() {
-            let mut sits = false;
+            let (mut sits, mut stopped) = (false, false);
             for o in list.iter() {
-                if sitting(&env, &o.name).map(|s| s.holder == p).unwrap_or(false) {
-                    acting.push_back(o);
-                    sits = true;
+                if sitting(&env, &o.name).is_some_and(|s| s.holder == p) {
+                    if held(&env, &o.name, &p) {
+                        stopped = true;
+                    } else {
+                        acting.push_back(o);
+                        sits = true;
+                    }
                 }
             }
             if !sits {
-                return Err(Error::NotInOffice);
+                return Err(if stopped { Error::SeatHeld } else { Error::NotInOffice });
             }
         }
         // Two offices held by one person are still one person. Another body does
@@ -786,18 +852,70 @@ fn put_motion(env: &Env, id: u32, m: &Motion) {
     env.storage().persistent().extend_ttl(&key, 30 * DAY, 120 * DAY);
 }
 
+/// The seat stops signing the moment the vote is decided. Without this, the
+/// notice period would be a warning to spend first.
+fn hold_if_decided(env: &Env, id: u32, m: &Motion) {
+    let (key, next) = match &m.business {
+        Business::Elect(name, who) => (Key::Held(name.clone()), Some(who.clone())),
+        Business::Vacate(name) => (Key::Held(name.clone()), None),
+        Business::Expel(who) => (Key::Leaving(who.clone()), None),
+        _ => return,
+    };
+    let store = env.storage().persistent();
+    let old: Hold = store.get(&key).unwrap_or(Hold { motion: 0, until: 0, next: next.clone() });
+    // An older vote does not replace what a newer one has decided.
+    let wins = m.yes * 2 > m.roll && old.motion <= id;
+    let r = rules(env);
+    // If nobody uses the vote in time, the hold lapses with it.
+    let until = m.opened + r.notice + r.window;
+    // Written on every yes, not only the deciding one. Members vote at the same
+    // moment, each expecting to touch the same records as the others.
+    store.set(&key, &if wins { Hold { motion: id, until, next } } else { old });
+    store.extend_ttl(&key, 30 * DAY, 120 * DAY);
+    if wins {
+        SeatWasHeld { motion: id, until }.publish(env);
+    }
+}
+
+/// Has `who`, sitting in this office, lost a vote newer than the one that last
+/// settled the seat?
+fn held(env: &Env, office: &Symbol, who: &Address) -> bool {
+    let settled = last_settled(env, &Key::Settled(office.clone()));
+    [Key::Held(office.clone()), Key::Leaving(who.clone())].iter().any(|key| {
+        env.storage().persistent().get(key).is_some_and(|h: Hold| {
+            h.motion > settled && h.next.as_ref() != Some(who) && env.ledger().timestamp() < h.until
+        })
+    })
+}
+
+fn notice_for(r: &Rules, m: &Motion) -> u64 {
+    match m.business {
+        Business::ElectAdjourned(..) => r.adjourned_notice,
+        _ => r.notice,
+    }
+}
+
 fn carried(env: &Env, id: u32) -> Result<Motion, Error> {
     let m = motion(env, id)?;
     let r = rules(env);
     let now = env.ledger().timestamp();
-    if m.done || now >= m.opened + r.notice + r.window {
+    let ready = m.opened + notice_for(&r, &m);
+    if m.done || now >= ready + r.window {
         return Err(Error::Closed);
     }
-    if now < m.opened + r.notice {
+    if now < ready {
         return Err(Error::NoticeRunning);
     }
-    let turnout = (m.yes + m.no) as u64 * 10_000;
-    if turnout < m.roll as u64 * r.quorum_bps as u64 || m.yes <= m.no || m.yes < 2 {
+    let quorate = (m.yes + m.no) as u64 * 10_000 >= m.roll as u64 * r.quorum_bps as u64;
+    let ok = match m.business {
+        // Two people must want it, and more than are against.
+        Business::ElectAdjourned(..) => m.yes >= 2 && m.yes > m.no,
+        // Who sits: a quorum of the roll, and a majority of those voting.
+        Business::Elect(..) | Business::Vacate(..) => quorate && m.yes >= 2 && m.yes > m.no,
+        // Money, membership, limits: more than half of everyone.
+        _ => m.yes * 2 > m.roll,
+    };
+    if !ok {
         return Err(Error::NotCarried);
     }
     Ok(m)

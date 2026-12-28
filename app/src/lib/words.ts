@@ -1,4 +1,13 @@
-import { clubReason, coinReason, money, type Business, type Minute, type Rules } from "glebehold-client";
+import {
+  clubReason,
+  coinReason,
+  decided,
+  money,
+  noticeOf,
+  type Business,
+  type Minute,
+  type Rules,
+} from "glebehold-client";
 import { motionStatus } from "glebehold-client";
 import { chain, lasting, said } from "./net";
 
@@ -9,6 +18,8 @@ export function describe(b: Business, name: Name, period: string): string {
   switch (b.tag) {
     case "Elect":
       return `${name(b.values[1])} for ${b.values[0]}`;
+    case "ElectAdjourned":
+      return `${name(b.values[1])} for ${b.values[0]}, an empty seat`;
     case "Vacate":
       return `Empty the ${b.values[0]}'s seat`;
     case "Admit":
@@ -27,14 +38,14 @@ export function describe(b: Business, name: Name, period: string): string {
 }
 
 export function standing(m: Minute, rules: Rules, now: number): string {
-  const ends = Number(m.opened + rules.notice) - now;
+  const ends = Number(m.opened + noticeOf(m, rules)) - now;
   switch (motionStatus(m, rules, now)) {
     case "done":
       return "In effect";
     case "notice":
-      return `Notice ends in ${lasting(ends)}`;
+      return `${decided(m) ? "Decided. " : ""}Notice ends in ${lasting(ends)}`;
     case "carried":
-      return m.business.tag === "Elect"
+      return m.business.tag === "Elect" || m.business.tag === "ElectAdjourned"
         ? "Carried. Waiting for the person elected to accept"
         : "Carried. Anyone can put it into effect";
     case "short":

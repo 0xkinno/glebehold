@@ -70,6 +70,7 @@ pub fn found(env: &Env, coin: &Address, p: &[P], treasurer: &Address, chair: &Ad
         coin: coin.clone(),
         notice: NOTICE,
         window: 600,
+        adjourned_notice: 300,
         quorum_bps: 5_000,
         term: TERM,
         period: 1_000,

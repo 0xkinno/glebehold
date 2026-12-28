@@ -20,15 +20,30 @@ const cases = json("data/cases.json").cases,
   deployed = json("deployments/testnet.json");
 const said = (v) => cases.filter((c) => c.verdict === v).length;
 const caught = mutants.caught.length + mutants.timeout.length;
-const contracts = ["glebehold", "registry", "passkey"];
+const contracts = ["glebehold", "registry", "passkey", "grant-desk"];
 const count =
   contracts.reduce((t, c) => t + tests(`contracts/${c}/src/test.rs`), 0) +
   tests("contracts/glebehold/src/depth.rs") +
   tests("contracts/glebehold/src/edges.rs") +
   tests("contracts/glebehold/src/cases.rs") +
-  tests("contracts/glebehold/src/newest.rs");
+  tests("contracts/glebehold/src/newest.rs") +
+  tests("contracts/glebehold/src/held.rs");
+// Every payment or draw someone tried after losing their office, in every run we publish.
+const FORMER = /^Víctor('s key)? tries|signed earlier|^The former treasurer pays|signed before the vote/;
+const tried = [
+  ...json("data/runs.json").runs.flatMap((r) => r.transactions),
+  ...recorded.log,
+  ...attacks.refusals.map((a) => ({ label: a.attack, ok: false })), // the judge run stops if one is not refused
+].filter((t) => FORMER.test(t.label));
+const fee = (want) => costs.calls.filter((c) => c.ok && want.test(c.call)).reduce((t, c) => t + c.fee, 0) / 1e7;
 const f = (key, what, value, from, show = true) => ({ key, what, value: String(value), from, show });
 const facts = [
+  f(
+    "removed",
+    "Attempts by a removed officer that moved money, in every scripted run we publish",
+    `${tried.filter((t) => t.ok).length} of ${tried.length}`,
+    "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
+  ),
   f("contract_tests", "Contract tests", count, "cargo test --workspace"),
   f(
     "planted_bugs",
@@ -59,6 +74,18 @@ const facts = [
     "cost_pay",
     "Network fee for the last payment of a handover",
     `${(costs.calls.find((c) => c.call === "Mateo pays the roofer").fee / 1e7).toFixed(4)} XLM`,
+    "data/costs.json",
+  ),
+  f(
+    "cost_handover",
+    "Network fees for one whole handover: the call, three votes and taking the seat",
+    `${fee(/calls a vote|votes yes|takes the treasurer/).toFixed(2)} XLM`,
+    "data/costs.json",
+  ),
+  f(
+    "cost_found",
+    "Network fee for founding a club of five, paid once",
+    `${fee(/^The club is founded/).toFixed(2)} XLM`,
     "data/costs.json",
   ),
   f("cases", "Published cases read", cases.length, "data/cases.json"),
@@ -102,10 +129,18 @@ const attackNotes = {
   "An allowance for later": "two officers approve one of them to draw money later",
   "Officers rewrite the rules": "two officers open a motion as the club",
   "Someone admitted late votes": "joined after the motion opened",
+  "Víctor tries to spend before the notice ends": "the vote is decided, nobody has the seat yet",
+  "Víctor tries the grant desk": "a separate contract that asks the club who the treasurer is",
 };
 const blocks = {
   club_code: `\`${deployed.wasm.glebehold}\``,
   registry: `[\`${deployed.registry}\`](${explorer}/contract/${deployed.registry})`,
+  desk: `[\`${deployed.desk}\`](${explorer}/contract/${deployed.desk})`,
+  desk_drawn: tx(recorded.log.find((l) => l.label.includes("draws the grant")).hash, "the new treasurer draws"),
+  desk_refused: tx(recorded.log.find((l) => l.label.includes("tries the grant desk")).hash, "the old one is refused"),
+  held: tx(recorded.log.find((l) => l.label.includes("before the notice ends")).hash, "refused"),
+  accepted: tx(recorded.log.find((l) => l.label.includes("takes the treasurer")).hash, "accepted"),
+  paid: tx(recorded.log.at(-1).hash, "paid"),
   recorded_club: `\`${recorded.club}\``,
   branch_payment: tx(branch.log.at(-1).hash, "seen here"),
   branch_founded: tx(branch.log.find((l) => l.label.includes("found a branch")).hash),

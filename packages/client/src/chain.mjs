@@ -113,12 +113,12 @@ export class Chain {
     }
   }
 
-  async builder(source, fee = BASE_FEE) {
+  async builder(source, fee = BASE_FEE, seconds = 120) {
     const a = await this.account(source);
     return new TransactionBuilder(new Account(a.accountId(), a.sequenceNumber()), {
       fee,
       networkPassphrase: this.net.passphrase,
-    }).setTimeout(120);
+    }).setTimeout(seconds);
   }
 
   /** Send a signed transaction and wait. `mayFail` returns a failure instead of throwing it. */

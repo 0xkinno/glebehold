@@ -12,7 +12,7 @@ const horizon = async (hash: string) =>
   (await (await fetch(`${chain.net.horizon}/transactions/${hash}`)).json()) as { successful?: boolean };
 const CLAIMS: Claim[] = [
   ...lastRecord.log
-    .filter((l) => l.step >= 6)
+    .filter((l) => l.step >= 4)
     .map((l) => ({
       text: `${l.label}: ${l.ok ? "accepted" : `refused. ${l.why?.text} (${l.why?.name})`}`,
       ask: async () => (await horizon(l.hash)).successful === l.ok,

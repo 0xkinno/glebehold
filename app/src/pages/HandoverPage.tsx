@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion as m } from "motion/react";
 import { Handover, money, twoOfThree, type Line } from "glebehold-client";
 import { newPasskey } from "glebehold-client/passkey";
-import { chain, clock, feeAccount, reachable, registry, said } from "../lib/net";
-import { current, fromLive, lastRecord, recordedCompare } from "../lib/record";
-import { getRun, newRun, setRun, useRun, type Compare } from "../lib/run";
+import { chain, clock, deployment, feeAccount, reachable, said } from "../lib/net";
+import { current, fromLive, lastRecord } from "../lib/record";
+import { STEPS, getRun, goLive, play, setRun, showRecorded, useRun, type Compare } from "../lib/run";
 import { useSession } from "../lib/session";
 import { Chair, Sitter } from "../art/Chair";
 import { Problem, Spinner, TxLink } from "../parts/Bits";
@@ -15,101 +15,104 @@ interface Step {
   title: string;
   text: string;
   button: string;
-  run(h: Handover, tick: () => void): Promise<unknown>;
+  /** Which numbered steps of the shared handover belong here. */
+  lines: number[];
+  run(h: Handover): Promise<unknown>;
 }
-
+/** One list for the page, whether it shows a recorded run or makes a new one. */
 const steps = (who: string): Step[] => {
   const you = who === "You";
   return [
     {
-      title: "Found the club",
+      title: "A club and its treasurer",
       button: "Found the club",
-      run: (h) => h.setup(),
-      text: "Five members and two suppliers get accounts. Víctor sits as treasurer. 500 USDC of test money goes in.",
+      lines: [1, 2],
+      run: async (h) => {
+        await h.setup();
+        await h.payClinic();
+        await h.signEarly();
+      },
+      text: "Five members, 500 USDC of test money. Víctor is treasurer and pays the first bill. A donor sets 90 USDC aside at a grant desk for the roof. Only the club's treasurer can draw it.",
     },
     {
-      title: "The treasurer pays a bill",
-      button: "Pay 40 USDC as Víctor",
-      run: (h) => h.payClinic(),
-      text: "The treasurer may send up to 100 USDC alone. Víctor pays the clinic's supplier. The club's account has no key of its own; the seat is what counts.",
-    },
-    {
-      title: "Víctor signs one more",
-      button: "Sign it and keep it",
-      run: (h) => h.signEarly(),
-      text: "Another 40 USDC payment, signed while Víctor is still treasurer. Nobody sends it yet. Remember it for later.",
-    },
-    {
-      title: "Víctor stops answering",
-      button: "Call the members",
-      run: async () => {},
-      text: "The phone is off, and the roofer's bill of 90 USDC is due. At a bank, this is where it stops: the form needs Víctor.",
-    },
-    {
-      title: "Three members vote",
+      title: "Víctor leaves. Three members vote",
       button: `Vote for ${you ? "yourself" : who}`,
+      lines: [3],
       run: (h) => h.vote(),
-      text: `Lucía calls a vote: ${you ? "you" : who} for treasurer. Any member can do this. Lucía, Inés and Daniel vote yes, each from their own account.`,
+      text: `Víctor stops answering, and the roofer is owed 90 USDC. Lucía calls a vote for ${you ? "you" : who}. Any member can. Lucía, Inés and Daniel vote yes. That is more than half, so the result is known.`,
+    },
+    {
+      title: "Víctor tries to spend",
+      button: "Pay with Víctor's key",
+      lines: [4],
+      run: (h) => h.trySpend(),
+      text: "The notice is still running and nobody has taken the seat yet. The key is real and the signature is good. The seat stopped signing when the third vote landed.",
+    },
+    {
+      title: "Víctor tries the grant desk",
+      button: "Draw the grant with Víctor's key",
+      lines: [5],
+      run: (h) => h.tryDesk(),
+      text: "The desk is a different contract, and nobody told it about the vote. It asks the club who the treasurer is.",
     },
     {
       title: `${who} ${you ? "take" : "takes"} the seat`,
       button: you ? "Take the seat" : "Accept as Mateo",
-      run: (h, tick) => h.accept(tick),
-      text: "The notice has to run out first, so nobody can be replaced in secret. Then the person elected signs once. The chair stays. The person changes.",
+      lines: [6],
+      run: (h) => h.accept(),
+      text: "When the notice is over, the person elected signs for the seat. The chair stays. The person changes.",
     },
     {
-      title: "Try the old key",
-      button: "Pay with Víctor's key",
-      run: (h) => h.tryOldKey(),
-      text: "Víctor's wallet still works and still signs. Press the button and see what the network says.",
-    },
-    {
-      title: "Send the payment signed earlier",
-      button: "Send the kept payment",
-      run: (h) => h.tryEarly(),
-      text: "It carries a real signature, made while Víctor was treasurer. What counts is who holds the seat now.",
+      title: `${who} ${you ? "draw" : "draws"} the grant`,
+      button: "Draw 90 USDC",
+      lines: [7],
+      run: (h) => h.draw(),
+      text: "Same desk, same grant, no change to the contract. The money goes into the club's account, not to a person.",
     },
     {
       title: `${who} ${you ? "pay" : "pays"} the roofer`,
       button: "Pay 90 USDC",
+      lines: [8],
       run: (h) => h.payRoofer(),
       text: "The bill that was waiting. Nobody had to ask Víctor for anything.",
     },
   ];
 };
-// Which numbered step of the shared handover each button belongs to.
-const lineStep = (i: number, l: Line, refusals: Line[]) =>
-  i === 6 ? l === refusals[0] : i === 7 ? l === refusals[1] : i === 8 ? l.step === 8 : l.step === i + 1;
 
 export default function HandoverPage() {
   const { meet, me } = useSession();
-  const { at, busy, auto, log, wrong, record, compare, yours } = useRun();
+  const { mode, at, busy, auto, log, wrong, record, compare, yours } = useRun();
   const [online, setOnline] = useState<boolean | null>(null);
+  const [mine, setMine] = useState(false);
   const [left, setLeft] = useState(0);
   const alive = useRef(true);
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     alive.current = true;
-    reachable().then((ok) => alive.current && setOnline(ok));
+    reachable().then((ok) => {
+      if (!alive.current) return;
+      setOnline(ok);
+      if (!ok && getRun().mode === "live" && getRun().at === 0) showRecorded();
+    });
     return () => {
       alive.current = false;
     };
   }, []);
 
+  const live = mode === "live";
   const who = yours ? "You" : "Mateo";
   const all = steps(who);
-  const finished = at === all.length;
-  const refusals = log.filter((l) => !l.ok);
+  const finished = at === STEPS;
 
   useEffect(() => {
     const h = getRun().h;
-    if (at !== 5 || !h) return;
+    if (!live || at < 2 || at > 4 || !h) return;
     const tick = () => setLeft(Math.max(0, Math.ceil(h.opened + h.notice - Date.now() / 1000)));
     tick();
     const t = setInterval(tick, 500);
     return () => clearInterval(t);
-  }, [at]);
+  }, [at, live]);
 
   const go = useCallback(async () => {
     if (getRun().busy) return;
@@ -118,29 +121,26 @@ export default function HandoverPage() {
       if (!getRun().h) {
         let newcomer = null;
         if (yours) {
-          const mine =
+          const person =
             me?.kind === "passkey" && "sign" in me.person && !("signTransaction" in me.person)
               ? me.person
               : await newPasskey(chain, await feeAccount(), "Treasurer, Club San Miguel");
-          newcomer = { name: "You", address: mine.address, sign: mine.sign! };
+          newcomer = { name: "You", address: person.address, sign: person.sign! };
         }
-        const h = new Handover(chain, registry, {
-          newcomer,
-          on: (l) => setRun({ log: [...getRun().log, l] }),
-        });
+        const h = new Handover(chain, deployment, { newcomer, on: (l) => setRun({ log: [...getRun().log, l] }) });
         setRun({ h });
         current.run = null;
         current.seated = false;
       }
       const h = getRun().h!;
-      await all[at]!.run(h, () => {});
-      if (at === 4)
+      await all[at]!.run(h);
+      if (at === 1)
         twoOfThree(chain).then(
           (c) => getRun().h === h && setRun({ compare: { address: c.address, code: c.alone.inner } }),
           () => {},
         );
-      if (at === 5) Object.assign(current, { run: h, seated: true });
-      if (at === 8) {
+      if (at === 4) Object.assign(current, { run: h, seated: true });
+      if (at === STEPS - 1) {
         const r = await h.result();
         setRun({ record: fromLive(r) });
         meet(
@@ -158,23 +158,29 @@ export default function HandoverPage() {
     }
   }, [all, at, me, meet, yours]);
 
+  // A live run moves on by itself, and so does the recorded one while it plays.
   useEffect(() => {
-    if (!auto || busy || finished || online !== true) return;
-    const t = setTimeout(go, 1100);
+    if (finished || busy) return;
+    if (mode === "playing") {
+      const t = setTimeout(() => setRun(at + 1 === STEPS ? { at: STEPS, mode: "recorded" } : { at: at + 1 }), 1700);
+      return () => clearTimeout(t);
+    }
+    if (!live || !auto || online !== true) return;
+    const t = setTimeout(go, at === 0 ? 0 : 900);
     return () => clearTimeout(t);
-  }, [auto, busy, finished, online, go]);
+  }, [mode, live, auto, at, busy, finished, online, go]);
 
   // Keep the current step in view without stealing the page from someone reading.
   useEffect(() => {
-    if (at > 0) list.current?.children[at]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [at]);
-
+    if (mode !== "recorded" && at > 0)
+      list.current?.children[at]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [at, mode]);
   useEffect(() => {
-    if (finished && record) document.getElementById("paid")?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [finished, record]);
+    if (live && finished) document.getElementById("paid")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [live, finished]);
 
   // The keys of a run live only in this page, so say so before it is closed.
-  const running = at > 0 && !finished;
+  const running = live && at > 0 && !finished;
   useEffect(() => {
     if (!running) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -182,132 +188,160 @@ export default function HandoverPage() {
     return () => removeEventListener("beforeunload", warn);
   }, [running]);
 
-  const waiting = at === 5 && left > 0;
+  const waiting = live && at === 4 && left > 0;
 
   return (
     <main id="main" className="handover">
       <div className="wrap intro no-print">
         <h1>Hand over the office</h1>
-        <p>
-          About two minutes. No wallet needed. Every step is a real transaction on Stellar's test network, sent from
-          this page with keys made in this page.
-        </p>
+        {live ? (
+          <p>About two minutes. Every step is a real transaction on Stellar's test network, sent from this page.</p>
+        ) : (
+          <>
+            {online === false && (
+              <p className="notice" role="status">
+                <strong>The test network is not answering.</strong> The recorded run below still works, and every link
+                opens the real transaction.
+              </p>
+            )}
+            <p>
+              A real run on Stellar's test network, recorded on {clock(lastRecord.at)}. Play it in twelve seconds, or
+              run a new one with keys made in this page.
+            </p>
+            <div className="cta">
+              <button type="button" className="btn" onClick={play} disabled={mode === "playing"}>
+                {mode === "playing" ? "Playing" : "Play the recorded run"}
+              </button>
+              <button
+                type="button"
+                className="btn alt"
+                onClick={() => goLive(mine)}
+                disabled={online !== true || mode === "playing"}
+              >
+                Run it live
+              </button>
+              <label className="check">
+                <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+                <span>I'll take the seat myself, with a passkey</span>
+              </label>
+            </div>
+          </>
+        )}
       </div>
 
-      {online === false ? (
-        <Offline />
-      ) : (
-        <div className="wrap run no-print">
-          <Table at={at} busy={busy} you={yours} log={log} left={left} />
-          <div>
+      <div className="wrap run no-print">
+        <Table at={at} busy={busy} you={yours} log={log} left={left} live={live} />
+        <div>
+          {live && !finished && (
             <div className="options">
-              {at === 0 && (
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={yours}
-                    disabled={busy}
-                    onChange={(e) => setRun({ yours: e.target.checked, auto: false })}
-                  />
-                  <span>Take the seat yourself, with a passkey on this device</span>
-                </label>
-              )}
-              {running && <p className="small">The keys of this run live only in this tab. Reloading starts over.</p>}
-              {!yours && !finished && (
+              {!yours && (
                 <button type="button" className="quiet" onClick={() => setRun({ auto: !auto })} aria-pressed={auto}>
                   {auto ? "Stop after this step" : "Run every step for me"}
                 </button>
               )}
+              {running && <p className="small">The keys of this run live only in this tab. Reloading ends it.</p>}
             </div>
-            <ol className="steps" ref={list}>
-              {all.map((s, i) => {
-                const lines = log.filter((l) => lineStep(i, l, refusals));
-                const state = i < at ? "done" : i === at ? "now" : "later";
-                return (
-                  <li key={i} data-state={state} aria-current={i === at ? "step" : undefined}>
-                    <h2>{s.title}</h2>
-                    {i <= at && <p>{s.text}</p>}
-                    {lines.length > 0 && (
-                      <ul className="lines">
-                        {lines.map((l) => (
-                          <m.li
-                            key={l.hash}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            data-ok={l.ok}
-                          >
-                            <span>
-                              {l.label}
-                              {l.why && (
-                                <em>
-                                  Refused: {l.why.text} <code>{l.why.name}</code>
-                                </em>
-                              )}
-                            </span>
-                            <TxLink hash={l.hash}>view</TxLink>
-                          </m.li>
-                        ))}
-                      </ul>
-                    )}
-                    {i === 2 && at > 2 && <p className="kept">Signed and kept aside. Not sent.</p>}
-                    {i === at && (
-                      <div className="act">
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={busy || online === null || waiting || auto}
-                          onClick={go}
+          )}
+          <ol className="steps" ref={list}>
+            {all.map((s, i) => {
+              const shown = i < at || (live && i === at);
+              const lines = shown ? log.filter((l) => s.lines.includes(l.step)) : [];
+              const state = i < at ? "done" : i === at ? "now" : "later";
+              return (
+                <li key={i} data-state={state} aria-current={i === at ? "step" : undefined}>
+                  <h2>{s.title}</h2>
+                  {i <= at && <p>{s.text}</p>}
+                  {lines.length > 0 && (
+                    <ul className="lines">
+                      {lines.map((l) => (
+                        <m.li
+                          key={l.hash}
+                          initial={mode === "recorded" ? false : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          data-ok={l.ok}
                         >
-                          {busy ? (
-                            <>
-                              <Spinner />
-                              {waiting
-                                ? `The notice ends in ${left} s`
-                                : at === 0
-                                  ? "Founding, about 20 seconds"
-                                  : "Waiting for the network"}
-                            </>
-                          ) : waiting ? (
-                            `The notice ends in ${left} s`
-                          ) : (
-                            s.button
-                          )}
-                        </button>
-                        <Problem>{wrong}</Problem>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+                          <span>
+                            {l.label}
+                            {l.why && (
+                              <em>
+                                Refused: {l.why.text} <code>{l.why.name}</code>
+                              </em>
+                            )}
+                          </span>
+                          <TxLink hash={l.hash}>view</TxLink>
+                        </m.li>
+                      ))}
+                    </ul>
+                  )}
+                  {live && i === at && (
+                    <div className="act">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={busy || online !== true || waiting || auto}
+                        onClick={go}
+                      >
+                        {busy ? (
+                          <>
+                            <Spinner />
+                            {waiting
+                              ? `The notice ends in ${left} s`
+                              : at === 0
+                                ? "Founding, about 30 seconds"
+                                : "Waiting for the network"}
+                          </>
+                        ) : waiting ? (
+                          `The notice ends in ${left} s`
+                        ) : (
+                          s.button
+                        )}
+                      </button>
+                      <Problem>{wrong}</Problem>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </div>
-      )}
+      </div>
       <p className="sr" role="status">
-        {busy ? "Working" : finished ? "The handover is complete" : `Step ${at + 1}: ${all[at]?.title}`}
+        {busy
+          ? "Working"
+          : live
+            ? finished
+              ? "The handover is complete"
+              : `Step ${at + 1}: ${all[at]?.title}`
+            : mode === "playing"
+              ? `Playing step ${at + 1}`
+              : ""}
       </p>
 
-      {record && (
+      {record && finished && (
         <section className="wrap finish">
           <div className="no-print">
             <h2 id="paid">The roofer is paid.</h2>
             <p>
-              The club holds {money(record.balance)} USDC and its seat has a new holder. This page is what the club
+              Signatures needed from Víctor: 0. The club holds {money(record.balance)} USDC, and this page is what it
               keeps with its minutes.
             </p>
             <div className="cta">
               <button type="button" className="btn" onClick={() => print()}>
                 Print the handover sheet
               </button>
-              <Link className="btn alt" to={`/club/${record.club}`}>
-                Open this club
-              </Link>
+              {live && (
+                <Link className="btn alt" to={`/club/${record.club}`}>
+                  Open this club
+                </Link>
+              )}
               <Link className="btn alt" to="/break">
                 Now try to rob it
               </Link>
-              <button type="button" className="quiet" onClick={newRun}>
-                Start again
-              </button>
+              {live && (
+                <button type="button" className="quiet" onClick={showRecorded}>
+                  Start again
+                </button>
+              )}
             </div>
           </div>
           <Sheet r={record} />
@@ -319,15 +353,30 @@ export default function HandoverPage() {
 }
 
 /** The committee. People come and go; the chairs are drawn once and stay. */
-function Table({ at, busy, you, log, left }: { at: number; busy: boolean; you: boolean; log: Line[]; left: number }) {
-  const gone = at >= 3,
-    seated = at >= 6,
-    voted = (n: string) => log.some((l) => l.label === `${n} votes yes`);
+function Table({
+  at,
+  busy,
+  you,
+  log,
+  left,
+  live,
+}: {
+  at: number;
+  busy: boolean;
+  you: boolean;
+  log: Line[];
+  left: number;
+  live: boolean;
+}) {
+  // 1: founded. 2: voted. 5: seated. 6: the grant is drawn. 7: the roofer is paid.
+  const gone = at >= 2,
+    seated = at >= 5,
+    voted = (n: string) => (live || at >= 2) && log.some((l) => l.label === `${n} votes yes`);
   const chairs = [
     { office: "Chair", name: "Daniel", vote: voted("Daniel") },
     { office: "Secretary", name: "Lucía", vote: voted("Lucía") },
   ];
-  const balance = at === 0 ? 0 : at === 1 ? 500 : at < 9 ? 460 : 370;
+  const balance = at === 0 ? 0 : at === 6 ? 550 : 460;
   return (
     <div className="table" aria-live="off">
       <div className="stage">
@@ -341,11 +390,11 @@ function Table({ at, busy, you, log, left }: { at: number; busy: boolean; you: b
           <ellipse className="halo" cy="-100" rx="180" ry="150" fill="url(#seatglow)" />
           <Chair />
           <AnimatePresence>
-            {at > 0 && !gone && (
+            {at > 0 && !seated && (
               <m.g
                 key="old"
                 initial={{ opacity: 0, x: 60 }}
-                animate={{ opacity: 1, x: 0 }}
+                animate={{ opacity: gone ? 0.35 : 1, x: 0 }}
                 exit={{ opacity: 0, x: -140 }}
                 transition={{ duration: 0.9 }}
               >
@@ -367,7 +416,7 @@ function Table({ at, busy, you, log, left }: { at: number; busy: boolean; you: b
         <p>
           <strong>Treasurer</strong>
           <span data-tone={gone && !seated ? "no" : seated ? "yes" : ""}>
-            {at === 0 ? "Nobody yet" : !gone ? "Víctor" : seated ? (you ? "You" : "Mateo") : "Víctor, not answering"}
+            {at === 0 ? "Nobody yet" : !gone ? "Víctor" : seated ? (you ? "You" : "Mateo") : "Víctor, cannot sign"}
           </span>
         </p>
       </div>
@@ -404,15 +453,15 @@ function Table({ at, busy, you, log, left }: { at: number; busy: boolean; you: b
           <dd>{balance} USDC</dd>
         </div>
         <div>
-          <dt>{at === 5 ? "Notice" : "Needed from Víctor"}</dt>
+          <dt>{live && gone && !seated ? "Notice" : "Needed from Víctor"}</dt>
           <dd>
-            {at === 5
+            {live && gone && !seated
               ? left > 0
                 ? `${left} s left`
                 : "Over"
               : at === 0
                 ? "Nothing yet"
-                : at >= 3
+                : gone
                   ? "0 signatures"
                   : "Holds the seat"}
           </dd>
@@ -448,40 +497,6 @@ function Comparison({ c }: { c: Compare | null }) {
         The network turned this request down before it reached a ledger, so there is no transaction to link, only the
         account.
       </p>
-    </section>
-  );
-}
-
-/** Stellar cannot be reached from here: show the last recorded run instead of dead buttons. */
-function Offline() {
-  return (
-    <section className="wrap finish">
-      <div className="no-print">
-        <p className="notice" role="status">
-          <strong>The test network is not answering.</strong> This is a recorded run from {clock(lastRecord.at)}. Every
-          link still opens the real transaction.
-        </p>
-        <ul className="lines">
-          {lastRecord.log.map((l) => (
-            <li key={l.hash} data-ok={l.ok}>
-              <span>
-                {l.label}
-                {l.why && (
-                  <em>
-                    Refused: {l.why.text} <code>{l.why.name}</code>
-                  </em>
-                )}
-              </span>
-              <TxLink hash={l.hash}>view</TxLink>
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="btn" onClick={() => location.reload()}>
-          Try the live network again
-        </button>
-      </div>
-      <Sheet r={lastRecord} />
-      <Comparison c={recordedCompare} />
     </section>
   );
 }

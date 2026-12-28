@@ -24,6 +24,10 @@ export const REASONS = {
   23: ["Superseded", "A newer vote has already decided this."],
   24: ["NeedsTwo", "Using another contract takes two officers."],
   25: ["EmptySeat", "Nobody holds this office now."],
+  26: ["SeatHeld", "The members have voted. This officer can no longer sign."],
+  27: ["NotVacant", "Someone holds this office, so it takes a normal vote."],
+  // The gate that other contracts use to ask for an office.
+  7100: ["NobodyActing", "Nobody can act for this office at the moment."],
 };
 // The coin has codes of its own. These are Stellar's standard ones for an asset.
 export const COIN_REASONS = {

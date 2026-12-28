@@ -70,6 +70,7 @@ fn a_spare_admission_cannot_bring_someone_back() {
     w.wait(NOTICE);
     w.c().enact(&first);
     let out = open(&w, Business::Expel(x.clone()));
+    w.c().vote(&w.p[1].addr, &out, &true); // there are six now, so it takes four
     w.wait(NOTICE);
     w.c().enact(&out);
     assert_eq!(w.c().try_enact(&spare), Err(Ok(Error::Superseded)));
@@ -155,11 +156,11 @@ fn one_vote_alone_never_carries() {
         w.env.storage().instance().set(&Key::Rules, &r);
     });
     w.env.mock_all_auths();
-    let id = w.c().call(&w.p[2].addr, &Business::Spend(w.clinic.clone(), 1));
+    let id = w.c().call(&w.p[2].addr, &Business::Vacate(CH));
     w.c().vote(&w.p[2].addr, &id, &true);
     w.wait(NOTICE);
     assert_eq!(w.c().try_enact(&id), Err(Ok(Error::NotCarried)));
-    let id = w.c().call(&w.p[2].addr, &Business::Spend(w.clinic.clone(), 1));
+    let id = w.c().call(&w.p[2].addr, &Business::Vacate(CH));
     for v in 2..4 {
         w.c().vote(&w.p[v].addr, &id, &true);
     }

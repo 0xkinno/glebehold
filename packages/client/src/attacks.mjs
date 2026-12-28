@@ -7,7 +7,7 @@ export const ATTACKS = [
   {
     key: "old",
     title: "The former treasurer pays",
-    how: "The key that worked this morning signs a new payment.",
+    how: "After the handover, the key that worked this morning signs a new payment.",
     want: "NotInOffice",
   },
   {

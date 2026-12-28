@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ATTACKS, Attacks, Handover, type Refused } from "glebehold-client";
-import { chain, registry, said } from "../lib/net";
+import { chain, deployment, said } from "../lib/net";
 import { current } from "../lib/record";
 import { Glow } from "../parts/Glow";
 import { Problem, Spinner, TxLink } from "../parts/Bits";
@@ -30,7 +30,7 @@ export default function Break() {
     setBusy("setup");
     setWrong("");
     try {
-      const h = new Handover(chain, registry, { notice: 30, on: (l) => alive.current && setStage(l.label) });
+      const h = new Handover(chain, deployment, { notice: 30, on: (l) => alive.current && setStage(l.label) });
       await h.setup();
       await h.signEarly();
       const a = new Attacks(h);
@@ -97,7 +97,8 @@ export default function Break() {
                 )}
               </button>
               <p className="small">
-                Takes about a minute: the club has to hold a real election first, so there is a former treasurer.
+                Takes about a minute: the club has to hold a real election first, so there is a former treasurer. One
+                payment is signed before the vote and kept for later.
               </p>
             </>
           )}

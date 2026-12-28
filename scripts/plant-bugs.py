@@ -10,10 +10,23 @@ BUGS = [
     ("signatures are not checked", "env.custom_account().delegate_auth(&p);", "let _ = &p;"),
     ("officers may burn the money", 'c.fn_name != symbol_short!("transfer")', "false"),
     ("officers may sign an allowance", 'c.fn_name == symbol_short!("approve")', "false"),
-    ("a stranger may sign", "return Err(Error::NotInOffice);", ""),
+    ("a stranger may sign", "return Err(if stopped { Error::SeatHeld } else { Error::NotInOffice });", ""),
     ("the limit is off by one", "amount <= o.per_payment", "amount <= o.per_payment + 1"),
     ("a late joiner may vote", "since != 0 && since >= m.opened", "false"),
-    ("the quorum is ignored", "turnout < m.roll as u64 * r.quorum_bps as u64 || ", ""),
+    ("the quorum is ignored", "=> quorate && ", "=> "),
+    ("a quorum can move the money", "_ => m.yes * 2 > m.roll,", "_ => m.yes > m.no,"),
+    ("a losing treasurer keeps signing", "            hold_if_decided(&env, id, &m);\n", ""),
+    ("a hold never lapses", "env.ledger().timestamp() < h.until", "true"),
+    ("other contracts are not told of a hold", ".filter(|who| !held(&env, &office, who))", ""),
+    ("a hold survives the handover", "h.motion > settled && ", ""),
+    ("re-election holds the seat", "h.next.as_ref() != Some(who) && ", ""),
+    ("one person is a meeting", "ElectAdjourned(..) => m.yes >= 2 && m.yes > m.no", "ElectAdjourned(..) => m.yes > m.no"),
+    ("an adjourned vote unseats a sitting officer", "if sitting(&env, o).is_some() {", "if false {"),
+    ("an adjourned winner pushes out someone seated meanwhile", "if sitting(&env, &name).is_some() {", "if false {"),
+    ("an adjourned vote needs no longer notice", "=> r.adjourned_notice,", "=> r.notice,"),
+    ("an older vote replaces a newer hold", "m.roll && old.motion <= id", "m.roll"),
+    ("an officer being expelled keeps signing", "        Business::Expel(who) => (Key::Leaving(who.clone()), None),\n", ""),
+    ("two of five decide", "let wins = m.yes * 2 > m.roll", "let wins = m.yes * 2 + 1 >= m.roll"),
     ("nobody has to accept", "who.require_auth();\n        settle", "settle"),
     ("an older vote undoes a newer one", "if id <= last_settled(env, key)", "if false"),
     ("an expelled treasurer keeps the seat", "s.holder == who);", "false);"),
@@ -27,19 +40,22 @@ BUGS = [
     ("a member number is used twice", "let number = last_number(env) + 1;", "let number = roll as u64 + 1;"),
     ("a vote can be sprung", "rules.notice < MIN_NOTICE", "false"),
     ("a club counts as a second person", "p.executable() != same", "true || p.executable() != same"),
-    ("one vote alone carries", " || m.yes < 2", ""),
+    ("one vote alone carries", "quorate && m.yes >= 2 && ", "quorate && "),
     ("one officer may do more for another body than at home", "!joint && !acting.iter()", "false && !acting.iter()"),
     ("using another contract starts a period", "if joint && total > 0", "if joint"),
     ("a period never resets", "now < s.start + period", "true"),
 ]
 original = open(PATH).read()
 missed = 0
+# A broken baseline would make every bug look caught.
+if subprocess.run(["cargo", "test", "--workspace"], capture_output=True).returncode:
+    sys.exit("the tests fail before any bug is planted: fix them first")
 try:
     for name, find, swap in BUGS:
         if find not in original:
             print(f"STALE   {name}: the line has changed, update this script"); missed += 1; continue
         open(PATH, "w").write(original.replace(find, swap, 1))
-        out = subprocess.run(["cargo", "test", "-p", "glebehold"], capture_output=True, text=True)
+        out = subprocess.run(["cargo", "test", "--workspace"], capture_output=True, text=True)
         text = out.stdout + out.stderr
         if "test result: FAILED" in text: print(f"CAUGHT  {name}")
         elif "could not compile" in text: print(f"BROKEN  {name}: does not compile"); missed += 1

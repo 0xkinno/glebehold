@@ -6,13 +6,15 @@ const runs = readFileSync(process.argv[2], "utf8")
   .trim()
   .split("\n")
   .map((l) => JSON.parse(l));
+/** Everything someone who has lost their office tried, whatever became of it. */
+const former = (t) => /^Víctor('s key)? tries|signed earlier/.test(t.label);
 const out = runs.map(({ started, ok, seconds, club, error, transactions }) => ({
   started,
   ok,
   seconds,
   ...(club && { club }),
   ...(error && { error }),
-  transactions: transactions.filter((t, i) => !t.ok || (ok && i === transactions.length - 1)),
+  transactions: transactions.filter((t, i) => !t.ok || former(t) || (ok && i === transactions.length - 1)),
 }));
 writeFileSync(
   new URL("../data/runs.json", import.meta.url),

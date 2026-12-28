@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { ATTACKS, Attacks, Chain, Handover, UNIT, money, twoOfThree } from "../packages/client/src/index.mjs";
 
-const { registry } = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
+const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const chain = new Chain();
 const started = Date.now();
 let passed = 0,
@@ -17,7 +17,7 @@ const row = (ok, text, link = "") => {
 };
 
 console.log("Everything below happens on Stellar testnet. It takes two to three minutes.\n");
-const h = new Handover(chain, registry, {
+const h = new Handover(chain, deployed, {
   notice: 30,
   fund: 200n * UNIT,
   clinic: 4n * UNIT,
@@ -33,6 +33,14 @@ try {
   const attacks = new Attacks(h);
   await h.vote();
   const compare = twoOfThree(chain);
+  for (const [step, want] of [
+    ["trySpend", "SeatHeld"],
+    ["tryDesk", "NobodyActing"],
+  ]) {
+    const r = await h[step]();
+    refusals.push({ attack: h.log.at(-1).label, error: r.why?.name, hash: r.hash });
+    row(!r.ok && r.why?.name === want, `refused: ${h.log.at(-1).label} (${r.why?.name})`, chain.link(r.hash));
+  }
   await attacks.admitLate();
   await h.accept();
   for (const a of ATTACKS) {
@@ -48,6 +56,7 @@ try {
       row(false, `${a.title}: ${e.message}`);
     }
   }
+  await h.draw();
   await h.payRoofer();
   const c = await compare;
   row(
@@ -58,7 +67,7 @@ try {
   row(c.two.status === "PENDING", "and one that lost only one person still can");
   const { state, roofer, clinic } = await h.result();
   row(
-    state.balance + roofer + clinic === 200n * UNIT,
+    state.balance + roofer + clinic === 290n * UNIT,
     `every cent is accounted for: the club still holds ${money(state.balance)} USDC`,
   );
   await h.tidy().catch(() => {});

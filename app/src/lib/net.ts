@@ -1,10 +1,23 @@
 // The page talks to Stellar directly. There is no server of ours in between.
-import { Chain, Keypair } from "glebehold-client";
+import { Chain, Keypair, TESTNET } from "glebehold-client";
 import testnet from "../../../deployments/testnet.json";
 
-export const chain = new Chain();
+// /handover?fault=rpc points this page at a server that does not exist, to show what a visitor sees then.
+const fault = new URLSearchParams(location.search).get("fault") === "rpc";
+export const chain = new Chain(fault ? { ...TESTNET, rpc: "https://no-such-server.invalid" } : TESTNET);
 export const deployment = testnet;
 export const registry = testnet.registry;
+
+/** Where ordinary accounts are read from. A club lives on the test network; an account to check may not. */
+export type Where = "public" | "testnet";
+export const NETS: Record<Where, { name: string; horizon: string; usdcIssuer: string }> = {
+  public: {
+    name: "main network",
+    horizon: "https://horizon.stellar.org",
+    usdcIssuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  },
+  testnet: { name: "test network", horizon: TESTNET.horizon, usdcIssuer: TESTNET.usdcIssuer },
+};
 
 export const short = (a: string, n = 4) => `${a.slice(0, n)}…${a.slice(-n)}`;
 export const day = (seconds: number | bigint) =>

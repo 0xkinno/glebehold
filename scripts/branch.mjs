@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { Chain, Club, Handover, OFFICES, UNIT, motion, money, foundOp } from "../packages/client/src/index.mjs";
 
-const { registry } = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
+const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
+const { registry } = deployed;
 const chain = new Chain();
 const log = [];
 const note = (label, r) => {
@@ -13,7 +14,7 @@ const note = (label, r) => {
   console.log(label, r.hash);
   return r;
 };
-const h = new Handover(chain, registry, { notice: 30, fund: 200n * UNIT });
+const h = new Handover(chain, deployed, { notice: 30, fund: 200n * UNIT });
 await h.setup();
 const { club, people, fee } = h;
 const DAY = 86_400n;
@@ -41,7 +42,15 @@ note("The members vote to let two officers use the registry", await h.whenCarrie
 // 3. They found a branch whose treasurer is the club itself.
 const { op, address } = foundOp(chain, registry, club.address, {
   name: "San Miguel Youth Section",
-  rules: { notice: 30n, window: DAY, quorum_bps: 5000, term: 365n * DAY, period: 30n * DAY, joint_limit: 100n * UNIT },
+  rules: {
+    notice: 30n,
+    adjourned_notice: 60n,
+    window: DAY,
+    quorum_bps: 5000,
+    term: 365n * DAY,
+    period: 30n * DAY,
+    joint_limit: 100n * UNIT,
+  },
   offices: OFFICES,
   members: [club.address, people.ines.address, people.mateo.address],
   first: [

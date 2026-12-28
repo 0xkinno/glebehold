@@ -22,6 +22,7 @@ fn setup() -> (Env, RegistryClient<'static>, Vec<Val>) {
         coin: Address::generate(&env),
         notice: 30,
         window: 60,
+        adjourned_notice: 40,
         quorum_bps: 5_000,
         term: 1_000,
         period: 100,

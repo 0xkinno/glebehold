@@ -59,6 +59,7 @@ export class Chain {
   coin: string;
   rpc: import("@stellar/stellar-sdk").rpc.Server;
   link(hash: string): string;
+  submit(tx: import("@stellar/stellar-sdk").Transaction, opts?: { mayFail?: boolean }): Promise<Sent>;
   friendbot(address: string): Promise<void>;
   classic(ops: xdr.Operation[], signers: Keypair[]): Promise<Sent>;
   invoke(op: xdr.Operation, keypair: Keypair): Promise<Sent>;
@@ -71,6 +72,8 @@ export class Chain {
 export interface Rules {
   coin: string;
   notice: bigint;
+  /** Longer notice for filling an empty seat when too few people answer. */
+  adjourned_notice: bigint;
   window: bigint;
   quorum_bps: number;
   term: bigint;
@@ -97,7 +100,7 @@ export interface Member {
   since: bigint;
 }
 export type Business =
-  | { tag: "Elect"; values: [string, string] }
+  | { tag: "Elect" | "ElectAdjourned"; values: [string, string] }
   | { tag: "Vacate"; values: [string] }
   | { tag: "Admit" | "Expel" | "Permit" | "Forbid"; values: [string] }
   | { tag: "Spend"; values: [string, bigint] }
@@ -119,7 +122,8 @@ export interface ClubState {
   motions: number;
   members: Member[];
   balance: bigint;
-  offices: (Office & { seat: Seat | null; spent: Spent })[];
+  /** `acting` is null while a seat is empty or its holder has lost the vote. */
+  offices: (Office & { seat: Seat | null; acting: string | null; spent: Spent })[];
   joint: Spent;
   minutes: Minute[];
 }
@@ -132,6 +136,7 @@ export const motion: {
   permit(address: string): Business;
   forbid(address: string): Business;
   mandate(office: Office): Business;
+  electAdjourned(office: string, who: string): Business;
 };
 type Pays = { payer?: Keypair };
 export class Club {
@@ -169,8 +174,40 @@ export class Club {
   dues(): Promise<{ number: number; amount: bigint; hash: string; at: number }[]>;
 }
 export function duesAddress(club: string, number: bigint | number): string;
+export function noticeOf(m: Pick<Minute, "business">, rules: Rules): bigint;
+export function decided(m: Pick<Minute, "yes" | "roll">): boolean;
 /** notice: still running. carried: ready to use. short: not enough votes yet. lapsed: too late. */
 export function motionStatus(m: Minute, rules: Rules, now: number): "done" | "notice" | "carried" | "short" | "lapsed";
+export class GrantDesk {
+  constructor(chain: Chain, address: string);
+  give(
+    donor: Keypair,
+    grant: { body: string; office: string; amount: bigint; until: bigint },
+  ): Promise<Sent & { id: number }>;
+  draw(person: Person, id: number, amount: bigint, opts?: Pays): Promise<Sent>;
+  grant(id: number): Promise<{ body: string; office: string; left: bigint; until: bigint }>;
+}
+export interface Shared {
+  address: string;
+  signers: { key: string; weight: number }[];
+  needed: number;
+  usdc: bigint;
+  fragility: Fragility;
+}
+export function sharedAccount(address: string, net: { horizon: string; usdcIssuer: string }): Promise<Shared>;
+export function buildMove(chain: Chain, from: string, to: string, amount: bigint): Promise<string>;
+export function readMove(
+  chain: Chain,
+  text: string,
+  from: string,
+  to: string,
+): { tx: import("@stellar/stellar-sdk").Transaction; amount: bigint; id: string };
+export function signedBy(
+  tx: import("@stellar/stellar-sdk").Transaction,
+  signers: { key: string; weight: number }[],
+): { keys: string[]; weight: number };
+export function mergeMoves(chain: Chain, a: string, b: string): string;
+export function makeShared(chain: Chain, amount?: bigint): Promise<{ address: string; people: Keypair[] }>;
 export function clubReason(error: unknown, club: string): Reason | null;
 /** Why the coin refused a transfer, in plain words. */
 export function coinReason(error: unknown, coin: string): string | null;
@@ -218,11 +255,12 @@ export type HandoverResult = {
 export class Handover {
   constructor(
     chain: Chain,
-    registry: string,
+    at: { registry: string; desk: string },
     options?: {
       on?: (line: Line) => void;
       notice?: number;
       fund?: bigint;
+      grant?: bigint;
       clinic?: bigint;
       roofer?: bigint;
       newcomer?: { name: string; address: string; sign: Sign } | null;
@@ -230,6 +268,9 @@ export class Handover {
   );
   chain: Chain;
   club: Club;
+  desk: GrantDesk;
+  /** The number of the grant at the desk. */
+  grant: number;
   fee: Keypair;
   clinic: Keypair;
   roofer: Keypair;
@@ -243,6 +284,9 @@ export class Handover {
   payClinic(): Promise<Sent>;
   signEarly(): Promise<unknown>;
   vote(): Promise<void>;
+  trySpend(): Promise<Refused>;
+  tryDesk(): Promise<Refused>;
+  draw(): Promise<Sent>;
   accept(tick?: () => void): Promise<Sent>;
   tryOldKey(): Promise<Refused>;
   tryEarly(): Promise<Refused>;

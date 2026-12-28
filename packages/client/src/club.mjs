@@ -19,6 +19,8 @@ export const motion = {
   permit: (address) => tag("Permit", address),
   forbid: (address) => tag("Forbid", address),
   mandate: (office) => tag("Mandate", office),
+  /** For an empty seat only: longer notice, no quorum, two people in favour. */
+  electAdjourned: (office, who) => tag("ElectAdjourned", office, who),
 };
 
 /** A payment address for one member: money sent to it arrives with their number. */
@@ -98,14 +100,15 @@ export class Club {
       this.read("members", { start: 0n, limit: 200 }),
       this.chain.balance(this.address),
     ]);
-    const [seats, spent, recent] = await Promise.all([
+    const [seats, acting, spent, recent] = await Promise.all([
       Promise.all(offices.map((o) => this.read("seat", { office: o.name }))),
+      Promise.all(offices.map((o) => this.read("acting", { office: o.name }))),
       Promise.all([...offices.map((o) => o.name), undefined].map((o) => this.read("spent", { office: o }))),
       this.read("minutes", { start: Math.max(1, motions - 29), limit: 30 }),
     ]);
     // Nobody can push an open vote off the page by calling many more after it.
     const now = Date.now() / 1000;
-    const open = (m) => Number(m.opened + rules.notice + rules.window) > now;
+    const open = (m) => Number(m.opened + rules.adjourned_notice + rules.window) > now;
     const minutes = [...recent];
     while (minutes.length && minutes[0][0] > 1 && open(minutes[0][1])) {
       const start = Math.max(1, minutes[0][0] - 30);
@@ -119,7 +122,7 @@ export class Club {
       motions,
       members,
       balance,
-      offices: offices.map((o, i) => ({ ...o, seat: seats[i] ?? null, spent: spent[i] })),
+      offices: offices.map((o, i) => ({ ...o, seat: seats[i] ?? null, acting: acting[i] ?? null, spent: spent[i] })),
       joint: spent.at(-1),
       minutes: minutes.map(([id, m]) => ({ id, ...m })).reverse(),
     };
@@ -166,8 +169,14 @@ export class Club {
     const r = await this.act(this.op("call", { member: person.address, business }), person, opts);
     return { ...r, id: Number(scValToNative(r.value)) };
   }
-  vote(person, id, aye, opts) {
-    return this.act(this.op("vote", { member: person.address, id, aye }), person, opts);
+  async vote(person, id, aye, opts) {
+    const send = () => this.act(this.op("vote", { member: person.address, id, aye }), person, opts);
+    // Several people vote at once. If another vote landed in between and this one
+    // failed on the network, it was not counted, so it is safe to ask again.
+    return send().catch((e) => {
+      if (!e.failed) throw e;
+      return send();
+    });
   }
   takeOffice(person, id, opts) {
     return this.act(this.op("take_office", { id }), person, opts);
@@ -341,13 +350,25 @@ export async function clubsFrom(chain, registry, start = 1, limit = 50) {
 export const isClub = async (chain, registry, address) =>
   scValToNative(await chain.read(registry, "is_glebehold", [Address.fromString(address).toScVal()]));
 
+/** An election for an empty seat, with no quorum, waits longer. */
+export const noticeOf = (m, rules) => (m.business.tag === "ElectAdjourned" ? rules.adjourned_notice : rules.notice);
+
+/** Votes cannot be changed, so once more than half of everyone has said yes the result is known. */
+export const decided = (m) => m.yes * 2 > m.roll;
+
+function passes({ business, yes, no, roll }, rules) {
+  if (business.tag === "ElectAdjourned") return yes >= 2 && yes > no;
+  if (business.tag === "Elect" || business.tag === "Vacate")
+    return (yes + no) * 10_000 >= roll * rules.quorum_bps && yes >= 2 && yes > no;
+  return yes * 2 > roll;
+}
+
 /** Where a motion stands, by the same arithmetic as the contract. `now` is in seconds. */
 export function motionStatus(m, rules, now) {
   if (m.done) return "done";
-  const ends = Number(m.opened + rules.notice);
+  const ends = Number(m.opened + noticeOf(m, rules));
   if (now >= ends + Number(rules.window)) return "lapsed";
-  const enough = (m.yes + m.no) * 10_000 >= m.roll * rules.quorum_bps && m.yes > m.no && m.yes >= 2;
   if (now < ends) return "notice";
-  return enough ? "carried" : "short";
+  return passes(m, rules) ? "carried" : "short";
 }
 export const clubCount = async (chain, registry) => Number(scValToNative(await chain.read(registry, "count")));

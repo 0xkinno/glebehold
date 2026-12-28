@@ -81,9 +81,10 @@ test("another contract's address, odd accounts, and a handover left and found ag
   await expect(page.locator(".problem")).toContainText("56 characters. This has 6");
 
   await page.goto("/handover");
-  await page.getByRole("button", { name: "Found the club" }).click();
+  await page.getByRole("button", { name: "Run it live" }).click();
+  await page.getByRole("button", { name: "Stop after this step" }).click();
   await page.getByRole("link", { name: "Cases" }).first().click();
   await page.waitForTimeout(1000);
   await page.goBack();
-  await expect(page.getByRole("button", { name: /Pay 40 USDC/ })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("button", { name: "Vote for Mateo" })).toBeVisible({ timeout: 90_000 });
 });

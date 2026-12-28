@@ -1,9 +1,16 @@
 {
  "facts": [
   {
+   "key": "removed",
+   "what": "Attempts by a removed officer that moved money, in every scripted run we publish",
+   "value": "0 of 14",
+   "from": "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
+   "show": true
+  },
+  {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "70",
+   "value": "90",
    "from": "cargo test --workspace",
    "show": true
   },
@@ -17,14 +24,14 @@
   {
    "key": "judge_checks",
    "what": "Checks in the unattended judge run",
-   "value": "21 of 21",
+   "value": "25 of 25",
    "from": "npm run judge, data/attacks.json",
    "show": true
   },
   {
    "key": "wasm_size",
    "what": "Size of the club contract",
-   "value": "29,791 bytes",
+   "value": "32,239 bytes",
    "from": "deployments/testnet.json",
    "show": true
   },
@@ -38,14 +45,28 @@
   {
    "key": "cost_top",
    "what": "Heaviest call, as a share of what one transaction may compute",
-   "value": "1.7%",
+   "value": "1.8%",
    "from": "data/costs.json",
    "show": true
   },
   {
    "key": "cost_pay",
    "what": "Network fee for the last payment of a handover",
-   "value": "0.0014 XLM",
+   "value": "0.0015 XLM",
+   "from": "data/costs.json",
+   "show": true
+  },
+  {
+   "key": "cost_handover",
+   "what": "Network fees for one whole handover: the call, three votes and taking the seat",
+   "value": "0.17 XLM",
+   "from": "data/costs.json",
+   "show": true
+  },
+  {
+   "key": "cost_found",
+   "what": "Network fee for founding a club of five, paid once",
+   "value": "1.03 XLM",
    "from": "data/costs.json",
    "show": true
   },
@@ -115,7 +136,7 @@
   {
    "key": "branch_club",
    "what": "A club that is treasurer of another club",
-   "value": "CD3W3SZC4TKCBJOLO3FB7LPH3TUJFKELLZISN6RYE35OTZHKUC6BCFLL",
+   "value": "CAXV3QZ7RUWQBF6OTZ43J4YX2LKETXBJHCWE3VPBZJR2ZGZHELJNAUFF",
    "from": "scripts/branch.mjs",
    "show": false
   }

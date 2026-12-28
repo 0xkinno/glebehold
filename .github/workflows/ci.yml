@@ -20,6 +20,7 @@ jobs:
       - run: cargo clippy --workspace -- -D warnings
       - run: stellar contract build
       - run: cargo test --workspace --locked
+      - run: cargo check -p glebehold --features mainnet
       - name: Every bug planted in the contract must be caught
         run: python3 scripts/plant-bugs.py
       - name: The deployed code is this code

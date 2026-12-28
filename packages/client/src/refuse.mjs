@@ -7,6 +7,7 @@ import { TransactionBuilder, SorobanDataBuilder, rpc } from "./sdk.mjs";
 import { Address, Operation, refusal, scValToNative, xdr } from "./chain.mjs";
 import { buildAsBody, signEntryAsOfficers } from "./officers.mjs";
 import { clubReason } from "./club.mjs";
+import { deskReason } from "./desk.mjs";
 
 const nonceKey = (address, nonce) =>
   xdr.LedgerKey.contractData(
@@ -47,14 +48,14 @@ export function entryFor(address, op) {
 }
 
 /** The reason comes from the executed transaction, not from what we expected. */
-function judged(r, club) {
+function judged(r, reasonOf) {
   if (r.ok) throw new Error(`Transaction ${r.hash} should have been refused and was not`);
   const events = r.got.diagnosticEventsXdr;
-  return { ...r, why: clubReason({ events }, club.address) ?? networkReason(events) };
+  return { ...r, why: reasonOf({ events }) ?? networkReason(events) };
 }
 
 /** Resources an honest payment from this club uses right now. */
-async function honestPayment(club, to, amount, officers, payer) {
+export async function honestPayment(club, { to, amount, officers }, payer) {
   const tx = (await club.chain.builder(payer.publicKey(), "10000"))
     .addOperation(club.chain.transferOp(club.address, to, amount))
     .build();
@@ -72,11 +73,12 @@ async function honestPayment(club, to, amount, officers, payer) {
 /**
  * Send a payment the club must refuse.
  * @param bad     { func, entry } from `club.signPayment`, or `{ op, officers }` to sign now
- * @param honest  { to, amount, officers } a payment that would work at this moment
+ * @param honest  { to, amount, officers } a payment that would work at this moment, or
+ *                { data } the resources of one that worked earlier
  */
 export async function sendRefused(club, bad, honest, payer) {
   const { chain } = club;
-  const data = await honestPayment(club, honest.to, honest.amount, honest.officers, payer);
+  const data = honest.data ?? (await honestPayment(club, honest, payer));
   const func = bad.func ?? hostFunction(bad.op);
   let entry = bad.entry ?? entryFor(club.address, bad.op);
   if (bad.officers) {
@@ -104,7 +106,7 @@ export async function sendRefused(club, bad, honest, payer) {
     .build();
   send.sign(payer);
   const r = await chain.submit(send, { mayFail: true });
-  return judged(r, club);
+  return judged(r, (e) => clubReason(e, club.address));
 }
 
 /**
@@ -137,5 +139,30 @@ export async function sendRefusedCall(club, makeOp, bad, allowed) {
     .build();
   tx.sign(bad.keypair);
   const r = await chain.submit(tx, { mayFail: true });
-  return judged(r, club);
+  return judged(r, (e) => clubReason(e, club.address));
+}
+
+/** Resources a draw from the grant desk uses while the person may still make it. */
+export async function honestDraw(desk, person, id, amount) {
+  const tx = (await desk.chain.builder(person.address, "10000")).addOperation(desk.op("draw", { id, amount })).build();
+  return (await desk.chain.prepare(tx)).toEnvelope().v1.tx.ext.sorobanData;
+}
+/** The same draw, sent once the person may not. They sign it themselves: the desk must be what stops them. */
+export async function sendRefusedDraw(desk, person, id, amount, data) {
+  const { chain } = desk;
+  const op = desk.op("draw", { id, amount });
+  const plain = (await chain.builder(person.address)).addOperation(op).build();
+  if (rpc.Api.isSimulationSuccess(await chain.rpc.simulateTransaction(plain)))
+    throw new Error("This call was not refused");
+  const auth = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: entryFor(person.address, op).rootInvocation,
+  });
+  const tx = (await chain.builder(person.address, String(BigInt(data.resourceFee) + 10_000n)))
+    .addOperation(Operation.invokeHostFunction({ func: hostFunction(op), auth: [auth] }))
+    .setSorobanData(data)
+    .build();
+  tx.sign(person.keypair);
+  const r = await chain.submit(tx, { mayFail: true });
+  return judged(r, (e) => deskReason(e, desk.address));
 }

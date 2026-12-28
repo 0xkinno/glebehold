@@ -9,6 +9,7 @@ permissions: { contents: write }
 concurrency: { group: handover, cancel-in-progress: false }
 jobs:
   run:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:

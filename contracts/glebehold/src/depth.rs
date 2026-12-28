@@ -354,6 +354,8 @@ enum Step {
     Pay(i128, usize),
     Both(i128, usize, usize),
     Elect(bool, usize, u8),
+    /// Won, and never taken up.
+    Refused(bool, usize, u8),
     Resign(bool),
     Expel(usize, u8),
     Admit(usize, u8),
@@ -365,6 +367,7 @@ fn step() -> impl Strategy<Value = Step> {
         4 => (0..130i128, 0..6usize).prop_map(|(a, p)| Step::Pay(a, p)),
         2 => (1..700i128, 0..6usize, 0..6usize).prop_map(|(a, p, q)| Step::Both(a, p, q)),
         2 => (any::<bool>(), 0..6usize, any::<u8>()).prop_map(|(o, p, v)| Step::Elect(o, p, v)),
+        1 => (any::<bool>(), 0..6usize, any::<u8>()).prop_map(|(o, p, v)| Step::Refused(o, p, v)),
         1 => any::<bool>().prop_map(Step::Resign),
         1 => (0..6usize, any::<u8>()).prop_map(|(p, v)| Step::Expel(p, v)),
         1 => (0..6usize, any::<u8>()).prop_map(|(p, v)| Step::Admit(p, v)),
@@ -380,11 +383,29 @@ struct Model {
     joint: (u64, i128),
     roll: [Option<u64>; 6],
     club: i128,
+    /// How many motions there have been, and which one last settled each seat.
+    count: u32,
+    settled: [u32; 2],
+    /// Decided votes: motion, until when, and the person it does not hold back.
+    lost: [Option<(u32, u64, usize)>; 2],
+    leaving: [Option<(u32, u64)>; 6],
 }
 
 impl Model {
     fn holds(&self, p: usize) -> Std<usize> {
-        (0..2).filter(|o| matches!(self.seats[*o], Some((h, until)) if h == p && self.now < until)).collect()
+        (0..2)
+            .filter(|o| matches!(self.seats[*o], Some((h, until)) if h == p && self.now < until))
+            .filter(|o| !self.held(*o, p))
+            .collect()
+    }
+    fn held(&self, o: usize, p: usize) -> bool {
+        self.lost[o].is_some_and(|(id, until, next)| id > self.settled[o] && self.now < until && next != p)
+            || self.leaving[p].is_some_and(|(id, until)| id > self.settled[o] && self.now < until)
+    }
+    /// More than half of everyone.
+    fn decides(&self, voters: u8) -> bool {
+        let size = self.roll.iter().flatten().count();
+        (0..6).filter(|p| self.votes(*p, voters)).count() * 2 > size
     }
     fn room(now: u64, used: &mut (u64, i128), limit: i128, a: i128) -> bool {
         if now >= used.0 + 1_000 {
@@ -429,7 +450,8 @@ proptest! {
     fn random_histories_match_the_model(steps in proptest::collection::vec(step(), 1..30)) {
         let w = world();
         let mut m = Model { now: T0, seats: [Some((0, T0 + TERM)), Some((1, T0 + TERM))],
-            solo: [(0, 0); 2], joint: (0, 0), roll: [Some(0), Some(0), Some(0), Some(0), Some(0), None], club: 10_000 };
+            solo: [(0, 0); 2], joint: (0, 0), roll: [Some(0), Some(0), Some(0), Some(0), Some(0), None], club: 10_000,
+            count: 0, settled: [0; 2], lost: [None; 2], leaving: [None; 6] };
         for s in steps {
             let name = |t: bool| if t { TR } else { CH };
             // Call a motion, let `voters` say yes, wait out the notice.
@@ -440,16 +462,22 @@ proptest! {
                 for p in 0..6 { if m.votes(p, voters) { w.c().vote(&w.p[p].addr, &id, &true); } }
                 w.wait(NOTICE);
                 m.now += NOTICE;
+                m.count += 1;
                 id
             };
             match s {
                 Step::Pay(a, p) => prop_assert_eq!(w.pay(a, &[&w.p[p]]), m.pay(a, &[p])),
                 Step::Both(a, p, q) => if p != q { prop_assert_eq!(w.pay(a, &[&w.p[p], &w.p[q]]), m.pay(a, &[p, q])) },
+                Step::Refused(t, p, v) => {
+                    if m.decides(v) { m.lost[!t as usize] = Some((m.count + 1, m.now + NOTICE + 600, p)); }
+                    run(&mut m, Business::Elect(name(t), w.p[p].addr.clone()), v);
+                }
                 Step::Elect(t, p, v) => {
                     let ok = m.carries(v);
+                    if m.decides(v) { m.lost[!t as usize] = Some((m.count + 1, m.now + NOTICE + 600, p)); }
                     let id = run(&mut m, Business::Elect(name(t), w.p[p].addr.clone()), v);
                     prop_assert_eq!(w.c().try_take_office(&id).is_ok(), ok);
-                    if ok { m.seats[!t as usize] = Some((p, m.now + TERM)); }
+                    if ok { m.seats[!t as usize] = Some((p, m.now + TERM)); m.settled[!t as usize] = id; }
                 }
                 Step::Resign(t) => {
                     w.env.mock_all_auths();
@@ -460,7 +488,8 @@ proptest! {
                 }
                 Step::Expel(p, v) => if m.roll[p].is_some() {
                     let size = m.roll.iter().flatten().count();
-                    let ok = m.carries(v) && size > 3;
+                    let ok = m.decides(v) && size > 3;
+                    if m.decides(v) { m.leaving[p] = Some((m.count + 1, m.now + NOTICE + 600)); }
                     let id = run(&mut m, Business::Expel(w.p[p].addr.clone()), v);
                     prop_assert_eq!(w.c().try_enact(&id).is_ok(), ok);
                     if ok {
@@ -469,7 +498,7 @@ proptest! {
                     }
                 },
                 Step::Admit(p, v) => if m.roll[p].is_none() {
-                    let ok = m.carries(v);
+                    let ok = m.decides(v);
                     let id = run(&mut m, Business::Admit(w.p[p].addr.clone()), v);
                     prop_assert_eq!(w.c().try_enact(&id).is_ok(), ok);
                     if ok { m.roll[p] = Some(m.now); }
@@ -485,6 +514,8 @@ proptest! {
             for p in 0..6 { prop_assert_eq!(w.c().is_member(&w.p[p].addr), m.roll[p].is_some()); }
             for (i, o) in [TR, CH].iter().enumerate() {
                 let sits = m.seats[i].filter(|(_, u)| m.now < *u).map(|(p, _)| w.p[p].addr.clone());
+                let acts = m.seats[i].filter(|(p, _)| m.holds(*p).contains(&i)).map(|(p, _)| w.p[p].addr.clone());
+                prop_assert_eq!(w.c().acting(o), acts);
                 prop_assert_eq!(w.c().seat(o).map(|s| s.holder), sits);
             }
         }

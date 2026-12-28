@@ -29,6 +29,23 @@ row(
   "the registry founds clubs from that same code",
 );
 
+// The list of functions in the club's deployed code. None can change the rules from outside.
+const FUNCTIONS =
+  "__check_auth __constructor acting call enact extend is_member is_permitted member_number members minutes motion motions name offices resign roll rules seat spent take_office vote";
+const code = await chain.rpc.getContractWasmByHash(d.wasm.glebehold, "hex");
+const module = new WebAssembly.Module(code);
+const functions = WebAssembly.Module.exports(module)
+  .filter((e) => e.kind === "function" && e.name !== "_")
+  .map((e) => e.name)
+  .sort();
+row(functions.join(" ") === FUNCTIONS, `the club has ${functions.length} functions: ${functions.join(", ")}`);
+// Stellar's only way to replace a contract's code is the host function l.6.
+const upgrades = WebAssembly.Module.imports(module).some((i) => i.module === "l" && i.name === "6");
+row(
+  !upgrades,
+  "none of them is an admin, a pause or an upgrade, and the code never calls the network's upgrade function",
+);
+
 // 2. Every transaction named in the documents, and whether it went the way the evidence says.
 const expected = new Map();
 const add = (hash, ok, label) => expected.set(hash, { ok, label });

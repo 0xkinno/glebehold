@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { Address, Keypair, Operation, found, units, type Person } from "glebehold-client";
-import { chain, feeAccount, registry, said } from "../lib/net";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Address, Keypair, Operation, found, sharedAccount, units, type Person } from "glebehold-client";
+import { NETS, chain, feeAccount, lasting, registry, said, short } from "../lib/net";
 import { useKept } from "../lib/kept";
 import { useSession } from "../lib/session";
 import { AcceptScene } from "../art/Scenes";
@@ -14,6 +14,13 @@ const NOTICES = [
   ["259200", "3 days"],
   ["604800", "7 days"],
 ] as const;
+/** Each notice comes with a longer one, for filling an empty seat when too few people answer. */
+const LATER: Record<string, bigint> = {
+  "60": 300n,
+  "3600": DAY,
+  "259200": 30n * DAY,
+  "604800": 60n * DAY,
+};
 const TERMS = [
   ["180", "6 months"],
   ["365", "1 year"],
@@ -26,13 +33,18 @@ const START = [
 ];
 
 export default function Found() {
-  const { me, ask, meet } = useSession();
+  const { me: person, ask, meet, neighbours } = useSession();
   const go = useNavigate();
-  const [name, setName] = useKept("name", "");
-  const [members, setMembers] = useKept<{ label: string; address: string }[]>("members", []);
+  // Coming from an account that several people already share: they are the members.
+  const [params] = useSearchParams();
+  const from = params.get("from") ?? "";
+  const on = params.get("on") === "testnet" ? "testnet" : "public";
+  const me = from ? null : person;
+  const [name, setName] = useKept(`${from}name`, "");
+  const [members, setMembers] = useKept<{ label: string; address: string }[]>(`${from}members`, []);
   const [adding, setAdding] = useState("");
   const [offices, setOffices] = useKept(
-    "offices",
+    `${from}offices`,
     START.map((o) => ({ ...o, holder: "" })),
   );
   const [joint, setJoint] = useKept("joint", "400");
@@ -41,6 +53,26 @@ export default function Found() {
   const [term, setTerm] = useState<string>("365");
   const [busy, setBusy] = useState("");
   const [wrong, setWrongAt] = useState({ text: "", at: "" });
+  useEffect(() => {
+    if (!from || members.length) return;
+    let here = true;
+    sharedAccount(from, NETS[on]).then(
+      (a) =>
+        here &&
+        setMembers(
+          a.signers.map((s, i) => ({
+            label: neighbours.find((n) => n.address === s.key)?.name ?? `Signer ${i + 1}`,
+            address: s.key,
+          })),
+        ),
+      (e) => here && setWrongAt({ text: said(e), at: "member" }),
+    );
+    return () => {
+      here = false;
+    };
+    // Once: after that the list is the visitor's to change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from, on]);
   /** Say what is wrong next to the field it is about, and go there. */
   const setWrong = (text: string, at = "") => {
     setWrongAt({ text, at });
@@ -83,7 +115,7 @@ export default function Found() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setWrong("");
-    if (!me) return ask();
+    if (!me && !from) return ask();
     if (!name.trim()) return setWrong("Give the club a name.", "club-name");
     if (all.length < 3) return setWrong("A club needs at least three members.", "member");
     if (new TextEncoder().encode(name.trim()).length > 64) return setWrong("That name is too long.", "club-name");
@@ -110,7 +142,7 @@ export default function Found() {
     try {
       // Someone without a classic account, such as a passkey, has the fee account press the button.
       const founder: Person =
-        "keypair" in me.person || "signTransaction" in me.person
+        me && ("keypair" in me.person || "signTransaction" in me.person)
           ? me.person
           : await feeAccount().then((keypair) => ({ address: keypair.publicKey(), keypair }));
       const r = await found(chain, registry, founder, {
@@ -118,6 +150,7 @@ export default function Found() {
         members: all.map((m) => m.address),
         rules: {
           notice: BigInt(notice),
+          adjourned_notice: LATER[notice]!,
           window: 7n * DAY,
           quorum_bps: quorum * 100,
           term: BigInt(term) * DAY,
@@ -130,7 +163,7 @@ export default function Found() {
       setName("");
       setMembers([]);
       setOffices(START.map((o) => ({ ...o, holder: "" })));
-      go(`/club/${r.club.address}`);
+      go(from && on === "testnet" ? `/move?from=${from}&to=${r.club.address}` : `/club/${r.club.address}`);
     } catch (err) {
       setWrong(
         /BadRules|#21/.test(String((err as { detail?: string }).detail))
@@ -147,7 +180,15 @@ export default function Found() {
     <main id="main" className="wrap page">
       <header className="lead with-art">
         <div>
-          <h1>Start a club</h1>
+          <h1>{from ? "Give this account seats" : "Start a club"}</h1>
+          {from && (
+            <p className="notice">
+              The people who sign for <code>{short(from, 6)}</code> are filled in as members.{" "}
+              {on === "testnet"
+                ? "Name the offices, then move the money in."
+                : "That account is on the main network and Glebehold runs on the test network, so this is a rehearsal. No money moves."}
+            </p>
+          )}
           <p>
             Set who belongs, which offices there are and how much each may send. After founding, only a vote of the
             members can change it. We cannot, and neither can the officers.
@@ -173,7 +214,7 @@ export default function Found() {
         </section>
         <section>
           <h2>Members</h2>
-          {!me && (
+          {!me && !from && (
             <p>
               Connect first, so you are a member yourself.{" "}
               <button type="button" className="btn small" onClick={ask}>
@@ -313,7 +354,11 @@ export default function Found() {
           </div>
           <p className="small">
             Members who have died or left still count until the others vote them out. If you expect to lose touch with
-            people, choose the lower figure.
+            people, choose the lower figure. Money, members and limits always take more than half of everyone.
+          </p>
+          <p className="small">
+            If a seat is empty and too few people answer, any two members can still fill it after a longer notice of{" "}
+            {lasting(LATER[notice]!)}.
           </p>
         </section>
         {near("")}
@@ -323,7 +368,7 @@ export default function Found() {
               <Spinner />
               {busy}
             </>
-          ) : me ? (
+          ) : me || from ? (
             "Found the club"
           ) : (
             "Connect and found the club"

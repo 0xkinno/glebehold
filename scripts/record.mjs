@@ -4,15 +4,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { Chain, Handover, twoOfThree } from "../packages/client/src/index.mjs";
 
-const { registry } = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
+const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const chain = new Chain();
-const h = new Handover(chain, registry, { on: (l) => console.log(l.ok ? "done   " : "refused", l.label) });
+const h = new Handover(chain, deployed, { on: (l) => console.log(l.ok ? "done   " : "refused", l.label) });
 await h.setup();
 await h.payClinic();
 await h.signEarly();
 const compare = twoOfThree(chain);
 await h.vote();
-for (const step of ["accept", "tryOldKey", "tryEarly", "payRoofer"]) await h[step]();
+for (const step of ["trySpend", "tryDesk", "accept", "draw", "payRoofer"]) await h[step]();
 const { state, ...result } = await h.result();
 const c = await compare;
 if (c.alone.inner !== "opBadAuth") throw new Error("the 2-of-3 comparison did not end as expected");
@@ -21,6 +21,8 @@ const record = {
   name: state.name,
   balance: state.balance,
   seats: state.offices.map(({ name, seat }) => ({ office: name, ...seat })),
+  desk: deployed.desk,
+  grant: h.grant,
   compare: { address: c.address, code: c.alone.inner },
 };
 writeFileSync(

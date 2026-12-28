@@ -1,0 +1,257 @@
+#![cfg(test)]
+//! A treasurer who has lost the vote stops at once, and a drifted club can come back.
+use super::test::*;
+use super::*;
+extern crate std;
+use soroban_sdk::xdr::SorobanCredentials;
+
+#[test]
+fn a_treasurer_who_has_lost_the_vote_cannot_spend_during_the_notice() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    w.env.mock_all_auths();
+    let id = w.c().call(&w.p[2].addr, &Business::Elect(t.clone(), w.p[3].addr.clone()));
+    w.c().vote(&w.p[2].addr, &id, &true);
+    w.c().vote(&w.p[3].addr, &id, &true);
+    w.env.set_auths(&[]);
+    assert!(w.pay(10, &[&w.p[0]])); // two of five: not decided, still in office
+    w.env.mock_all_auths();
+    w.c().vote(&w.p[4].addr, &id, &true);
+    w.env.set_auths(&[]);
+    w.refused(1, &[&w.p[0]], Error::SeatHeld);
+    w.refused(1, &[&w.p[0], &w.p[1]], Error::SeatHeld);
+    w.wait(NOTICE);
+    w.env.mock_all_auths();
+    w.c().take_office(&id);
+    w.env.set_auths(&[]);
+    assert!(w.pay(10, &[&w.p[3]])); // the hold ends with the handover
+}
+
+#[test]
+fn a_hold_lapses_if_nobody_takes_the_seat() {
+    let w = world();
+    w.carry(Business::Elect(symbol_short!("treasurer"), w.p[3].addr.clone()), &[2, 3, 4]);
+    w.env.set_auths(&[]);
+    w.refused(1, &[&w.p[0]], Error::SeatHeld);
+    w.wait(600);
+    assert!(w.pay(1, &[&w.p[0]]));
+}
+
+#[test]
+fn re_electing_the_same_person_holds_nothing() {
+    let w = world();
+    w.carry(Business::Elect(symbol_short!("treasurer"), w.p[0].addr.clone()), &[2, 3, 4]);
+    w.env.set_auths(&[]);
+    assert!(w.pay(1, &[&w.p[0]]));
+}
+
+#[test]
+fn a_quorum_can_seat_an_officer_but_not_move_the_money() {
+    let w = world();
+    let split = |b: Business| {
+        w.env.mock_all_auths();
+        let id = w.c().call(&w.p[2].addr, &b);
+        w.c().vote(&w.p[2].addr, &id, &true);
+        w.c().vote(&w.p[3].addr, &id, &true);
+        w.c().vote(&w.p[4].addr, &id, &false);
+        w.wait(NOTICE);
+        id
+    };
+    let spend = split(Business::Spend(w.p[2].addr.clone(), 10_000));
+    assert_eq!(w.c().try_enact(&spend), Err(Ok(Error::NotCarried)));
+    let expel = split(Business::Expel(w.p[4].addr.clone()));
+    assert_eq!(w.c().try_enact(&expel), Err(Ok(Error::NotCarried)));
+    let elect = split(Business::Elect(symbol_short!("treasurer"), w.p[3].addr.clone()));
+    w.c().take_office(&elect);
+}
+
+#[test]
+fn a_club_that_has_drifted_apart_can_still_fill_an_empty_seat() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    let b = Business::ElectAdjourned(t.clone(), w.p[3].addr.clone());
+    w.env.mock_all_auths();
+    assert_eq!(w.c().try_call(&w.p[2].addr, &b), Err(Ok(Error::NotVacant))); // never against a sitting officer
+    w.wait(TERM);
+    let id = w.c().call(&w.p[2].addr, &b);
+    w.c().vote(&w.p[2].addr, &id, &true);
+    w.wait(200);
+    assert_eq!(w.c().try_take_office(&id), Err(Ok(Error::NoticeRunning)));
+    w.c().vote(&w.p[3].addr, &id, &true);
+    w.wait(100);
+    w.c().take_office(&id);
+    assert_eq!(w.c().seat(&t).unwrap().holder, w.p[3].addr);
+    // One person alone is not a meeting.
+    let c = symbol_short!("chair");
+    let lone = w.c().call(&w.p[2].addr, &Business::ElectAdjourned(c, w.p[2].addr.clone()));
+    w.c().vote(&w.p[2].addr, &lone, &true);
+    w.wait(300);
+    assert_eq!(w.c().try_take_office(&lone), Err(Ok(Error::NotCarried)));
+}
+
+/// Stellar refuses the entry before our code runs (CAP-71 forbids duplicates).
+/// If that ever changed, one person could count as two, so it is pinned here.
+#[test]
+#[should_panic(expected = "delegated signers contain duplicate address")]
+fn one_signature_listed_twice_is_refused_by_the_network() {
+    let w = world();
+    let mut e = w.signed(900, &[&w.p[0]]);
+    let SorobanCredentials::AddressWithDelegates(c) = &mut e.credentials else { panic!() };
+    let one = c.delegates[0].clone();
+    c.delegates = std::vec![one.clone(), one].try_into().unwrap();
+    w.send(900, e);
+}
+
+fn open(w: &World, b: Business, ayes: &[usize]) -> u32 {
+    w.env.mock_all_auths();
+    let id = w.c().call(&w.p[2].addr, &b);
+    for v in ayes {
+        w.c().vote(&w.p[*v].addr, &id, &true);
+    }
+    w.env.set_auths(&[]);
+    id
+}
+fn seat_through(w: &World, id: u32) {
+    w.env.mock_all_auths();
+    w.c().take_office(&id);
+    w.env.set_auths(&[]);
+}
+
+#[test]
+fn seating_through_an_older_vote_does_not_lift_a_newer_hold() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    let first = open(&w, Business::Elect(t.clone(), w.p[2].addr.clone()), &[2, 3, 4]);
+    w.wait(30);
+    // The members think again before anyone sits down.
+    let second = open(&w, Business::Elect(t.clone(), w.p[3].addr.clone()), &[1, 3, 4]);
+    w.wait(NOTICE - 30);
+    seat_through(&w, first);
+    assert_eq!(w.c().acting(&t), None);
+    w.refused(1, &[&w.p[2]], Error::SeatHeld);
+    w.wait(30);
+    seat_through(&w, second);
+    assert_eq!(w.c().acting(&t), Some(w.p[3].addr.clone()));
+    assert!(w.pay(1, &[&w.p[3]]));
+}
+
+#[test]
+fn a_newer_vote_to_keep_someone_lifts_the_hold_on_them() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    let out = open(&w, Business::Vacate(t.clone()), &[2, 3]);
+    w.refused(1, &[&w.p[2]], Error::NotInOffice);
+    w.env.mock_all_auths();
+    w.c().vote(&w.p[4].addr, &out, &true);
+    w.env.set_auths(&[]);
+    w.refused(1, &[&w.p[0]], Error::SeatHeld);
+    open(&w, Business::Elect(t.clone(), w.p[0].addr.clone()), &[2, 3, 4]);
+    assert!(w.pay(1, &[&w.p[0]]));
+}
+
+#[test]
+fn a_late_vote_on_an_older_motion_does_not_replace_a_newer_hold() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    let keep = open(&w, Business::Elect(t.clone(), w.p[0].addr.clone()), &[2, 3]);
+    open(&w, Business::Elect(t.clone(), w.p[3].addr.clone()), &[2, 3, 4]);
+    w.env.mock_all_auths();
+    w.c().vote(&w.p[4].addr, &keep, &true);
+    w.env.set_auths(&[]);
+    w.refused(1, &[&w.p[0]], Error::SeatHeld);
+}
+
+#[test]
+fn an_officer_being_expelled_stops_signing_when_the_vote_is_decided() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    let id = open(&w, Business::Expel(w.p[0].addr.clone()), &[2, 3]);
+    assert!(w.pay(1, &[&w.p[0]]));
+    w.env.mock_all_auths();
+    w.c().vote(&w.p[4].addr, &id, &true);
+    w.env.set_auths(&[]);
+    w.refused(1, &[&w.p[0]], Error::SeatHeld);
+    assert_eq!(w.c().acting(&t), None);
+    // It says nothing about who comes next: a seat won in an older vote can sign.
+    assert_eq!(w.c().acting(&symbol_short!("chair")), Some(w.p[1].addr.clone()));
+}
+
+#[test]
+fn losing_one_office_leaves_the_other() {
+    let w = world();
+    let (t, c) = (symbol_short!("treasurer"), symbol_short!("chair"));
+    let both = open(&w, Business::Elect(c.clone(), w.p[0].addr.clone()), &[2, 3, 4]);
+    w.wait(NOTICE);
+    seat_through(&w, both);
+    open(&w, Business::Vacate(c.clone()), &[2, 3, 4]);
+    assert_eq!(w.c().acting(&c), None);
+    assert_eq!(w.c().acting(&t), Some(w.p[0].addr.clone()));
+    assert!(w.pay(1, &[&w.p[0]]));
+}
+
+#[test]
+fn an_office_answers_only_for_a_live_term() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    assert_eq!(w.c().acting(&t), Some(w.p[0].addr.clone()));
+    assert_eq!(w.c().acting(&symbol_short!("nobody")), None);
+    w.wait(TERM);
+    assert_eq!(w.c().acting(&t), None);
+}
+
+#[test]
+fn an_adjourned_election_stops_if_the_seat_is_filled_meanwhile() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    w.wait(TERM);
+    let slow = open(&w, Business::ElectAdjourned(t.clone(), w.p[2].addr.clone()), &[2, 3]);
+    let quick = open(&w, Business::Elect(t.clone(), w.p[4].addr.clone()), &[2, 3, 4]);
+    w.wait(NOTICE);
+    seat_through(&w, quick);
+    w.wait(300 - NOTICE);
+    w.env.mock_all_auths();
+    assert_eq!(w.c().try_take_office(&slow), Err(Ok(Error::NotVacant)));
+    assert_eq!(w.c().try_enact(&slow), Err(Ok(Error::NeedsAcceptance)));
+}
+
+#[test]
+fn more_noes_than_ayes_stop_an_adjourned_election() {
+    let w = world();
+    w.wait(TERM);
+    let id = open(&w, Business::ElectAdjourned(symbol_short!("chair"), w.p[2].addr.clone()), &[2, 3]);
+    w.env.mock_all_auths();
+    w.c().vote(&w.p[0].addr, &id, &false);
+    w.c().vote(&w.p[1].addr, &id, &false);
+    w.wait(300);
+    assert_eq!(w.c().try_take_office(&id), Err(Ok(Error::NotCarried)));
+}
+
+#[test]
+fn a_newer_election_ends_an_older_hold_even_with_fewer_votes() {
+    let w = world();
+    let t = symbol_short!("treasurer");
+    open(&w, Business::Elect(t.clone(), w.p[2].addr.clone()), &[2, 3, 4]);
+    // The one they chose does not take it up. Two of the three who answer choose another.
+    let next = open(&w, Business::Elect(t.clone(), w.p[4].addr.clone()), &[3, 4]);
+    w.env.mock_all_auths();
+    w.c().vote(&w.p[1].addr, &next, &false);
+    w.wait(NOTICE);
+    seat_through(&w, next);
+    assert_eq!(w.c().acting(&t), Some(w.p[4].addr.clone()));
+    assert!(w.pay(1, &[&w.p[4]]));
+}
+
+/// Members vote at the same moment. Each prepares a transaction that names the
+/// records it will write, so the deciding vote must not need one the others do not.
+#[test]
+fn the_deciding_vote_writes_the_same_records_as_the_others() {
+    let w = world();
+    w.env.mock_all_auths();
+    let id = w.c().call(&w.p[2].addr, &Business::Elect(symbol_short!("treasurer"), w.p[3].addr.clone()));
+    let mut written = std::vec::Vec::new();
+    for v in 2..5 {
+        w.c().vote(&w.p[v].addr, &id, &true);
+        written.push(w.env.cost_estimate().resources().write_entries);
+    }
+    assert!(written.iter().all(|n| *n == written[0]), "{written:?}");
+}

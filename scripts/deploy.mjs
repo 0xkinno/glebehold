@@ -13,7 +13,7 @@ import {
   xdr,
 } from "../packages/client/src/chain.mjs";
 import { SorobanDataBuilder } from "../packages/client/src/sdk.mjs";
-import { glebeholdHash, registryHash, passkeyHash } from "../packages/client/src/spec.mjs";
+import { deskHash, glebeholdHash, registryHash, passkeyHash } from "../packages/client/src/spec.mjs";
 
 const env = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
 let secret = /^GLEBEHOLD_DEPLOYER_SECRET=(.+)$/m.exec(env)?.[1];
@@ -36,7 +36,12 @@ async function renewCode(hash) {
   return chain.submit(ready);
 }
 const out = { network: "testnet", deployer: me.publicKey(), coin: chain.coin, wasm: {}, transactions: {} };
-for (const [name, want] of Object.entries({ glebehold: glebeholdHash, registry: registryHash, passkey: passkeyHash })) {
+for (const [name, want] of Object.entries({
+  glebehold: glebeholdHash,
+  registry: registryHash,
+  passkey: passkeyHash,
+  grant_desk: deskHash,
+})) {
   const r = await chain.invoke(
     Operation.uploadContractWasm({ wasm: readFileSync(`target/wasm32v1-none/release/${name}.wasm`) }),
     me,
@@ -54,9 +59,15 @@ const r = await chain.invoke(
   me,
 );
 out.registry = scValToNative(r.value);
+const d = await chain.invoke(
+  Operation.createCustomContract({ address: Address.fromString(me.publicKey()), wasmHash: unhex(deskHash) }),
+  me,
+);
+out.desk = scValToNative(d.value);
 // The code's rent, paid here so that no club or officer is billed for it.
 for (const name of Object.keys(out.wasm)) out.transactions[`renew ${name}`] = (await renewCode(out.wasm[name])).hash;
 out.transactions["deploy registry"] = r.hash;
+out.transactions["deploy grant desk"] = d.hash;
 out.deployedAt = new Date(r.at * 1000).toISOString();
 writeFileSync("deployments/testnet.json", JSON.stringify(out, null, 2) + "\n");
 console.log(out);

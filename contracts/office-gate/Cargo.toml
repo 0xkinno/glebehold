@@ -1,0 +1,12 @@
+[package]
+name = "office-gate"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Let any Stellar contract ask for the person who holds an office today, instead of a fixed address."
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }

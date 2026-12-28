@@ -5,11 +5,13 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 | Who | The most they can do | What stops the rest |
 |---|---|---|
 | A former treasurer | Nothing | Every payment asks who holds the seat at that moment |
-| The treasurer, dishonest | Send their own limit, every period, until they are replaced or the term ends | `per_payment`, `per_period`. Members can empty the seat, but the notice runs first |
+| The treasurer, dishonest | Send their own limit, every period, until a vote is decided or the term ends | `per_payment`, `per_period`. Once more than half of all members have voted to replace them, the seat stops signing, before the notice ends |
 | Two officers together | Send the joint limit and, on top of it, what each may send alone, every period | `joint_limit` and each `per_period`, counted apart. They cannot approve allowances, change rules or call unknown contracts |
 | One person voted into two seats, or into one seat and also signing for a club in another | Act as one person, but use the single limits of both seats | Officers are counted by address, and a club never counts as a second person |
 | One person with **two wallets** in two seats | Act as two people | Nothing in the code. Members must know whom they elect |
-| Members who win a vote: most of the votes cast, by at least two people, once enough members vote | Anything a vote can do, including spending everything | The notice, so the others see it coming |
+| More than half of all members | Anything a vote can do, including spending everything | The notice, so the others see it coming. With exactly three members, more than half means two |
+| Fewer than half of the members, when others do not answer | Choose who sits, if at least a third of everyone votes, at least two say yes and more say yes than no | Money, members, limits and permits always need more than half of everyone |
+| Any two members, when a seat is empty and nobody else answers | Fill that seat, with its limits | A longer notice, thirty days at least in the `mainnet` build. The members can still remove that officer by a normal vote |
 | Someone who lets friends in to win a vote | Nothing on motions already open | People who join after a motion opens cannot vote on it |
 | Whoever submits a signed payment | Remove a name, delay it, or drop it | What is left can do only what the remaining officers may do by themselves. Signatures expire |
 | A contract the members permitted | Whatever two officers sign for it | Members choose which contracts, by vote |
@@ -19,14 +21,18 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 
 ## When a club can still get stuck
 
-- Too few living members to reach the quorum. Members who have died count until they are voted out.
+- Members who have died count until they are voted out. An empty seat can still be filled by two members after the longer notice. Moving money by vote, or removing the people who have died, needs more than half of everyone, so a club that has lost half its members can fill seats and pay within limits but not change itself.
 - Records unused for about four months are archived by the network. Whoever next uses one pays to bring it back; nothing is lost. Anyone can call `extend` beforehand for the account, its offices and its roll.
 - The contract's code is shared by every club and has its own rent. If nobody renews it, the next person to use any club pays, about 43 XLM on testnet. We renewed it when we deployed.
-- A body never goes below three members, and no vote carries on one yes. A club that sets a very low quorum can still be run by two members.
+- A body never goes below three members, and no vote carries on one yes.
 
 ## Things to know
 
-- A period starts with its first payment. Someone can send a full limit at the end of one and another at the start of the next.
+- A period starts with its first payment and ends at a fixed time. Up to twice a limit can leave around that moment.
+- A new treasurer inherits what the last one used in the period.
+- When a vote is decided but nobody takes the seat, the old officer can sign again once the motion's window has ended, if their term has not.
+- The founder names the first officers, who do not sign for it. Later ones must accept.
+- A contract that asks for an office must already trust the club's address. A false club can answer whatever it likes. `is_glebehold` in our registry is the check.
 - For offices, limits, members and permits the newest vote wins. An older one that was carried but never used cannot undo it.
 - A payment by vote cannot be called back. Once it has carried, anyone can send it until its window ends, even if members have changed their minds.
 - A payment signed by a treasurer who loses the seat and is later elected again works again, until its signature expires. The site's own signatures last a day at most.
@@ -37,4 +43,4 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 
 ## Short notices
 
-The testnet build accepts a notice of 30 seconds so that a handover can be watched. In a real club that would let a few people act before the rest look. The `mainnet` feature sets the least to three days.
+The testnet build accepts a notice of 30 seconds so that a handover can be watched. In a real club that would let a few people act before the rest look. The `mainnet` feature sets the least to three days, and to thirty for filling an empty seat.

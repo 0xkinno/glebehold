@@ -1,21 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { fragility, verdict, type Fragility } from "glebehold-client";
+import { Link } from "react-router-dom";
+import { makeShared, sharedAccount, verdict, type Fragility } from "glebehold-client";
 import { KeyRing } from "../art/Scenes";
-import { short } from "../lib/net";
+import { NETS, chain, said, short, type Where } from "../lib/net";
+import { useSession } from "../lib/session";
 import { Problem, Spinner } from "./Bits";
 
-type Where = "public" | "testnet";
-const HORIZON: Record<Where, string> = {
-  public: "https://horizon.stellar.org",
-  testnet: "https://horizon-testnet.stellar.org",
-};
-
 export function Checker({ start = "" }: { start?: string }) {
+  const { meet } = useSession();
   const [text, setText] = useState(start);
   const [where, setWhere] = useState<Where>("public");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [wrong, setWrong] = useState("");
-  const [answer, setAnswer] = useState<{ address: string; f: Fragility } | null>(null);
+  const [answer, setAnswer] = useState<{ address: string; f: Fragility; on: Where } | null>(null);
 
   const ask = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,17 +23,31 @@ export function Checker({ start = "" }: { start?: string }) {
       return setWrong("This is a contract. Its own code decides who may sign, so there are no signers to count.");
     if (!/^G[A-Z2-7]{55}$/.test(address))
       return setWrong(`A Stellar account starts with G and has 56 characters. This has ${address.length}.`);
-    setBusy(true);
+    await read(address, where);
+  };
+  const read = async (address: string, on: Where) => {
+    setBusy("Reading");
     try {
-      const res = await fetch(`${HORIZON[where]}/accounts/${address}`);
-      if (res.status === 404)
-        throw new Error(`There is no such account on the ${where === "public" ? "main" : "test"} network.`);
-      if (!res.ok) throw new Error("The network did not answer. Try again in a moment.");
-      setAnswer({ address, f: fragility(await res.json()) });
+      setAnswer({ address, on, f: (await sharedAccount(address, NETS[on])).fragility });
     } catch (err) {
       setWrong(err instanceof TypeError ? "The network cannot be reached from here." : (err as Error).message);
     } finally {
-      setBusy(false);
+      setBusy("");
+    }
+  };
+  const makeOne = async () => {
+    setWrong("");
+    setAnswer(null);
+    setBusy("Making a test account");
+    try {
+      const { address, people } = await makeShared(chain);
+      meet(people.map((k, i) => ({ name: `Signer ${i + 1}`, address: k.publicKey(), secret: k.secret() })));
+      setText(address);
+      setWhere("testnet");
+      await read(address, "testnet");
+    } catch (err) {
+      setWrong(said(err));
+      setBusy("");
     }
   };
   return (
@@ -52,11 +63,11 @@ export function Checker({ start = "" }: { start?: string }) {
             autoComplete="off"
             spellCheck={false}
           />
-          <button className="btn" disabled={busy}>
+          <button className="btn" disabled={!!busy}>
             {busy ? (
               <>
                 <Spinner />
-                Reading
+                {busy}
               </>
             ) : (
               "Check it"
@@ -73,6 +84,12 @@ export function Checker({ start = "" }: { start?: string }) {
           ))}
         </fieldset>
       </form>
+      <p className="small">
+        No account at hand?{" "}
+        <button type="button" className="quiet" disabled={!!busy} onClick={makeOne}>
+          Make a test account that two of three people must sign
+        </button>
+      </p>
       <Problem>{wrong}</Problem>
       {answer && (
         <div className="answer" role="status">
@@ -88,7 +105,16 @@ export function Checker({ start = "" }: { start?: string }) {
                   : `${answer.f.signers} signers with weights ${answer.f.weights.join(", ")}`}
               . Changing them takes a weight of {answer.f.toChangeSigners}. Paying takes {answer.f.toPay}.
             </p>
-            <p className="small">Counted from public data in your browser. Nothing is stored or sent to us.</p>
+            {answer.f.signers > 0 && (
+              <Link className="btn" to={`/found?from=${answer.address}&on=${answer.on}`}>
+                Give this account seats
+              </Link>
+            )}
+            <p className="small">
+              Counted from public data in your browser. Nothing is stored or sent to us.
+              {answer.on === "public" &&
+                " Glebehold runs on the test network, so from the main network you can rehearse with the same people. No money moves."}
+            </p>
           </div>
         </div>
       )}

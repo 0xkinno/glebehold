@@ -10,11 +10,17 @@
 4. checks the amount against one officer's limit, or the joint limit if two different people signed. A club that signs never counts as one of the two, because the same person may be signing for it;
 5. calls `delegate_auth` for each, so the network checks their signatures.
 
+`acting(office)` answers one question for anyone: who may act for this office now. It is nobody while the seat is empty, its term is over, or the vote to replace its holder is decided.
+
 Members act by calling the contract directly: `call`, `vote`, `take_office`, `enact`, `resign`. A person elected must accept, so nobody is put in office by mistake.
 
 **`registry`** founds clubs from one code hash, fixed when it was deployed, and remembers which addresses are real.
 
 **`passkey`** is an account whose only signer is a passkey. It checks the challenge, the signature and that the person was present.
+
+**`office-gate`** is a library, not a contract: `require_office(env, club, office)` asks `acting` and requires that person's signature.
+
+**`grant-desk`** uses it. A donor sets money aside for an office of a club; whoever holds that office may draw it, into the club's account only.
 
 ## Client
 
@@ -25,6 +31,8 @@ Members act by calling the contract directly: `call`, `vote`, `take_office`, `en
 | `chain.mjs` | Talks to the network, sends, waits, reads refusals |
 | `officers.mjs` | Builds one entry with delegates, and signs it for each officer |
 | `club.mjs` | Every action a club has. Before anyone signs, checks that the entry holds only the call or transfer they asked for |
+| `desk.mjs` | The grant desk |
+| `move.mjs` | Moves an ordinary shared account's money into a club, and collects its signatures |
 | `handover.mjs`, `attacks.mjs` | The two scenarios |
 | `fragility.mjs` | How many signers an ordinary account can lose |
 | `passkey.mjs` | Browser passkeys |
@@ -35,7 +43,18 @@ const club = new Club(new Chain(), "C…");
 await club.pay("G…roofer", units("90"), [treasurer], feePayer);
 ```
 
+## How votes are counted
+
+| Business | Carries with |
+|---|---|
+| Who sits in an office | the quorum (at least a third of everyone), two yes votes, more yes than no |
+| Money, members, limits, permits | more than half of everyone |
+| An empty seat, when too few answer | two yes votes and more yes than no, after a longer notice |
+
 ## Why it is built this way
+
+- **The seat stops when the vote is decided, not when the notice ends.** Votes cannot be changed, so once more than half of everyone has said yes the result is known. Otherwise the notice would be a warning to spend first.
+- **Every yes vote writes the same records.** Members vote at the same moment, and each transaction names in advance what it will write. When only the deciding vote wrote the hold, two votes landing together made one of them fail on testnet.
 
 - **Offices are looked up when money moves, not when it is signed.** That is what makes a former officer's signature worthless.
 - **A payment renews only the club's own record.** The code is shared by every club, so its rent is paid apart, at deployment.

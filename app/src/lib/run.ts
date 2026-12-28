@@ -1,10 +1,13 @@
-// The handover in progress. It lives outside the page, so looking at another page does not lose it.
+// The handover on the page. It lives outside the page, so looking at another page does not lose it.
 import { useSyncExternalStore } from "react";
 import type { Handover, Line } from "glebehold-client";
-import type { Record } from "./record";
+import { lastRecord, recordedCompare, type Record } from "./record";
 
 export type Compare = { address: string; code?: string };
+/** recorded: a finished real run, shown whole. playing: the same run, step by step. live: a new one. */
+export type Mode = "recorded" | "playing" | "live";
 interface Run {
+  mode: Mode;
   h: Handover | null;
   at: number;
   busy: boolean;
@@ -15,7 +18,8 @@ interface Run {
   record: Record | null;
   compare: Compare | null;
 }
-const FRESH: Run = {
+export const STEPS = 7;
+const BLANK: Omit<Run, "mode"> = {
   h: null,
   at: 0,
   busy: false,
@@ -26,7 +30,15 @@ const FRESH: Run = {
   record: null,
   compare: null,
 };
-let now = FRESH;
+const RECORDED: Run = {
+  ...BLANK,
+  mode: "recorded",
+  at: STEPS,
+  log: lastRecord.log,
+  record: lastRecord,
+  compare: recordedCompare,
+};
+let now = RECORDED;
 const watching = new Set<() => void>();
 const watch = (f: () => void) => {
   watching.add(f);
@@ -38,5 +50,7 @@ export const setRun = (patch: Partial<Run>) => {
   now = { ...now, ...patch };
   watching.forEach((f) => f());
 };
-export const newRun = () => setRun(FRESH);
+export const showRecorded = () => setRun(RECORDED);
+export const play = () => setRun({ ...RECORDED, mode: "playing", at: 0 });
+export const goLive = (yours: boolean) => setRun({ ...BLANK, mode: "live", yours, auto: !yours });
 export const useRun = () => useSyncExternalStore(watch, getRun);
