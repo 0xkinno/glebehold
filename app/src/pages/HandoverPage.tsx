@@ -100,6 +100,20 @@ export default function HandoverPage() {
     };
   }, []);
 
+  // Once the network has gone quiet, keep asking until it is back.
+  useEffect(() => {
+    if (online !== false) return;
+    let here = true;
+    const ask = async () => {
+      while (here && !(await reachable())) await new Promise((r) => setTimeout(r, 3000));
+      if (here) setOnline(true);
+    };
+    ask();
+    return () => {
+      here = false;
+    };
+  }, [online]);
+
   const live = mode === "live";
   const who = yours ? "You" : "Mateo";
   const all = steps(who);

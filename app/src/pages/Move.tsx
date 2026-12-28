@@ -212,7 +212,9 @@ export default function Move() {
       const r = await chain.submit(trimMove(tx, account.signers, account.needed));
       setCode("");
       setDone([...done, { stage, amount: sum.toString(), hash: r.hash }]);
-      await load();
+      // If the network cannot be read right now, what was sent is still known.
+      setAccount({ ...account, usdc: account.usdc - sum });
+      await load().catch(() => {});
     });
 
   return (

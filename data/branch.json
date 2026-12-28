@@ -1,37 +1,37 @@
 {
- "ran": "2026-12-28T10:01:57.856Z",
- "club": "CCFLNTWESECMG6SYX4LDTD23IQT6VOVRYAJSVOSTEOD7RE476CAHPAQW",
- "branch": "CC6H7QMNVQBFIPOG4TDU6U47UKCE3MSJBSCBWSN7THP3255PKK2K6UEJ",
+ "ran": "2026-12-28T11:47:53.171Z",
+ "club": "CAQEQCQERA3HSBNU2YUE3QNYE4A5Z7GCAMHRU6EGGDCPOIC6BX65WP23",
+ "branch": "CBRYWRZSBXPXU4WBYNN2SGOQFTSBFMFQELY4VWESLVTAZM354VT474DY",
  "text": "Two officers founded a branch of their club, and the club itself is the branch's treasurer. When the branch pays, the club's own officers sign for it. The branch's spending does not count against the club's limits: the club still holds 50 USDC of its own.",
  "log": [
   {
    "label": "Two officers on separate devices pay 120 USDC, more than either may send alone",
-   "hash": "b9f32b75cdb38329d816c190982018bc255e58acd8b3c973962064b98fd80536",
+   "hash": "8041d9677cc0c24a1c327f94bd93d5220730de8b9536a73629a597ddb8add83d",
    "ok": true
   },
   {
    "label": "The members vote to let two officers use the registry",
-   "hash": "139c510ec4ef6e13081e441870481ea62a95f70112a1acdcf2ef76c0a7c91fb3",
+   "hash": "658f7b13dfad5063e384bb3701f6c833a85aee2824f214bd80423279ca947297",
    "ok": true
   },
   {
    "label": "Two officers of the club found a branch, with the club as its treasurer",
-   "hash": "843560ed6918a692a3ee7177da3123220bb8729fdbc9739a3dd7ad7b9ef412b3",
+   "hash": "4d7e11bea6f3cb3ba7b52758e254276db9fc1821614b32093edb8135025d6151",
    "ok": true
   },
   {
    "label": "The club sends its branch 30 USDC",
-   "hash": "f099617af583a6d633b29c7eadcf6d9292ef5275e7783e3d68ca99430faeceaa",
+   "hash": "614e2e18900c3753485de9b23b36e69cefb7445adb6633c5b7c50d12d422d089",
    "ok": true
   },
   {
    "label": "The club's members agree to serve in the branch",
-   "hash": "d096a7a4ad05e29574b47a9dfd16b0eef85523eadb8cb98863095dae5b05610f",
+   "hash": "e37f2d73570088bffc4119195ff41f01b4ab192d67c602dfc0fa36af9bd82bb3",
    "ok": true
   },
   {
    "label": "The branch pays 10 USDC, signed by the club's own treasurer for the club",
-   "hash": "db7f9b2d8b7192d92020eb7b8c945e7f8f39cd2a2d2b8fb222ee6d25e616a97b",
+   "hash": "95f6beebf925c3f10114bb050733310de782518a8700f7e797110cfae9428360",
    "ok": true
   }
  ]

@@ -65,4 +65,18 @@ Found by us in the same round:
 - Two members voting at the same moment could make one vote fail. Every vote now writes the same records.
 - When we restarted the unattended log for a new contract, we left out the earlier runs, two of which had failed. They are back, marked as earlier.
 
+## Round 4, 28 December
+
+Two new reviewers, only on what round 3 had changed. The contract was redeployed once more.
+
+| Found | Done |
+|---|---|
+| A vote that could no longer be used still stopped the officer: the person elected was expelled, only three members were left, or the person was already gone | Each of these now holds nobody back |
+| The deciding vote could write 36 bytes more than the others | Every vote writes the same number |
+| On the club page, a new treasurer's first payment was refused, because the last one was still ticked out of sight | Only people who hold an office now can be chosen |
+| After a short network drop, the live handover's button stayed off | The page keeps asking, and goes on when the network is back. A browser test cuts it for 45 seconds |
+| The client could wait for ever for an answer, or call a transaction with no time limit dropped | Each question has a limit, and "not known" is reported as that |
+| "Account not found" was shown when the network was down | It says the network is not answering |
+| Moving money showed the old amount if the account could not be read again | What was sent is taken off at once |
+
 Known and left as they are: see [RISK.md](RISK.md).

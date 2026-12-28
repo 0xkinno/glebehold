@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Account, Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
-import { Chain, UNIT, hex } from "../src/chain.mjs";
+import { Chain, UNIT, hex, within } from "../src/chain.mjs";
 import { mergeMoves, signedBy, trimMove } from "../src/move.mjs";
 
-const build = () => {
+const build = ({ limit = 100 } = {}) => {
   const chain = new Chain();
   const [a, b, c, stranger] = Array.from({ length: 4 }, () => Keypair.random());
   const tx = new TransactionBuilder(new Account(a.publicKey(), "1"), {
     fee: "100",
     networkPassphrase: Networks.TESTNET,
   })
-    .setTimeout(100)
+    .setTimeout(limit)
     .addOperation(chain.transferOp(a.publicKey(), b.publicKey(), UNIT))
     .build();
   return { chain, tx, a, b, c, stranger };
@@ -42,6 +42,26 @@ test("a payment the network refuses is reported at once", async () => {
   chain.rpc.sendTransaction = async () => ({ status: "ERROR" });
   chain.rpc.getTransaction = async () => ({ status: "NOT_FOUND" });
   await assert.rejects(chain.submit(tx), /did not take/);
+});
+
+test("when nobody can say whether it arrived, that is what is reported", async () => {
+  const { chain, tx } = build();
+  chain.rpc.sendTransaction = async () => ({ status: "ERROR" });
+  chain.rpc.getTransaction = lost;
+  await assert.rejects(chain.submit(tx), (e) => e.unknown === hex(tx.hash()));
+});
+
+test("a transaction with no time limit is never called dropped", async () => {
+  const { chain, tx } = build({ limit: 0 });
+  let asked = 0;
+  chain.rpc.sendTransaction = async () => ({ status: "PENDING" });
+  chain.rpc.getTransaction = async () =>
+    asked++ ? arrived : { status: "NOT_FOUND", latestLedgerCloseTime: Date.now() / 1000 + 999 };
+  assert.equal((await chain.submit(tx)).ok, true);
+});
+
+test("an answer that never comes does not hang", async () => {
+  await assert.rejects(within(20, new Promise(() => {})), /did not answer/);
 });
 
 test("a move carries only the signatures it takes", () => {

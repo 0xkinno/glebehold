@@ -10,7 +10,9 @@ use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
-    symbol_short, token, Address, Env, String, Symbol, TryFromVal, Val, Vec,
+    symbol_short, token,
+    xdr::ToXdr,
+    Address, BytesN, Env, String, Symbol, TryFromVal, Val, Vec,
 };
 
 mod cases;
@@ -183,8 +185,9 @@ pub struct Spent {
 pub struct Hold {
     pub motion: u32,
     pub until: u64,
-    /// The one person this vote does not hold back: the one it elects.
-    pub next: Option<Address>,
+    /// The one person this vote does not hold back, the one it elects, as a hash.
+    /// Zeros for nobody. Always 32 bytes, so every vote writes the same number.
+    pub next: BytesN<32>,
 }
 
 #[contracttype]
@@ -502,9 +505,16 @@ impl Glebehold {
                 pers.set(&page, &list);
                 pers.remove(&Key::Member(who.clone()));
                 inst.set(&Key::Roll, &(roll - 1));
+                pers.remove(&Key::Leaving(who.clone()));
                 // Their seats go too, except one a newer vote gave them. This says
                 // nothing about who comes next, so an election already won stands.
+                // An older one that chose this person is void, and holds nobody back.
+                let mark = fingerprint(&env, &who);
                 for o in Self::offices(env.clone()).iter() {
+                    let key = Key::Held(o.name.clone());
+                    if pers.get(&key).is_some_and(|h: Hold| h.next == mark && h.motion < id) {
+                        pers.remove(&key);
+                    }
                     let theirs = sitting(&env, &o.name).is_some_and(|s| s.holder == who);
                     if theirs && last_settled(&env, &Key::Settled(o.name.clone())) < id {
                         pers.remove(&Key::Seat(o.name.clone()));
@@ -861,10 +871,12 @@ fn put_motion(env: &Env, id: u32, m: &Motion) {
 /// changed, so nothing can undo that. Without this, the notice period would be a
 /// warning to spend first.
 fn hold_if_decided(env: &Env, id: u32, m: &Motion) {
-    let (key, next) = match &m.business {
-        Business::Elect(name, who) => (Key::Held(name.clone()), Some(who.clone())),
-        Business::Vacate(name) => (Key::Held(name.clone()), None),
-        Business::Expel(who) => (Key::Leaving(who.clone()), None),
+    let nobody = BytesN::from_array(env, &[0; 32]);
+    let (key, next, live) = match &m.business {
+        Business::Elect(name, who) => (Key::Held(name.clone()), fingerprint(env, who), true),
+        Business::Vacate(name) => (Key::Held(name.clone()), nobody, true),
+        // An earlier vote may have expelled them while this one was still open.
+        Business::Expel(who) => (Key::Leaving(who.clone()), nobody, member_of(env, who).is_some()),
         _ => return,
     };
     let store = env.storage().persistent();
@@ -872,7 +884,7 @@ fn hold_if_decided(env: &Env, id: u32, m: &Motion) {
     // An older vote does not replace what a newer one has decided.
     let r = rules(env);
     let turnout = matches!(m.business, Business::Expel(_)) || quorate(&r, m);
-    let wins = m.yes * 2 > m.roll && turnout && old.motion <= id;
+    let wins = m.yes * 2 > m.roll && turnout && live && old.motion <= id;
     // If nobody uses the vote in time, the hold lapses with it.
     let until = m.opened + r.notice + r.window;
     // Written on every vote, not only the deciding one. Members vote at the same
@@ -888,11 +900,18 @@ fn hold_if_decided(env: &Env, id: u32, m: &Motion) {
 /// settled the seat?
 fn held(env: &Env, office: &Symbol, who: &Address) -> bool {
     let settled = last_settled(env, &Key::Settled(office.clone()));
-    [Key::Held(office.clone()), Key::Leaving(who.clone())].iter().any(|key| {
-        env.storage().persistent().get(key).is_some_and(|h: Hold| {
-            h.motion > settled && h.next.as_ref() != Some(who) && env.ledger().timestamp() < h.until
+    let holds = |key: Key| {
+        env.storage().persistent().get(&key).is_some_and(|h: Hold| {
+            h.motion > settled && env.ledger().timestamp() < h.until && h.next != fingerprint(env, who)
         })
-    })
+    };
+    // With three members left nobody can be expelled, so that vote holds nobody back.
+    let roll: u32 = env.storage().instance().get(&Key::Roll).unwrap_or(0);
+    holds(Key::Held(office.clone())) || (roll > MIN_MEMBERS && holds(Key::Leaving(who.clone())))
+}
+
+fn fingerprint(env: &Env, who: &Address) -> BytesN<32> {
+    env.crypto().sha256(&who.to_xdr(env)).into()
 }
 
 fn notice_for(r: &Rules, m: &Motion) -> u64 {

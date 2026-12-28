@@ -408,7 +408,8 @@ impl Model {
     }
     fn held(&self, o: usize, p: usize) -> bool {
         self.lost[o].is_some_and(|(id, until, next)| id > self.settled[o] && self.now < until && next != p)
-            || self.leaving[p].is_some_and(|(id, until)| id > self.settled[o] && self.now < until)
+            || self.roll.iter().flatten().count() > 3
+                && self.leaving[p].is_some_and(|(id, until)| id > self.settled[o] && self.now < until)
     }
     /// More than half of everyone.
     fn decides(&self, voters: u8) -> bool {
@@ -510,6 +511,8 @@ proptest! {
                     prop_assert_eq!(w.c().try_enact(&id).is_ok(), ok);
                     if ok {
                         m.roll[p] = None;
+                        m.leaving[p] = None;
+                        for lost in m.lost.iter_mut() { if lost.is_some_and(|(_, _, next)| next == p) { *lost = None; } }
                         for seat in m.seats.iter_mut() { if seat.is_some_and(|(h, _)| h == p) { *seat = None; } }
                     }
                 },

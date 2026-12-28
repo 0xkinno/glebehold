@@ -489,12 +489,14 @@ function Pay({
 }) {
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [ticked, setChosen] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [made, setMade] = useState("");
   const [wrong, setWrong] = useState("");
   const seated = s.offices.filter((o) => o.seat && Number(o.seat.until) > now);
   const holders = [...new Map(seated.map((o) => [o.seat!.holder, o])).values()];
+  // Someone ticked earlier may have lost the office since.
+  const chosen = ticked.filter((a) => holders.some((o) => o.seat!.holder === a));
   const local = (a: string) => people.find((p) => p.address === a);
   const officer = (a: string): Officer => ({ address: a, ...(local(a)?.person as object) });
   const missing = chosen.filter((a) => !local(a));
@@ -552,6 +554,7 @@ function Pay({
     if (await act(`Pay ${amount} USDC`, async () => club.pay(to.trim(), value, chosen.map(officer), await payer()))) {
       setTo("");
       setAmount("");
+      setChosen([]);
     }
   };
   const finish = async () => {

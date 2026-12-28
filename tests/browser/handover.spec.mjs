@@ -43,6 +43,26 @@ test("a live run: refused before the notice ends, refused at the grant desk, and
   await expect(page.locator(".seat").first()).toContainText("Empty");
 });
 
+test("the network drops for a while in the middle, and the run still finishes", async ({ page }) => {
+  test.setTimeout(420_000);
+  await page.goto("/handover");
+  await page.getByRole("button", { name: "Run it live" }).click();
+  await expect(step(page, 2)).toBeVisible({ timeout: 120_000 });
+  await page.route("https://soroban-testnet.stellar.org/**", (r) => r.abort());
+  await page.waitForTimeout(45_000);
+  await page.unroute("https://soroban-testnet.stellar.org/**");
+  for (let i = 0; i < 120 && !(await done(page).isVisible()); i++) {
+    const button = page.locator(".steps > li[data-state=now] button.btn");
+    if (await button.isEnabled({ timeout: 500 }).catch(() => false)) await button.click().catch(() => {});
+    await page.waitForTimeout(2000);
+  }
+  await expect(done(page)).toBeVisible();
+  // Every line once: nothing was sent a second time.
+  const lines = await page.locator(".steps .lines [data-ok]").allInnerTexts();
+  expect(lines.length).toBeGreaterThan(9);
+  expect(new Set(lines).size).toBe(lines.length);
+});
+
 test("a visitor takes the seat with a passkey, on a phone, using only the keyboard", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();

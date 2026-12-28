@@ -1,5 +1,5 @@
 {
- "caught": 41,
+ "caught": 47,
  "bugs": [
   "a term never ends",
   "signatures are not checked",
@@ -14,6 +14,12 @@
   "a vote short of its quorum stops the officer",
   "only a yes can stop the officer",
   "an expulsion that can never take effect is accepted",
+  "a void election still holds the seat",
+  "an expulsion throws away a newer election",
+  "an expulsion throws away every election",
+  "an impossible expulsion holds the seat",
+  "expelling a non-member holds the seat",
+  "a used expulsion still holds the person",
   "a hold never lapses",
   "other contracts are not told of a hold",
   "a hold survives the handover",

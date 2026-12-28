@@ -99,4 +99,24 @@ test("an existing 2-of-3 account gets seats and moves its money", async ({ page 
   await page.getByRole("combobox", { name: /^Member/ }).selectOption({ label: "Signer 3" });
   await page.getByRole("button", { name: "Call the vote" }).click();
   await expect(page.getByText(/Signer 3 for treasurer|Signer 3 as treasurer/).first()).toBeVisible({ timeout: 60_000 });
+
+  // Two vote yes, the new treasurer takes the seat and pays, without a reload in between.
+  for (const who of [/^Signer 1/, /^Signer 2/]) {
+    const label = await page.locator("#acting option").filter({ hasText: who }).innerText();
+    await page.locator("#acting").selectOption({ label });
+    await page
+      .getByRole("button", { name: /^(Yes|Vote yes)/ })
+      .first()
+      .click();
+    await expect(page.locator(".toast")).toContainText(/: done/, { timeout: 60_000 });
+    await page.getByRole("button", { name: "Close this message" }).click();
+  }
+  await page.locator("#acting").selectOption({ label: "Signer 3, member" });
+  await page.getByRole("button", { name: /Take the seat/ }).click({ timeout: 120_000 });
+  await expect(page.locator("#acting option", { hasText: "Signer 3, treasurer" })).toHaveCount(1, { timeout: 60_000 });
+  await page.getByRole("button", { name: /Use a test supplier/ }).click();
+  await page.getByLabel("Amount in USDC").first().fill("7");
+  await page.getByLabel("Signer 3, treasurer").check();
+  await page.locator("[data-tour=pay] form button.btn").first().click();
+  await expect(page.locator(".balance")).toContainText("38 USDC", { timeout: 60_000 });
 });

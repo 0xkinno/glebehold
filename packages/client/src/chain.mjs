@@ -47,6 +47,16 @@ export const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2
 export const unhex = (text) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
 export const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Give up on an answer that never comes. */
+export const within = (ms, promise) => {
+  let timer;
+  const late = new Promise((_, no) => {
+    timer = setTimeout(() => no(new Error("The network did not answer in time.")), ms);
+  });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+};
+const SILENT = 20_000;
+
 /** The public RPC refuses bursts. Ask at most four things at once, and ask again when it is busy. */
 function patient(server) {
   let running = 0;
@@ -56,7 +66,11 @@ function patient(server) {
     const next = queue.shift();
     next ? next() : running--;
   };
-  const busy = (text) => /queue full|retry later|too many|429|50[234]|fetch failed|network error/i.test(text ?? "");
+  // Each browser has its own words for a dropped connection.
+  const busy = (text) =>
+    /queue full|retry later|too many|429|50[234]|fetch failed|failed to fetch|load failed|network ?error/i.test(
+      text ?? "",
+    );
   for (const name of ["simulateTransaction", "getTransaction", "getLedgerEntries", "getLatestLedger", "getEvents"]) {
     const ask = server[name].bind(server);
     server[name] = async (...args) => {
@@ -64,7 +78,7 @@ function patient(server) {
       try {
         for (let i = 0; ; i++) {
           try {
-            const got = await ask(...args);
+            const got = await within(SILENT, ask(...args));
             if (i === 7 || !busy(got?.error)) return got;
           } catch (e) {
             if (i === 7 || !busy(e.message)) throw e;
@@ -107,6 +121,10 @@ export class Chain {
       try {
         return await this.rpc.getAccount(address);
       } catch (e) {
+        // The SDK says "not found" even when nobody answered, so ask something else first.
+        await this.rpc.getLatestLedger().catch(() => {
+          throw new Error("The test network is not answering. Nothing was sent.");
+        });
         if (i === 8) throw e;
         await pause(1000);
       }
@@ -133,8 +151,12 @@ export class Chain {
    */
   async submit(tx, { mayFail = false } = {}) {
     const hash = hex(tx.hash());
+    const unknown = () =>
+      Object.assign(new Error(`The network has not said what became of this. Look up ${hash} before you try again.`), {
+        unknown: hash,
+      });
     for (let i = 0; ; i++) {
-      const sent = await this.rpc.sendTransaction(tx).catch(() => null);
+      const sent = await within(SILENT, this.rpc.sendTransaction(tx)).catch(() => null);
       if (!sent || sent.status === "PENDING" || sent.status === "DUPLICATE") break;
       const known = await this.fate(hash); // refused now, but perhaps because an earlier copy is already in
       if (known?.status === "SUCCESS" || known?.status === "FAILED") break;
@@ -142,9 +164,11 @@ export class Chain {
         await pause(2000);
         continue;
       }
+      if (!known) throw unknown();
       throw new Error(`The network did not take the transaction: ${sent.errorResult?.result?.type ?? sent.status}`);
     }
-    const deadline = Number((tx.innerTransaction ?? tx).timeBounds?.maxTime ?? Date.now() / 1000 + 150);
+    // Zero, or nothing, means the network may accept it at any time.
+    const deadline = Number((tx.innerTransaction ?? tx).timeBounds?.maxTime ?? 0) || Infinity;
     const patience = Date.now() / 1000 + 300;
     for (let i = 1; ; i++) {
       const got = await this.fate(hash);
@@ -159,12 +183,8 @@ export class Chain {
           new Error("The network was too busy and dropped this. Nothing happened, so it is safe to try again."),
           { failed: hash },
         );
-      if (Date.now() / 1000 > patience)
-        throw Object.assign(
-          new Error(`The network has not said what became of this. Look up ${hash} before you try again.`),
-          { unknown: hash },
-        );
-      if (i % 10 === 0) await this.rpc.sendTransaction(tx).catch(() => {}); // a busy node can forget it
+      if (Date.now() / 1000 > patience) throw unknown();
+      if (i % 10 === 0) await within(SILENT, this.rpc.sendTransaction(tx)).catch(() => {}); // a busy node can forget it
       await pause(1000);
     }
   }

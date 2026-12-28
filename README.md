@@ -19,8 +19,8 @@ A shared account that belongs to the office, not the person. Members vote, the o
 | A finished handover, playable at once. Then run it live, no wallet needed | https://glebehold.vercel.app/handover |
 | Bring a shared account and move its money in | https://glebehold.vercel.app/check |
 | Try to rob a club | https://glebehold.vercel.app/break |
-| Registry on testnet | <!--link:registry-->[`CBULQFP4DZ5LZIGZSAHW77CNCJJURRMRRN2AAS4YUXHWGGKPJCPMOGBL`](https://stellar.expert/explorer/testnet/contract/CBULQFP4DZ5LZIGZSAHW77CNCJJURRMRRN2AAS4YUXHWGGKPJCPMOGBL)<!--/--> |
-| Grant desk on testnet, a second contract that asks for the office | <!--link:desk-->[`CCLJGFQYZLFXPPEKD2GRRCNGMEERG6A26OUPKJ6WI73DXNXZV3AEHYXU`](https://stellar.expert/explorer/testnet/contract/CCLJGFQYZLFXPPEKD2GRRCNGMEERG6A26OUPKJ6WI73DXNXZV3AEHYXU)<!--/--> |
+| Registry on testnet | <!--link:registry-->[`CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN`](https://stellar.expert/explorer/testnet/contract/CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN)<!--/--> |
+| Grant desk on testnet, a second contract that asks for the office | <!--link:desk-->[`CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC`](https://stellar.expert/explorer/testnet/contract/CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC)<!--/--> |
 | The main claims and their proof | [docs/PROOF.md](docs/PROOF.md) |
 
 | | |
@@ -53,15 +53,15 @@ We have no users yet.
 
 - **The gap.** Protocol 27 lets an account accept other accounts as its signers. It does not say who should hold that power next, or how it moves. [Stellar's own page on it](https://developers.stellar.org/docs/build/smart-contracts/example-contracts/delegate-auth).
 - **One line to add to your contract.** `office_gate::require_office(&env, &club, &symbol_short!("treasurer"))`. [How to use it](docs/USE_THE_OFFICE.md).
-- **A contract that already uses it.** [`grant-desk`](contracts/grant-desk/src/lib.rs), live on testnet: <!--link:desk-->[`CCLJGFQYZLFXPPEKD2GRRCNGMEERG6A26OUPKJ6WI73DXNXZV3AEHYXU`](https://stellar.expert/explorer/testnet/contract/CCLJGFQYZLFXPPEKD2GRRCNGMEERG6A26OUPKJ6WI73DXNXZV3AEHYXU)<!--/-->. After the vote <!--link:desk_refused-->[the old one is refused](https://stellar.expert/explorer/testnet/tx/dd05b1de43ab659dcbf84a2f1565801369a472eadd492efbfcbe3e7258dd8629)<!--/--> and <!--link:desk_drawn-->[the new treasurer draws](https://stellar.expert/explorer/testnet/tx/4ff8e64df8d91454e1ce42d1640af8586eb43e8f506833822b57e3c0ca7cdade)<!--/-->, with no change to the desk.
+- **A contract that already uses it.** [`grant-desk`](contracts/grant-desk/src/lib.rs), live on testnet: <!--link:desk-->[`CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC`](https://stellar.expert/explorer/testnet/contract/CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC)<!--/-->. After the vote <!--link:desk_refused-->[the old one is refused](https://stellar.expert/explorer/testnet/tx/8ecd3d2ea3678948a4aee07d6bbd0119212dd95d6f0a7b18ed21d8e5f4a94c70)<!--/--> and <!--link:desk_drawn-->[the new treasurer draws](https://stellar.expert/explorer/testnet/tx/4418283d026ceb42f5243b0c1b2a1b1fdd73b597e12d30337f4abe7683912eb3)<!--/-->, with no change to the desk.
 
 Without our code, the network can still check a signature, but nothing says who holds the office.
 
 ## What it does
 
-1. **Members vote.** Any member can propose a new treasurer. Once more than half of everyone has said yes, the old one stops signing, <!--link:held-->[refused](https://stellar.expert/explorer/testnet/tx/0a463dc51263d18c1b622aaee57cc87b64531cf4618c82fb8bb24400ea8ac60c)<!--/--> even while the notice still runs. If fewer people vote, the old one can sign until the new one accepts.
-2. **The person elected accepts.** One signature from their own wallet or passkey, and the seat is theirs, <!--link:accepted-->[accepted](https://stellar.expert/explorer/testnet/tx/9df7fbdc7344750b02d882c31fc8fc0868a1a5fdd28f12d20105de0f218d2f9e)<!--/-->. The last holder signs nothing.
-3. **The office pays.** Small bills need one officer, larger ones two, and the largest a vote. The roofer is <!--link:paid-->[paid](https://stellar.expert/explorer/testnet/tx/477b35cdc5c1a7f310ada8c5e7a0cffc7df336901102da6ee15f6361a344f238)<!--/-->. Signatures needed from the last treasurer: 0.
+1. **Members vote.** Any member can propose a new treasurer. Once more than half of everyone has said yes, the old one stops signing, <!--link:held-->[refused](https://stellar.expert/explorer/testnet/tx/7a978bffb5881c67ce97d794617ccb66f158747881ed4f5bb57095a2971355cc)<!--/--> even while the notice still runs. If fewer people vote, the old one can sign until the new one accepts.
+2. **The person elected accepts.** One signature from their own wallet or passkey, and the seat is theirs, <!--link:accepted-->[accepted](https://stellar.expert/explorer/testnet/tx/dec6f04acf1a741276744a21a7b0c2f5de39786592a0943ed9766adf583d2f82)<!--/-->. The last holder signs nothing.
+3. **The office pays.** Small bills need one officer, larger ones two, and the largest a vote. The roofer is <!--link:paid-->[paid](https://stellar.expert/explorer/testnet/tx/ec4ddee606df7b7daf5da5fbcde59969fafb614abe7c2778b47438525821a64e)<!--/-->. Signatures needed from the last treasurer: 0.
 4. **Everything else follows.** Hand over the office once, and every app that asks for the office follows.
 
 ## How to run
@@ -143,7 +143,7 @@ credentials: addressWithDelegates
 | Contract accounts holding real USDC | same | Money would sit with a person |
 | Member numbers inside the club's address, Protocol 30 (CAP-84) | [`duesAddress`](packages/client/src/club.mjs) | Dues would arrive with no name on them |
 | Passkey signatures checked on chain | [`contracts/passkey`](contracts/passkey/src/lib.rs) | A new treasurer would need a wallet app and a recovery phrase |
-| A club as an officer of another club, one entry deep inside another | [`branch.mjs`](scripts/branch.mjs), by script only for now, <!--link:branch_payment-->[seen here](https://stellar.expert/explorer/testnet/tx/db7f9b2d8b7192d92020eb7b8c945e7f8f39cd2a2d2b8fb222ee6d25e616a97b)<!--/--> | A federation would need someone's personal key in the middle |
+| A club as an officer of another club, one entry deep inside another | [`branch.mjs`](scripts/branch.mjs), by script only for now, <!--link:branch_payment-->[seen here](https://stellar.expert/explorer/testnet/tx/95f6beebf925c3f10114bb050733310de782518a8700f7e797110cfae9428360)<!--/--> | A federation would need someone's personal key in the middle |
 | Failed transactions kept with their reason | [`attacks.mjs`](packages/client/src/attacks.mjs) | Refusals would be our word |
 
 ## What it refuses
@@ -155,16 +155,16 @@ Each of these was sent to testnet and refused in a ledger for the reason shown: 
 <!--table:attacks-->
 | Attack | Reason | On chain |
 |---|---|---|
-| Víctor tries to spend before the notice ends: the vote is decided, nobody has the seat yet | `SeatHeld` | [refused](https://stellar.expert/explorer/testnet/tx/44d7ea2d1c78be44164ee898eb10d49ba3ee2c3dbb71a3ace2de9341cea4deb5) |
-| Víctor tries the grant desk: a separate contract that asks the club who the treasurer is | `NobodyActing` | [refused](https://stellar.expert/explorer/testnet/tx/a191ce50ffaf01ae3a5da884249bd278f7983c53a125205f6a1543d1478ecf32) |
-| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/6237c9fb8a9aca67d593d170d9986bc500f98c72e3a33bb0b213b163123b08c5) |
-| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/f2cbdbfdec690a531a2668faa35f84fd7a261ca1928cdf05109b6bce68f4cb82) |
-| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/e710020bc9d4c3516a98e10f972755b06a0fd55016fc2bb8dba522db50ab6950) |
-| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/487c254266bc3fc86842ae88dd6179311ef21798af255efcbef14451733c544c) |
-| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/eebbbdc453010dfe0bf4e4f5692c16aadbab7db4d9a46b3c33cd4f4eaaffb4a3) |
-| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/2bc1ad3cd8b344c81bb7f1b051a3208a388e2c2ee319f4fc2eba65c6822a9061) |
-| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/171e05a01fef7a8bd9be0d6c3fa4af15769feff79c938aa12a20a5992823e361) |
-| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/ed6400d26aa94c5c86695f494dd81e11f70bbecb66d98bcad3ac95bacfd7407b) |
+| Víctor tries to spend before the notice ends: the vote is decided, nobody has the seat yet | `SeatHeld` | [refused](https://stellar.expert/explorer/testnet/tx/5eea2b9c6e682304234d4e4b52368c770f02f8b480f9b822c66c14406b4e4ab6) |
+| Víctor tries the grant desk: a separate contract that asks the club who the treasurer is | `NobodyActing` | [refused](https://stellar.expert/explorer/testnet/tx/aa1baa82306e6c70c57095f68a871cb9017b306317c895800abb4fabac178d96) |
+| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/c4ab7851188a246012702853e34493db00b49cb5f6c4095c9bae4f0a04785511) |
+| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/a48e9f63a07f88bcfd6268d2f3de6c2bd659f39010d44a54e42267c1cdec1734) |
+| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/14b30088abc07c8ffd3152efcb9d81f626e4f0d66a908940abad0b5d8feb8e33) |
+| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/7b760786f3adf853b28c23695b72e8f0f82d601257ea32acf632105c80b625be) |
+| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/c99cdda4f1acd8c2772268f17f3b752d976cdc246c888e130d836cb3884f323e) |
+| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/b3c27f051d631d91504efa63300e22536cdefb2819659c79eca8f66fed0761b7) |
+| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/aa831153b61325597fb8e99930631d83b0eb67d808e2d9b4ca80b83d91bc68f2) |
+| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/d5de381171507fb070fd2f8a8c3766dc3189387614505189ea98004ab33d77d5) |
 <!--/-->
 
 What it does **not** stop: one person with two wallets who is voted into two offices; officers spending up to their limits; a majority that votes badly. More in [RISK.md](docs/RISK.md).
@@ -173,13 +173,13 @@ What it does **not** stop: one person with two wallets who is voted into two off
 
 | | |
 |---|---|
-| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->95<!--/--> |
-| Bugs planted on purpose and caught | <!--fact:planted_bugs-->41 of 41<!--/--> |
+| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->100<!--/--> |
+| Bugs planted on purpose and caught | <!--fact:planted_bugs-->47 of 47<!--/--> |
 | Small automatic changes to the contract that its tests catch | <!--fact:mutants-->360 of 368<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->25 of 25<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.8%<!--/--> |
-| Founding a club of five, once | <!--fact:cost_found-->0.98 XLM<!--/--> |
-| One whole handover: the call, three votes, taking the seat | <!--fact:cost_handover-->0.17 XLM<!--/--> |
+| Founding a club of five, once | <!--fact:cost_found-->1.05 XLM<!--/--> |
+| One whole handover: the call, three votes, taking the seat | <!--fact:cost_handover-->0.18 XLM<!--/--> |
 | Fee for the last payment of the recorded handover | <!--fact:cost_pay-->0.0015 XLM<!--/--> |
 
 A script also runs a whole handover, about every ten minutes since 28 December: <!--fact:runs-->38 runs, 2 failed<!--/-->. Those are scripted runs, not customers. The ones that failed, and the ones on earlier versions of the contract, stay in [the log](https://glebehold.vercel.app/proof).
@@ -189,7 +189,7 @@ A script also runs a whole handover, about every ten minutes since 28 December: 
 - **Why not a bank?** A bank keeps a list of people, and changing it can need the people who left. Where a bank serves your members well, keep it. Where they live in several countries, there may be no such bank.
 - **Why not a multi-signer wallet?** Changing who signs takes signatures from the people who sign now. [The same story on an ordinary 2-of-3 account](https://glebehold.vercel.app/handover) ends with money nobody can move: the page builds that account and tries.
 - **Why digital dollars?** The rule has to sit where the money sits. On Stellar the account itself can ask who holds the office, at the moment it pays.
-- **What does it cost?** One handover costs <!--fact:cost_handover-->0.17 XLM<!--/--> in network fees, and founding costs <!--fact:cost_found-->0.98 XLM<!--/--> once. We charge nothing.
+- **What does it cost?** One handover costs <!--fact:cost_handover-->0.18 XLM<!--/--> in network fees, and founding costs <!--fact:cost_found-->1.05 XLM<!--/--> once. We charge nothing.
 - **How does it spread?** Anyone who shares an account can check it, and the same page gives it seats. A contract that asks for an office brings its users with it.
 - **Who pays?** Nobody has to: it is free and open source, and nothing of ours has to stay online. A paid service for federations with many branches is a possible later step, not a plan we rely on.
 - **Can you change the rules?** No. There is no admin, pause or upgrade. `npm run verify` reads the deployed code and lists every function it has.

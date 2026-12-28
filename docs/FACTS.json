@@ -17,14 +17,14 @@
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "95",
+   "value": "100",
    "from": "cargo test --workspace",
    "show": true
   },
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "41 of 41",
+   "value": "47 of 47",
    "from": "scripts/plant-bugs.py, data/planted.json",
    "show": true
   },
@@ -38,7 +38,7 @@
   {
    "key": "wasm_size",
    "what": "Size of the club contract",
-   "value": "32,467 bytes",
+   "value": "32,725 bytes",
    "from": "deployments/testnet.json",
    "show": true
   },
@@ -66,14 +66,14 @@
   {
    "key": "cost_handover",
    "what": "Network fees for one whole handover: the call, three votes and taking the seat",
-   "value": "0.17 XLM",
+   "value": "0.18 XLM",
    "from": "data/costs.json",
    "show": true
   },
   {
    "key": "cost_found",
    "what": "Network fee for founding a club of five, paid once",
-   "value": "0.98 XLM",
+   "value": "1.05 XLM",
    "from": "data/costs.json",
    "show": true
   },
@@ -143,7 +143,7 @@
   {
    "key": "branch_club",
    "what": "A club that is treasurer of another club",
-   "value": "CC6H7QMNVQBFIPOG4TDU6U47UKCE3MSJBSCBWSN7THP3255PKK2K6UEJ",
+   "value": "CBRYWRZSBXPXU4WBYNN2SGOQFTSBFMFQELY4VWESLVTAZM354VT474DY",
    "from": "scripts/branch.mjs",
    "show": false
   }
