@@ -42,9 +42,9 @@ function Hero() {
     const run = animate(old, 1, { duration: 2.2, delay: 0.9, ease: [0.6, 0, 0.3, 1] });
     return () => run.stop();
   }, [old, still]);
-  const oldX = useTransform(old, [0, 1], [0, -430]),
+  const oldX = useTransform(old, [0, 1], [0, -150]),
     oldFade = useTransform(old, [0, 0.55, 1], [0.9, 0.7, 0]);
-  const newX = useTransform(scrollYProgress, [0.12, 0.72], [430, 0]),
+  const newX = useTransform(scrollYProgress, [0.12, 0.72], [150, 0]),
     newFade = useTransform(scrollYProgress, [0.12, 0.35, 0.72], [0, 0.7, 1]);
   const [seated, setSeated] = useState(false);
   useEffect(() => scrollYProgress.on("change", (v) => setSeated(v > 0.7)), [scrollYProgress]);
@@ -53,31 +53,6 @@ function Hero() {
   return (
     <section className="hero-track" ref={box} data-still={still || undefined}>
       <div className="hero">
-        <Field>
-          {[
-            [410, 668, 0.62],
-            [600, 634, 0.5],
-            [1000, 634, 0.5],
-            [1190, 668, 0.62],
-          ].map(([x, y, s]) => (
-            <g key={x} className="side" transform={`translate(${x} ${y}) scale(${s})`}>
-              <Chair ink="#6F6484" fill="#F1ECFB" />
-            </g>
-          ))}
-          <g transform="translate(800 812) scale(1.08)">
-            <Chair />
-            {!still && (
-              <>
-                <m.g style={{ x: oldX, opacity: oldFade }}>
-                  <Sitter ink="#1B1524" fill="none" />
-                </m.g>
-                <m.g style={{ x: newX, opacity: newFade }}>
-                  <Sitter dashed={false} />
-                </m.g>
-              </>
-            )}
-          </g>
-        </Field>
         <div className="copy">
           <h1>
             <span>The treasurer left.</span> <span>The money didn’t.</span>
@@ -93,6 +68,36 @@ function Hero() {
             <Link className="btn alt" to="/found">
               Start a club
             </Link>
+          </div>
+        </div>
+        <div className="ground">
+          <div className="scene">
+            <Field low />
+            <svg className="chairs" viewBox="280 530 1040 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+              {[
+                [330, 668, 0.62],
+                [540, 634, 0.5],
+                [1060, 634, 0.5],
+                [1270, 668, 0.62],
+              ].map(([x, y, s]) => (
+                <g key={x} className="side" transform={`translate(${x} ${y}) scale(${s})`}>
+                  <Chair ink="#6F6484" fill="#F1ECFB" />
+                </g>
+              ))}
+              <g transform="translate(800 812) scale(1.08)">
+                <Chair />
+                {!still && (
+                  <>
+                    <m.g style={{ x: oldX, opacity: oldFade }}>
+                      <Sitter ink="#1B1524" fill="none" />
+                    </m.g>
+                    <m.g style={{ x: newX, opacity: newFade }}>
+                      <Sitter dashed={false} />
+                    </m.g>
+                  </>
+                )}
+              </g>
+            </svg>
           </div>
         </div>
         <div className="plate" data-seated={seated}>
@@ -398,8 +403,8 @@ function Record() {
         <div>
           <h2>A script does it alone</h2>
           <p>
-            A script founds a club, moves its office and tries the old key four ways, about every ten minutes on the
-            test network. These are scripted runs, not customers. The ones that fail stay in the log.
+            A script founded a club, moved its office and tried the old key four ways, again and again on the test
+            network. These are scripted runs, not customers. The ones that fail stay in the log.
           </p>
           <Link className="btn alt" to="/proof">
             Check the proof

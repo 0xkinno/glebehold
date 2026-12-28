@@ -3,14 +3,14 @@
   {
    "key": "removed",
    "what": "Attempts by a treasurer after more than half had voted them out that moved money, in every scripted run we publish",
-   "value": "0 of 104",
+   "value": "0 of 116",
    "from": "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
    "show": true
   },
   {
    "key": "runs",
    "what": "Scripted handovers in the log",
-   "value": "38 runs, 2 failed",
+   "value": "41 runs, 2 failed",
    "from": "data/runs.json",
    "show": true
   },

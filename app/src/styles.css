@@ -473,6 +473,8 @@ button {
 .hero {
   position: sticky;
   top: 0;
+  display: flex;
+  flex-direction: column;
   height: 100svh;
   min-height: 640px;
   overflow: hidden;
@@ -497,9 +499,33 @@ button {
   height: 100%;
   z-index: -2;
 }
+/* The words take the room they need. The ground gets the rest, so the two can never meet. */
+.ground {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 26px;
+}
+.scene {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(100%, 520px);
+}
+.scene .field {
+  overflow: visible;
+}
+.chairs {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 1040px);
+  height: calc(100% - 112px);
+  transform: translateX(-50%);
+  overflow: visible;
+}
 .copy {
   max-width: 940px;
-  margin: auto;
+  margin: 0 auto;
   padding: calc(80px + clamp(28px, 6.2vh, 70px)) 20px 0;
   text-align: center;
 }
@@ -590,12 +616,15 @@ button {
     display: none;
   }
 }
-@media (max-height: 720px) and (min-width: 761px) {
+@media (max-height: 800px) and (min-width: 761px) {
   .copy {
-    padding-top: 104px;
+    padding-top: 108px;
+  }
+  .copy h1 {
+    font-size: clamp(36px, min(5vw, 8.4vh), 66px);
   }
   .copy p {
-    margin: 12px auto 16px;
+    margin: 12px auto 18px;
   }
 }
 
@@ -2040,14 +2069,6 @@ blockquote {
   .capsule > .btn,
   .capsule > .who {
     margin-left: auto;
-  }
-}
-@media (max-height: 760px) and (min-width: 761px) {
-  .copy h1 {
-    font-size: clamp(36px, min(5vw, 8vh), 64px);
-  }
-  .hero .field {
-    transform: translateY(34px);
   }
 }
 /* Only seen when the script never arrives. It waits, so a normal visit never shows it. */

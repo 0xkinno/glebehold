@@ -24,6 +24,15 @@ class Net extends Component<{ children: ReactNode }, { error: Error | null }> {
   }
   render() {
     if (!this.state.error) return this.props.children;
+    if (/dynamically imported|module script|preload/i.test(this.state.error.message))
+      return (
+        <Empty title="Part of this page did not arrive">
+          <p>The connection dropped, or a new version came out while this tab was open. Nothing was sent.</p>
+          <a className="btn" href={location.href}>
+            Load it again
+          </a>
+        </Empty>
+      );
     return (
       <Empty title="This page stopped working">
         <p>{this.state.error.message}</p>

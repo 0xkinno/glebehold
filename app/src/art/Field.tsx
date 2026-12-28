@@ -22,12 +22,26 @@ const strips = Array.from({ length: STRIPS }, (_, i) => {
 });
 const furrows = strips.map((s) => s.furrows).join("");
 
-export function Field({ dusk = false, children }: { dusk?: boolean; children?: ReactNode }) {
+/** `low` draws only the ground, stretched to its box, with the horizon near the top edge. */
+export function Field({
+  dusk = false,
+  low = false,
+  children,
+}: {
+  dusk?: boolean;
+  low?: boolean;
+  children?: ReactNode;
+}) {
   const land = dusk ? DUSK : DAY,
     sky = dusk ? "#1B1524" : "#F6F3EC",
     id = dusk ? "dusk" : "day";
   return (
-    <svg className="field" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <svg
+      className="field"
+      viewBox={low ? "0 530 1600 470" : "0 0 1600 1000"}
+      preserveAspectRatio={low ? "none" : "xMidYMax slice"}
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={sky} />
