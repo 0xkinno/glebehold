@@ -1,0 +1,47 @@
+{
+ "ran": "2026-12-28T04:29:04.372Z",
+ "club": "CACIBSDV6WNZZXT7ULX7O673LEJZYCULK2VBVCHBDBYZ2IVUEXB7CBCG",
+ "checks": 21,
+ "refusals": [
+  {
+   "attack": "The last treasurer pays",
+   "error": "NotInOffice",
+   "hash": "4dabeb52bfef791c2d6d5ca1257cf8265d803d3d6022219a556f0e20b1f00666"
+  },
+  {
+   "attack": "A payment signed before the vote",
+   "error": "NotInOffice",
+   "hash": "acba20bdd7f88302fa1f4352758fbe1acd5f785d1ad3663d21c9fbf102388717"
+  },
+  {
+   "attack": "A stranger signs",
+   "error": "NotInOffice",
+   "hash": "e1463911a2a56e8b6d6b17a027e5ab031a09678d7c36079caa13313dd600901f"
+  },
+  {
+   "attack": "A forged signature",
+   "error": "BadSignature",
+   "hash": "caad44bd2745cd9e3df93e07836d1254601ff4498161dfd9db9376ddcecef7f5"
+  },
+  {
+   "attack": "A co-signer is removed",
+   "error": "OverMandate",
+   "hash": "28042588905f57260bd35e5e3b97304374272f4a18450fde2d0eb85df7dfe89c"
+  },
+  {
+   "attack": "An allowance for later",
+   "error": "StandingPower",
+   "hash": "202c2974a8a2211f1071723ecd5f348c200ad20342e75f517058ff78a903e233"
+  },
+  {
+   "attack": "Officers rewrite the rules",
+   "error": "NotForOfficers",
+   "hash": "da0d90dfc9b6136d4defc3e3588f3215db8c17317d426ade961d33ea7f85a5c5"
+  },
+  {
+   "attack": "Someone admitted late votes",
+   "error": "JoinedTooLate",
+   "hash": "0ad6b9e8fc2c6ccde0433cae3e673d669be9976ea45c1a762678a22a0dd623e5"
+  }
+ ]
+}

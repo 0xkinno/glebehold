@@ -1,0 +1,29 @@
+{
+ "read": "2026-12-28",
+ "sources": [
+  {
+   "claim": "53% had trouble changing signatories",
+   "url": "https://cfg.org.uk/news/banking_administration_takes_up_12_million_hours_of_charity_time_each_year",
+   "date": "July 2026",
+   "note": "2,416 responses, 6 February to 30 April 2026. 75% in 2024. United Kingdom."
+  },
+  {
+   "claim": "1724 charity, almost three years",
+   "url": "https://civilsociety.co.uk/news/centuries-old-charity-unable-to-access-bank-account-for-three-years.html",
+   "date": "10 April 2024",
+   "quote": "was refused as the form wasn’t signed by an existing trustee"
+  },
+  {
+   "claim": "Dales Way Association, over two months",
+   "url": "https://journalarta.com/en/2026/11/22/dales-way-association-virgin-money-account-access/",
+   "date": "22 November 2026",
+   "note": "Retells a BBC report that we could not open."
+  },
+  {
+   "claim": "Dropped: an account frozen because a trustee was ill in bed",
+   "url": "https://gov.uk/government/publications/charity-banking-and-access-to-bank-services/letter-to-chief-executives-of-uk-banks",
+   "date": "15 November 2023",
+   "note": "The letter does not say this, so we do not either."
+  }
+ ]
+}

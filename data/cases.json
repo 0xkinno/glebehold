@@ -20,11 +20,11 @@
    "date": "March 2024",
    "source": "Financial Ombudsman Service, DRN-4309758",
    "url": "https://www.financial-ombudsman.org.uk/decision/DRN-4309758.pdf",
-   "what": "Three of the four signatories had died and the fourth was seriously ill. The old account needed two of them to sign.",
+   "what": "Three of the four signatories had died and the fourth was seriously ill. The account needed two of them. The charity had also changed its legal form.",
    "quote": "the remaining signatory was unable to act alone to give valid instructions",
    "lasted": "over a year",
    "verdict": "vote",
-   "why": "The members could have filled the empty seats themselves."
+   "why": "The living trustees could have filled the empty seats, if the quorum allowed for members who had died."
   },
   {
    "id": "DRN-5035210",
@@ -35,8 +35,8 @@
    "what": "Three signatories had stopped being trustees. The bank wanted one of them, or another existing official, to sign the change.",
    "quote": "one of those signatories needed to be an existing or outgoing official",
    "lasted": null,
-   "verdict": "vote",
-   "why": "A new officer needs the members' votes and their own signature, not the last officer's."
+   "verdict": "no",
+   "why": "The bank also wanted identity papers that were missing, so two verdicts fit. Our rule then takes the one against us."
   },
   {
    "id": "DRN-3761642",
@@ -96,7 +96,7 @@
    "quote": "there were limited checks and balances on her",
    "lasted": "18 months",
    "verdict": "limit",
-   "why": "Transfers of £1,000 and more by one person would have met a limit."
+   "why": "Transfers averaging over £1,000 by one person would have met a limit."
   },
   {
    "id": "salmoncreek",

@@ -3,7 +3,7 @@
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "45",
+   "value": "54",
    "from": "cargo test --workspace",
    "show": true
   },
@@ -18,7 +18,7 @@
    "key": "judge_checks",
    "what": "Checks in the unattended judge run",
    "value": "21 of 21",
-   "from": "npm run judge",
+   "from": "npm run judge, data/attacks.json",
    "show": true
   },
   {
@@ -26,6 +26,27 @@
    "what": "Size of the club contract",
    "value": "28,198 bytes",
    "from": "scripts/deploy.mjs",
+   "show": true
+  },
+  {
+   "key": "mutants",
+   "what": "Small changes to the contract that its tests catch",
+   "value": "258 of 261",
+   "from": "cargo mutants, docs/EVIDENCE.md",
+   "show": true
+  },
+  {
+   "key": "cost_top",
+   "what": "Heaviest call, as a share of what one transaction may compute",
+   "value": "1.6%",
+   "from": "data/costs.json",
+   "show": true
+  },
+  {
+   "key": "cost_pay",
+   "what": "Network fee for the last payment of a handover",
+   "value": "0.0014 XLM",
+   "from": "data/costs.json",
    "show": true
   },
   {
@@ -38,7 +59,7 @@
   {
    "key": "cases_vote",
    "what": "Cases where a vote would have restored control",
-   "value": "3",
+   "value": "2",
    "from": "data/cases.json",
    "show": true
   },
@@ -52,7 +73,7 @@
   {
    "key": "cases_no",
    "what": "Cases where this would not have helped",
-   "value": "31",
+   "value": "32",
    "from": "data/cases.json",
    "show": true
   },

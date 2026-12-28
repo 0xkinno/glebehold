@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // npm run judge: a whole handover, eight attacks and one comparison, on testnet,
 // from accounts made a moment ago. No keys, no wallet. Exits non-zero if any check fails.
-import { readFileSync } from "node:fs";
+//   --save FILE   also write the eight refusals as JSON
+import { readFileSync, writeFileSync } from "node:fs";
 import { ATTACKS, Attacks, Chain, Handover, UNIT, money, twoOfThree } from "../packages/client/src/index.mjs";
 
 const { registry } = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const chain = new Chain();
 const started = Date.now();
 let passed = 0, failed = 0;
+const refusals = [];
 const row = (ok, text, link = "") => { ok ? passed++ : failed++; console.log(`${ok ? "PASS" : "FAIL"}  ${text}${link && `\n      ${link}`}`); };
 
 console.log("Everything below happens on Stellar testnet. It takes about two minutes.\n");
@@ -27,6 +29,7 @@ try {
   for (const a of ATTACKS) {
     try {
       const r = await attacks.run(a.key);
+      refusals.push({ attack: a.title, error: r.why?.name, hash: r.hash });
       row(!r.ok && r.why?.name === a.want, `refused: ${a.title.toLowerCase()} (${r.why?.name ?? "no reason given"})`, chain.link(r.hash));
     } catch (e) { row(false, `${a.title}: ${e.message}`); }
   }
@@ -40,4 +43,6 @@ try {
   await h.tidy().catch(() => {});
 } catch (e) { row(false, `stopped: ${e.detail ?? e.message}`); }
 console.log(`\n${passed} of ${passed + failed} checks passed in ${Math.round((Date.now() - started) / 1000)} s`);
+const save = process.argv.indexOf("--save");
+if (save > 0 && !failed) writeFileSync(process.argv[save + 1], JSON.stringify({ ran: new Date(started).toISOString(), club: h.club.address, checks: passed, refusals }, null, 1) + "\n");
 process.exitCode = failed ? 1 : 0;

@@ -9,16 +9,19 @@ const json = (p) => JSON.parse(text(p));
 const n = (x) => x.toLocaleString("en-GB");
 const tests = (p) => (text(p).match(/#\[test\]/g) || []).length;
 
-const cases = json("data/cases.json").cases, s = json("data/survey.json"), chain = json("data/chain-facts.json"), branch = json("data/branch.json");
+const cases = json("data/cases.json").cases, s = json("data/survey.json"), chain = json("data/chain-facts.json"), branch = json("data/branch.json"), attacks = json("data/attacks.json"), costs = json("data/costs.json");
 const said = (v) => cases.filter((c) => c.verdict === v).length;
 const contracts = ["glebehold", "registry", "passkey"];
-const count = contracts.reduce((t, c) => t + tests(`contracts/${c}/src/test.rs`), 0) + tests("contracts/glebehold/src/depth.rs");
+const count = contracts.reduce((t, c) => t + tests(`contracts/${c}/src/test.rs`), 0) + tests("contracts/glebehold/src/depth.rs") + tests("contracts/glebehold/src/edges.rs") + tests("contracts/glebehold/src/cases.rs");
 const f = (key, what, value, from, show = true) => ({ key, what, value: String(value), from, show });
 const facts = [
   f("contract_tests", "Contract tests", count, "cargo test --workspace"),
   f("planted_bugs", "Bugs planted in the contract and caught by its tests", chain.plantedBugs, "scripts/plant-bugs.py"),
-  f("judge_checks", "Checks in the unattended judge run", chain.judgeChecks, "npm run judge"),
+  f("judge_checks", "Checks in the unattended judge run", `${attacks.checks} of ${attacks.checks}`, "npm run judge, data/attacks.json"),
   f("wasm_size", "Size of the club contract", `${n(chain.wasmBytes)} bytes`, "scripts/deploy.mjs"),
+  f("mutants", "Small changes to the contract that its tests catch", chain.mutants, "cargo mutants, docs/EVIDENCE.md"),
+  f("cost_top", "Heaviest call, as a share of what one transaction may compute", `${(Math.max(...costs.calls.map((c) => c.instructions)) / 4e6).toFixed(1)}%`, "data/costs.json"),
+  f("cost_pay", "Network fee for the last payment of a handover", `${(costs.calls.find((c) => c.call === "Mateo pays the roofer").fee / 1e7).toFixed(4)} XLM`, "data/costs.json"),
   f("cases", "Published cases read", cases.length, "data/cases.json"),
   f("cases_vote", "Cases where a vote would have restored control", said("vote"), "data/cases.json"),
   f("cases_limit", "Cases where a limit would have stopped the loss", said("limit"), "data/cases.json"),

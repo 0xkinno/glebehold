@@ -28,7 +28,7 @@ class Net extends Component<{ children: ReactNode }, { error: Error | null }> {
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return <main className="wrap empty">
+  return <main className="wrap empty" id="main">
     <svg viewBox="-90 -215 180 230" width="150" aria-hidden="true"><Chair /></svg>
     <h1>{title}</h1>{children}
   </main>;

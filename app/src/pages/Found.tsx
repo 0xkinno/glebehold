@@ -77,7 +77,7 @@ export default function Found() {
         <label>Two officers together, per 30 days<input value={joint} inputMode="decimal" onChange={(e) => setJoint(e.target.value)} /></label></section>
       <section><h2>Votes</h2><div className="thirds"><label>Notice before a vote takes effect<select value={notice} onChange={(e) => setNotice(e.target.value)}>{NOTICES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
         <label>Members who must vote<select value={quorum} onChange={(e) => setQuorum(Number(e.target.value))}>{[34, 50, 67].map((q) => <option key={q} value={q}>{q}%</option>)}</select></label>
-        <label>Length of a term<select value={term} onChange={(e) => setTerm(e.target.value)}>{TERMS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label></div></section>
+        <label>Length of a term<select value={term} onChange={(e) => setTerm(e.target.value)}>{TERMS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label></div><p className="small">Members who have died or left still count until the others vote them out. If you expect to lose touch with people, choose the lower figure.</p></section>
       <Problem>{wrong}</Problem><button className="btn" disabled={!!busy}>{busy ? <><Spinner />{busy}</> : me ? "Found the club" : "Connect and found the club"}</button>
     </form>
   </main>;

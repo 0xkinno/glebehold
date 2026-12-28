@@ -62,7 +62,7 @@ export default function Proof() {
     <section><h2>A club that holds an office in another club</h2><p>{branch.text}</p>
       <ul className="lines">{branch.log.map((l) => <li key={l.hash} data-ok={l.ok}><span>{l.label}</span><TxLink hash={l.hash}>view</TxLink></li>)}</ul></section>
 
-    <section><h2>Measured</h2><div className="scroll"><table><thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Where it comes from</th></tr></thead>
+    <section><h2>Measured</h2><div className="scroll" tabIndex={0} role="region" aria-label="Measured numbers"><table><thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Where it comes from</th></tr></thead>
       <tbody>{facts.facts.filter((f) => f.show).map((f) => <tr key={f.key}><td>{f.what}</td><td><code>{f.value}</code></td><td>{f.from}</td></tr>)}</tbody></table></div></section>
 
     <section><h2>Last runs</h2><ul className="runs">{runs.slice(-24).reverse().map((r) => <li key={r.started} data-ok={r.ok}><span>{clock(Date.parse(r.started) / 1000)}</span>

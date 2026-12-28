@@ -15,6 +15,8 @@ use soroban_sdk::{
 
 mod test;
 mod depth;
+mod edges;
+mod cases;
 
 const DAY: u32 = 17_280;
 const MAX_OFFICES: u32 = 7;

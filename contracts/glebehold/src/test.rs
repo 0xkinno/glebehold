@@ -95,12 +95,12 @@ impl World {
         let address: ScAddress = body.clone().try_into().unwrap();
         let pre = HashIdPreimage::SorobanAuthorizationWithAddress(HashIdPreimageSorobanAuthorizationWithAddress {
             network_id: self.env.ledger().network_id().to_array().into(),
-            nonce, signature_expiration_ledger: 100, invocation: inv.clone(), address: address.clone(),
+            nonce, signature_expiration_ledger: self.env.ledger().sequence() + 100, invocation: inv.clone(), address: address.clone(),
         });
         let hash: [u8; 32] = Sha256::digest(pre.to_xdr(Limits::none()).unwrap()).into();
         SorobanAuthorizationEntry {
             credentials: SorobanCredentials::AddressWithDelegates(SorobanAddressCredentialsWithDelegates {
-                address_credentials: SorobanAddressCredentials { address, nonce, signature_expiration_ledger: 100, signature: ScVal::Void },
+                address_credentials: SorobanAddressCredentials { address, nonce, signature_expiration_ledger: self.env.ledger().sequence() + 100, signature: ScVal::Void },
                 delegates: nodes(&hash, signers),
             }),
             root_invocation: inv,
