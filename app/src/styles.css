@@ -2024,3 +2024,15 @@ blockquote {
 .handover .intro .cta {
   align-items: center;
 }
+.handover .intro .cta,
+.answer .btn {
+  margin-top: 22px;
+}
+.answer .btn + p {
+  margin-top: 18px;
+}
+.steps > [data-refused]::before {
+  content: "\00d7";
+  background: #b3362a;
+  border-color: #b3362a;
+}

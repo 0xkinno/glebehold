@@ -1,7 +1,10 @@
 #![cfg(test)]
 use super::*;
 use glebehold::{Business, Glebehold, GlebeholdClient, Office, Rules};
-use soroban_sdk::testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke};
+use soroban_sdk::testutils::{
+    storage::{Instance as _, Persistent as _},
+    Address as _, Ledger, MockAuth, MockAuthInvoke,
+};
 use soroban_sdk::{symbol_short, vec, IntoVal};
 
 struct W {
@@ -128,4 +131,42 @@ fn an_empty_seat_gives_its_own_reason() {
     w.env.mock_all_auths();
     let r = GrantDeskClient::new(&w.env, &w.desk).try_draw(&w.id, &1);
     assert_eq!(r, Err(Err(soroban_sdk::Error::from_contract_error(7_100).try_into().unwrap())));
+}
+
+#[test]
+fn each_grant_is_its_own_and_returns_to_its_donor() {
+    let w = world();
+    w.env.mock_all_auths();
+    let desk = GrantDeskClient::new(&w.env, &w.desk);
+    let coin = token::TokenClient::new(&w.env, &w.coin);
+    token::StellarAssetClient::new(&w.env, &w.coin).mint(&w.donor, &50);
+    let t = symbol_short!("treasurer");
+    let next = desk.give(&w.donor, &w.coin, &w.club, &t, &50, &1_800_000_000);
+    assert_eq!((w.id, next), (1, 2));
+    assert_eq!(coin.balance(&w.donor), 0);
+    assert_eq!(desk.take_back(&next), 50);
+    assert_eq!(coin.balance(&w.donor), 50);
+    assert_eq!(desk.take_back(&next), 0); // nothing the second time
+    assert_eq!((coin.balance(&w.donor), desk.grant(&w.id).left), (50, 1_000));
+}
+
+#[test]
+fn a_draw_renews_the_grant_and_the_desk() {
+    const DAY: u32 = 17_280;
+    let w = world();
+    w.env.ledger().with_mut(|l| l.max_entry_ttl = 180 * DAY);
+    let left = |w: &W| {
+        w.env.as_contract(&w.desk, || {
+            (w.env.storage().persistent().get_ttl(&Key::Grant(w.id)), w.env.storage().instance().get_ttl())
+        })
+    };
+    assert!(w.draw(&w.p[0], 1));
+    assert_eq!(left(&w), (120 * DAY, 120 * DAY));
+    // Thirty days or more left: nothing to renew. Fewer: back to 120.
+    w.env.ledger().with_mut(|l| l.sequence_number += 89 * DAY);
+    assert!(w.draw(&w.p[0], 1));
+    assert_eq!(left(&w), (31 * DAY, 31 * DAY));
+    w.env.ledger().with_mut(|l| l.sequence_number += 2 * DAY);
+    assert!(w.draw(&w.p[0], 1));
+    assert_eq!(left(&w), (120 * DAY, 120 * DAY));
 }

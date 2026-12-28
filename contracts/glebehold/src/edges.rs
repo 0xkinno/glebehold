@@ -176,6 +176,7 @@ fn what_founding_paying_and_voting_touch_is_renewed() {
     let id = w.carry(Business::Elect(TR, w.p[3].addr.clone()), &[2, 3, 4]);
     assert_eq!(own(&w), full);
     assert_eq!(left(&w, Key::Motion(id)), full);
+    assert_eq!(left(&w, Key::Held(TR)), full);
     assert_eq!(left(&w, Key::Member(w.p[2].addr.clone())), full);
     w.c().take_office(&id);
     assert_eq!(left(&w, Key::Settled(TR)), full);

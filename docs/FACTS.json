@@ -3,21 +3,21 @@
   {
    "key": "removed",
    "what": "Attempts by a removed officer that moved money, in every scripted run we publish",
-   "value": "0 of 14",
+   "value": "0 of 22",
    "from": "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
    "show": true
   },
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "90",
+   "value": "92",
    "from": "cargo test --workspace",
    "show": true
   },
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "25 of 25",
+   "value": "38 of 38",
    "from": "scripts/plant-bugs.py, data/planted.json",
    "show": true
   },
@@ -38,7 +38,7 @@
   {
    "key": "mutants",
    "what": "Small changes to the contract that its tests catch",
-   "value": "277 of 281",
+   "value": "355 of 363",
    "from": "cargo mutants, data/mutants.json",
    "show": true
   },

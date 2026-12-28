@@ -27,6 +27,7 @@ A shared account that belongs to the office, not the person. Members vote, the o
 |---|---|
 | <img src="docs/img/handover.jpg" alt="The handover, waiting for members to vote"> | <img src="docs/img/refused.jpg" alt="The former treasurer's key refused by the network"> |
 | <img src="docs/img/club.jpg" alt="A club's page: who holds each office, payments and votes"> | <img src="docs/img/check.jpg" alt="How many signers an ordinary account can lose"> |
+| <img src="docs/img/move.jpg" alt="Moving a shared account's money into a club: from, to, network and amount before anyone signs"> | |
 
 ## The problem
 
@@ -147,7 +148,7 @@ credentials: addressWithDelegates
 
 ## What it refuses
 
-Every attempt by a removed officer in the scripted runs we publish: <!--fact:removed-->0 of 14<!--/--> moved money.
+Every attempt by a removed officer in the scripted runs we publish: <!--fact:removed-->0 of 22<!--/--> moved money.
 
 Each of these was sent to testnet and refused in a ledger for the reason shown: by the club's contract, by the grant desk, or for the forged signature by the network's own check.
 
@@ -172,9 +173,9 @@ What it does **not** stop: one person with two wallets who is voted into two off
 
 | | |
 |---|---|
-| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->90<!--/--> |
-| Bugs planted on purpose and caught | <!--fact:planted_bugs-->25 of 25<!--/--> |
-| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->277 of 281<!--/--> |
+| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->92<!--/--> |
+| Bugs planted on purpose and caught | <!--fact:planted_bugs-->38 of 38<!--/--> |
+| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->355 of 363<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->25 of 25<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.8%<!--/--> |
 | Founding a club of five, once | <!--fact:cost_found-->1.03 XLM<!--/--> |

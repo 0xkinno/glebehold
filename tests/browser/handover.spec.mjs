@@ -36,6 +36,7 @@ test("a live run: refused before the notice ends, refused at the grant desk, and
 
   // The club made here is an ordinary club. Its new treasurer can resign.
   page.on("dialog", (d) => d.accept());
+  await page.unroute(`${baseURL}/**`); // opening another page needs the site again
   await page.getByRole("link", { name: "Open this club" }).click();
   await page.locator("#acting").selectOption({ label: "Mateo, treasurer" });
   await page.getByRole("button", { name: "Resign" }).click();

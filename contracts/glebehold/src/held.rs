@@ -33,7 +33,9 @@ fn a_hold_lapses_if_nobody_takes_the_seat() {
     w.carry(Business::Elect(symbol_short!("treasurer"), w.p[3].addr.clone()), &[2, 3, 4]);
     w.env.set_auths(&[]);
     w.refused(1, &[&w.p[0]], Error::SeatHeld);
-    w.wait(600);
+    w.wait(599);
+    w.refused(1, &[&w.p[0]], Error::SeatHeld);
+    w.wait(1);
     assert!(w.pay(1, &[&w.p[0]]));
 }
 

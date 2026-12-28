@@ -248,7 +248,12 @@ export default function HandoverPage() {
               const lines = shown ? log.filter((l) => s.lines.includes(l.step)) : [];
               const state = i < at ? "done" : i === at ? "now" : "later";
               return (
-                <li key={i} data-state={state} aria-current={i === at ? "step" : undefined}>
+                <li
+                  key={i}
+                  data-state={state}
+                  data-refused={lines.some((l) => !l.ok) || undefined}
+                  aria-current={i === at ? "step" : undefined}
+                >
                   <h2>{s.title}</h2>
                   {i <= at && <p>{s.text}</p>}
                   {lines.length > 0 && (
