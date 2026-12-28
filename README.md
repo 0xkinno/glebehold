@@ -20,7 +20,7 @@ Members vote, the office moves, and the old key stops working.
 |---|---|
 | Live, with nothing to install | [glebehold.vercel.app](https://glebehold.vercel.app) |
 | See a whole handover in twelve seconds, then run it live | [/handover](https://glebehold.vercel.app/handover) |
-| Check every claim from a terminal, no keys | `npm install && npm run judge` |
+| Run a handover and ten attacks from a terminal, no keys | `npm install && npm run judge` |
 | Registry, founds every club from one fixed code hash | <!--link:registry-->[`CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN`](https://stellar.expert/explorer/testnet/contract/CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN)<!--/--> |
 | Grant desk, a second contract that asks for the office | <!--link:desk-->[`CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC`](https://stellar.expert/explorer/testnet/contract/CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC)<!--/--> |
 
