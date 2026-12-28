@@ -23,7 +23,7 @@ A 2-of-3 shared account needs two of its three signers to change who signs. Lose
 | The treasurer stops answering | Ordinary shared account | Glebehold |
 |---|---|---|
 | Who can replace them | Whoever holds enough of the old keys | More than half of the members |
-| What they must sign | The change, if they hold a key it needs | **Nothing** |
+| What the old treasurer must sign | The change, if they hold a key it needs | **Nothing** |
 | Their old key | Works until it is taken off | From the deciding vote on: <!--link:held-->[refused](https://stellar.expert/explorer/testnet/tx/7a978bffb5881c67ce97d794617ccb66f158747881ed4f5bb57095a2971355cc)<!--/--> |
 | The roofer | Waits | Gets 90 USDC from the new treasurer: <!--link:paid-->[paid](https://stellar.expert/explorer/testnet/tx/ec4ddee606df7b7daf5da5fbcde59969fafb614abe7c2778b47438525821a64e)<!--/--> |
 | Other apps that trusted them | Each one has to be told | Need no change: <!--link:desk_refused-->[the old one is refused](https://stellar.expert/explorer/testnet/tx/8ecd3d2ea3678948a4aee07d6bbd0119212dd95d6f0a7b18ed21d8e5f4a94c70)<!--/--> |
