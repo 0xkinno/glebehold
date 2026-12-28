@@ -409,6 +409,9 @@ function Body({ address, name }: { address: string; name(a: string): string }) {
   );
 }
 
+/** Seconds the network's clock may trail the browser's. */
+const LEDGER_LAG = 8;
+
 function Motion({
   m,
   s,
@@ -431,7 +434,9 @@ function Motion({
   const election = m.business.tag === "Elect" || m.business.tag === "ElectAdjourned";
   const at = motionStatus(m, s.rules, now),
     open = at === "notice";
-  const canFinish = at === "carried" && (!election || m.business.values[1] === actor);
+  // A transaction is checked against the last closed ledger, a few seconds behind this clock.
+  const ready = at === "carried" && motionStatus(m, s.rules, now - LEDGER_LAG) === "carried";
+  const canFinish = ready && (!election || m.business.values[1] === actor);
   return (
     <li data-at={at}>
       <p>
