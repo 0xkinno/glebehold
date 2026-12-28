@@ -10,7 +10,7 @@
 
 ## Bugs planted by machine
 
-cargo-mutants made 393 small changes to the club contract and the grant desk. 25 did not compile. Of the other 368, the tests catch <!--fact:mutants-->360 of 368<!--/-->. Four of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
+cargo-mutants made 405 small changes to the club contract and the grant desk. 26 did not compile. Of the other 379, the tests catch <!--fact:mutants-->370 of 379<!--/-->. Three of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
 
 Earlier runs missed more. We wrote `contracts/glebehold/src/edges.rs` and part of the grant desk's tests for those. What is left:
 
@@ -20,6 +20,7 @@ Earlier runs missed more. We wrote `contracts/glebehold/src/edges.rs` and part o
 | `members`: `<` to `<=` in the loop's length test | Reads one more page and takes nothing from it. Same answer |
 | `take_office`: `>` to `>=` when asking whether a newer vote expelled the person | An election and an expulsion are different motions, so their numbers are never equal. Same answer |
 | `enact`: `<` to `<=` when an expulsion asks whether a newer vote gave out the seat | The same: the two numbers are never equal. Same answer |
+| `enact`: `<` to `<=` when an expulsion asks whether an election that chose the person is older | The same: the two numbers are never equal. Same answer |
 | `held`: `>` to `>=` when asking whether the vote has already been used | A used vote either seated the person it names, whom the hold never touches, or left the seat empty. Same answer |
 | `MIN_ADJOURNED`: `+ 1` to `- 1` or `* 1`, testnet build only | The longer notice must already be longer than the notice, which has its own minimum. Same answer |
 | Grant desk, `take_back`: `>` to `>=` before returning what is left | Sends nothing, as a transfer of zero. Same balances |

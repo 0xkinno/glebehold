@@ -170,7 +170,7 @@ That makes new accounts on testnet, runs a whole handover, sends ten attacks and
 |---|---|
 | Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->100<!--/--> |
 | Bugs planted on purpose and caught | <!--fact:planted_bugs-->47 of 47<!--/--> |
-| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->360 of 368<!--/--> |
+| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->370 of 379<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->25 of 25<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.8%<!--/--> |
 | Founding a club of five, once | <!--fact:cost_found-->1.05 XLM<!--/--> |
