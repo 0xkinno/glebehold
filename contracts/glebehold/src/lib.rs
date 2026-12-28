@@ -10,14 +10,27 @@ use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
-    symbol_short, token, Address, Env, Symbol, TryFromVal, Val, Vec,
+    symbol_short, token, Address, Env, String, Symbol, TryFromVal, Val, Vec,
 };
 
 mod test;
+mod depth;
 
 const DAY: u32 = 17_280;
 const MAX_OFFICES: u32 = 7;
 const MAX_MEMBERS: u32 = 200;
+/// Founding writes one entry for each member in a single transaction. More can
+/// be admitted by vote afterwards, up to MAX_MEMBERS.
+const MAX_FOUNDERS: u32 = 50;
+const PAGE: u64 = 50;
+const MAX_NAME: u32 = 64;
+/// Ten years. Keeps every sum of times far from overflow.
+const MAX_SPAN: u64 = 315_360_000;
+/// The shortest notice a body may choose, so a vote cannot be sprung on people.
+#[cfg(feature = "mainnet")]
+pub const MIN_NOTICE: u64 = 259_200; // three days
+#[cfg(not(feature = "mainnet"))]
+pub const MIN_NOTICE: u64 = 30; // seconds, so a handover can be watched
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -46,6 +59,7 @@ pub enum Error {
     LastMembers = 22,
     Superseded = 23,
     NeedsTwo = 24,
+    EmptySeat = 25,
 }
 
 /// The rules agreed at founding. Only a carried motion can change a mandate.
@@ -116,6 +130,16 @@ pub struct Motion {
 
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Member {
+    /// Given once and never reused. Also the number in a member's dues address.
+    pub number: u64,
+    pub who: Address,
+    /// When they were admitted. 0 for founders.
+    pub since: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spent {
     pub start: u64,
     pub total: i128,
@@ -123,6 +147,7 @@ pub struct Spent {
 
 #[contracttype]
 pub enum Key {
+    Name,
     Rules,
     Offices,
     Roll,
@@ -133,6 +158,10 @@ pub enum Key {
     /// The newest motion that settled this office.
     Settled(Symbol),
     Member(Address),
+    /// The last member number given out.
+    Numbers,
+    /// Up to PAGE members in order of number, so the roll can be read whole.
+    Page(u64),
     Motion(u32),
     Vote(u32, Address),
     Permitted(Address),
@@ -148,7 +177,12 @@ pub struct Carried { #[topic] pub motion: u32 }
 pub struct Seated { #[topic] pub office: Symbol, pub holder: Address, pub until: u64 }
 #[contractevent(topics = ["vacated"])]
 pub struct Vacated { #[topic] pub office: Symbol }
-/// Written by `__check_auth`: which offices answered for this authorization.
+#[contractevent(topics = ["admitted"])]
+pub struct Admitted { #[topic] pub number: u64, pub who: Address }
+#[contractevent(topics = ["expelled"])]
+pub struct Expelled { #[topic] pub number: u64, pub who: Address }
+/// Written by `__check_auth`: the offices the network verified for this
+/// authorization. Not "everyone who signed": whoever submits can strip a name.
 #[contractevent(topics = ["acted"])]
 pub struct Acted { pub offices: Vec<Symbol>, pub amount: i128 }
 
@@ -160,6 +194,7 @@ impl Glebehold {
     /// Founding: the rules, the offices, the first roll and who sits first.
     pub fn __constructor(
         env: Env,
+        name: String,
         rules: Rules,
         offices: Vec<Office>,
         members: Vec<Address>,
@@ -167,34 +202,39 @@ impl Glebehold {
     ) -> Result<(), Error> {
         if rules.quorum_bps == 0
             || rules.quorum_bps > 10_000
-            || rules.notice == 0
-            || rules.window == 0
-            || rules.term == 0
-            || rules.period == 0
+            || rules.notice < MIN_NOTICE
+            || rules.notice > MAX_SPAN
+            || !(1..=MAX_SPAN).contains(&rules.window)
+            || !(1..=MAX_SPAN).contains(&rules.term)
+            || !(1..=MAX_SPAN).contains(&rules.period)
+            || name.is_empty()
+            || name.len() > MAX_NAME
             || rules.joint_limit < 0
             || offices.is_empty()
             || offices.len() > MAX_OFFICES
             || members.len() < 3
-            || members.len() > MAX_MEMBERS
+            || members.len() > MAX_FOUNDERS
         {
             return Err(Error::BadRules);
         }
+        for (i, o) in offices.iter().enumerate() {
+            if o.per_payment < 0
+                || o.per_period < 0
+                || offices.iter().skip(i + 1).any(|x| x.name == o.name)
+            {
+                return Err(Error::BadRules);
+            }
+        }
         let now = env.ledger().timestamp();
         let store = env.storage().instance();
+        store.set(&Key::Name, &name);
         store.set(&Key::Rules, &rules);
         store.set(&Key::Offices, &offices);
         store.set(&Key::Motions, &0u32);
-        let mut roll = 0u32;
+        // since 0, so founders may vote on a motion opened in this very ledger.
         for m in members.iter() {
-            let key = Key::Member(m);
-            if env.storage().persistent().has(&key) {
-                return Err(Error::AlreadyMember);
-            }
-            // 0 so that founders may vote on a motion opened in this ledger.
-            env.storage().persistent().set(&key, &0u64);
-            roll += 1;
+            enrol(&env, &m, 0)?;
         }
-        store.set(&Key::Roll, &roll);
         for (name, holder) in first.iter() {
             office(&env, &name)?;
             seat(&env, &name, &holder, now + rules.term);
@@ -213,7 +253,7 @@ impl Glebehold {
                 office(&env, o)?;
             }
             Business::Admit(a) => {
-                if env.storage().persistent().has(&Key::Member(a.clone())) {
+                if member_of(&env, a).is_some() {
                     return Err(Error::AlreadyMember);
                 }
             }
@@ -242,7 +282,7 @@ impl Glebehold {
 
     pub fn vote(env: Env, member: Address, id: u32, aye: bool) -> Result<(), Error> {
         member.require_auth();
-        let since = joined(&env, &member)?;
+        let since = joined(&env, &member)?.since;
         let mut m = motion(&env, id)?;
         // Someone admitted after the motion opened cannot swing it.
         if since != 0 && since >= m.opened {
@@ -278,6 +318,33 @@ impl Glebehold {
         Ok(())
     }
 
+    /// Give up an office. The seat is empty at once; nobody has to agree.
+    pub fn resign(env: Env, office: Symbol) -> Result<(), Error> {
+        let s = sitting(&env, &office).ok_or(Error::EmptySeat)?;
+        s.holder.require_auth();
+        env.storage().persistent().remove(&Key::Seat(office.clone()));
+        Vacated { office }.publish(&env);
+        Ok(())
+    }
+
+    /// Anyone may pay to keep the body's records live on the network.
+    pub fn extend(env: Env) {
+        env.storage().instance().extend_ttl(30 * DAY, 120 * DAY);
+        let pers = env.storage().persistent();
+        for o in Self::offices(env.clone()).iter() {
+            for key in [Key::Seat(o.name.clone()), Key::Settled(o.name.clone())] {
+                if pers.has(&key) {
+                    pers.extend_ttl(&key, 30 * DAY, 120 * DAY);
+                }
+            }
+        }
+        for n in 0..=(last_number(&env) / PAGE) {
+            if pers.has(&Key::Page(n)) {
+                pers.extend_ttl(&Key::Page(n), 30 * DAY, 120 * DAY);
+            }
+        }
+    }
+
     /// Anyone may put a carried motion into effect. It needs no officer.
     pub fn enact(env: Env, id: u32) -> Result<(), Error> {
         let mut m = carried(&env, id)?;
@@ -294,23 +361,22 @@ impl Glebehold {
                 Vacated { office: name }.publish(&env);
             }
             Business::Admit(who) => {
-                let roll: u32 = inst.get(&Key::Roll).unwrap_or(0);
-                if pers.has(&Key::Member(who.clone())) {
-                    return Err(Error::AlreadyMember);
-                }
-                if roll >= MAX_MEMBERS {
-                    return Err(Error::BadRules);
-                }
-                pers.set(&Key::Member(who), &env.ledger().timestamp());
-                inst.set(&Key::Roll, &(roll + 1));
+                enrol(&env, &who, env.ledger().timestamp())?;
             }
             Business::Expel(who) => {
-                joined(&env, &who)?;
+                let gone = joined(&env, &who)?;
                 let roll: u32 = inst.get(&Key::Roll).unwrap_or(0);
                 if roll <= 3 {
                     return Err(Error::LastMembers);
                 }
-                pers.remove(&Key::Member(who));
+                let page = Key::Page((gone.number - 1) / PAGE);
+                let mut list: Vec<Member> = pers.get(&page).unwrap();
+                if let Some(i) = list.iter().position(|m| m.number == gone.number) {
+                    list.remove(i as u32);
+                }
+                pers.set(&page, &list);
+                pers.remove(&Key::Member(who.clone()));
+                Expelled { number: gone.number, who }.publish(&env);
                 inst.set(&Key::Roll, &(roll - 1));
             }
             Business::Spend(to, amount) => {
@@ -346,14 +412,49 @@ impl Glebehold {
 
     // ---- views ----
 
+    pub fn name(env: Env) -> String { env.storage().instance().get(&Key::Name).unwrap() }
     pub fn rules(env: Env) -> Rules { rules(&env) }
     pub fn offices(env: Env) -> Vec<Office> {
         env.storage().instance().get(&Key::Offices).unwrap()
     }
     pub fn seat(env: Env, office: Symbol) -> Option<Seat> { sitting(&env, &office) }
     pub fn roll(env: Env) -> u32 { env.storage().instance().get(&Key::Roll).unwrap_or(0) }
-    pub fn is_member(env: Env, who: Address) -> bool {
-        env.storage().persistent().has(&Key::Member(who))
+    pub fn is_member(env: Env, who: Address) -> bool { member_of(&env, &who).is_some() }
+    pub fn member_number(env: Env, who: Address) -> Option<u64> {
+        member_of(&env, &who).map(|m| m.number)
+    }
+    /// Members whose number is `start` or later, in order, at most `limit`.
+    pub fn members(env: Env, start: u64, limit: u32) -> Vec<Member> {
+        let mut out = Vec::new(&env);
+        let first = start.max(1);
+        let mut page = (first - 1) / PAGE;
+        while page * PAGE < last_number(&env) && out.len() < limit {
+            let list: Option<Vec<Member>> = env.storage().persistent().get(&Key::Page(page));
+            for m in list.unwrap_or(Vec::new(&env)).iter() {
+                if m.number >= first && out.len() < limit {
+                    out.push_back(m);
+                }
+            }
+            page += 1;
+        }
+        out
+    }
+    /// The minute book: motions numbered `start` or later, at most `limit`.
+    pub fn minutes(env: Env, start: u32, limit: u32) -> Vec<(u32, Motion)> {
+        let mut out = Vec::new(&env);
+        let first = start.max(1);
+        let last = Self::motions(env.clone()).min(first.saturating_add(limit).saturating_sub(1));
+        for id in first..=last {
+            if let Ok(m) = motion(&env, id) {
+                out.push_back((id, m));
+            }
+        }
+        out
+    }
+    /// What has been moved in this period: by an office alone, or by two (`None`).
+    pub fn spent(env: Env, office: Option<Symbol>) -> Spent {
+        let key = office.map(Key::Used).unwrap_or(Key::Joint);
+        fresh(&env, &key, rules(&env).period)
     }
     pub fn motions(env: Env) -> u32 { env.storage().instance().get(&Key::Motions).unwrap_or(0) }
     pub fn motion(env: Env, id: u32) -> Result<Motion, Error> { motion(&env, id) }
@@ -407,8 +508,12 @@ impl CustomAccountInterface for Glebehold {
             if c.contract == me {
                 return Err(Error::NotForOfficers);
             }
+            // On any token, an allowance would go on working after the seat moves.
+            if c.fn_name == symbol_short!("approve") {
+                return Err(Error::StandingPower);
+            }
             if c.contract == r.coin {
-                // An allowance or a burn would outlive or escape the mandate.
+                // A burn or a clawback is not a payment.
                 if c.fn_name != symbol_short!("transfer") {
                     return Err(Error::StandingPower);
                 }
@@ -447,6 +552,10 @@ impl CustomAccountInterface for Glebehold {
         for o in acting.iter() {
             names.push_back(o.name);
         }
+        env.storage().instance().extend_ttl(30 * DAY, 120 * DAY);
+        for name in names.iter() {
+            env.storage().persistent().extend_ttl(&Key::Seat(name), 30 * DAY, 120 * DAY);
+        }
         Acted { offices: names, amount: total }.publish(&env);
         Ok(())
     }
@@ -465,12 +574,8 @@ fn one_signature(env: &Env, r: &Rules, acting: &Vec<Office>, amount: i128) -> Re
 }
 
 fn spend(env: &Env, key: &Key, period: u64, limit: i128, amount: i128, e: Error) -> Result<(), Error> {
-    let now = env.ledger().timestamp();
     let store = env.storage().persistent();
-    let mut s: Spent = store.get(key).unwrap_or(Spent { start: now, total: 0 });
-    if now >= s.start + period {
-        s = Spent { start: now, total: 0 };
-    }
+    let mut s = fresh(env, key, period);
     s.total = s.total.checked_add(amount).ok_or(Error::BadAmount)?;
     if s.total > limit {
         return Err(e);
@@ -478,6 +583,13 @@ fn spend(env: &Env, key: &Key, period: u64, limit: i128, amount: i128, e: Error)
     store.set(key, &s);
     store.extend_ttl(key, 30 * DAY, 120 * DAY);
     Ok(())
+}
+
+/// The running total for this period, or a new one if the last has ended.
+fn fresh(env: &Env, key: &Key, period: u64) -> Spent {
+    let now = env.ledger().timestamp();
+    let s: Option<Spent> = env.storage().persistent().get(key);
+    s.filter(|s| now < s.start + period).unwrap_or(Spent { start: now, total: 0 })
 }
 
 fn arg<T: TryFromVal<Env, Val>>(env: &Env, args: &Vec<Val>, i: u32) -> Result<T, Error> {
@@ -518,11 +630,39 @@ fn settle(env: &Env, name: &Symbol, id: u32) -> Result<(), Error> {
     Ok(())
 }
 
-fn joined(env: &Env, who: &Address) -> Result<u64, Error> {
-    let key = Key::Member(who.clone());
-    let at: u64 = env.storage().persistent().get(&key).ok_or(Error::NotAMember)?;
-    env.storage().persistent().extend_ttl(&key, 30 * DAY, 120 * DAY);
-    Ok(at)
+fn member_of(env: &Env, who: &Address) -> Option<Member> {
+    env.storage().persistent().get(&Key::Member(who.clone()))
+}
+
+fn last_number(env: &Env) -> u64 { env.storage().instance().get(&Key::Numbers).unwrap_or(0) }
+
+fn joined(env: &Env, who: &Address) -> Result<Member, Error> {
+    let m = member_of(env, who).ok_or(Error::NotAMember)?;
+    env.storage().persistent().extend_ttl(&Key::Member(who.clone()), 30 * DAY, 120 * DAY);
+    Ok(m)
+}
+
+fn enrol(env: &Env, who: &Address, since: u64) -> Result<(), Error> {
+    if member_of(env, who).is_some() {
+        return Err(Error::AlreadyMember);
+    }
+    let inst = env.storage().instance();
+    let pers = env.storage().persistent();
+    let roll: u32 = inst.get(&Key::Roll).unwrap_or(0);
+    if roll >= MAX_MEMBERS {
+        return Err(Error::BadRules);
+    }
+    let number = last_number(env) + 1;
+    let m = Member { number, who: who.clone(), since };
+    let page = Key::Page((number - 1) / PAGE);
+    let mut list: Vec<Member> = pers.get(&page).unwrap_or(Vec::new(env));
+    list.push_back(m.clone());
+    pers.set(&page, &list);
+    pers.set(&Key::Member(who.clone()), &m);
+    inst.set(&Key::Numbers, &number);
+    inst.set(&Key::Roll, &(roll + 1));
+    Admitted { number, who: who.clone() }.publish(env);
+    Ok(())
 }
 
 fn permitted(env: &Env, c: &Address) -> bool {

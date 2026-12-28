@@ -1,0 +1,162 @@
+// Talking to Stellar: accounts, sending, waiting, reading. Runs in Node and in the browser.
+import {
+  Account, Address, Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder,
+  nativeToScVal, rpc, scValToNative, xdr,
+} from "./sdk.mjs";
+
+export const TESTNET = {
+  name: "testnet",
+  passphrase: Networks.TESTNET,
+  rpc: "https://soroban-testnet.stellar.org",
+  horizon: "https://horizon-testnet.stellar.org",
+  friendbot: "https://friendbot.stellar.org",
+  explorer: "https://stellar.expert/explorer/testnet",
+  usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+};
+export const UNIT = 10_000_000n; // USDC on Stellar has seven decimals
+
+/** "12.5" -> 125000000n. Refuses anything it would have to round. */
+export function units(text) {
+  const m = /^(\d+)(?:\.(\d{1,7}))?$/.exec(String(text).trim());
+  if (!m) throw new Error("Enter an amount like 40 or 40.50");
+  return BigInt(m[1]) * UNIT + BigInt((m[2] ?? "").padEnd(7, "0"));
+}
+export function money(value) {
+  const v = BigInt(value), sign = v < 0n ? "-" : "", a = v < 0n ? -v : v;
+  const cents = (a % UNIT).toString().padStart(7, "0").replace(/0+$/, "");
+  const whole = (a / UNIT).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return sign + whole + (cents ? "." + cents.padEnd(2, "0") : "");
+}
+
+export const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+export const unhex = (text) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export class Chain {
+  constructor(net = TESTNET) {
+    this.net = net;
+    this.rpc = new rpc.Server(net.rpc);
+    this.horizon = new Horizon.Server(net.horizon);
+    this.usdc = new Asset("USDC", net.usdcIssuer);
+    this.coin = this.usdc.contractId(net.passphrase);
+  }
+  link(hash) { return `${this.net.explorer}/tx/${hash}`; }
+
+  async friendbot(address) {
+    for (let i = 0; ; i++) {
+      const res = await fetch(`${this.net.friendbot}?addr=${encodeURIComponent(address)}`).catch(() => null);
+      if (res?.ok) break;
+      if (i === 4) throw new Error("The test network did not hand out test XLM. Try again in a minute.");
+      await pause(1500 * (i + 1));
+    }
+    await this.account(address);
+  }
+
+  /** The account as RPC sees it, waiting out the moment before a new one is visible. */
+  async account(address) {
+    for (let i = 0; ; i++) {
+      try { return await this.rpc.getAccount(address); }
+      catch (e) { if (i === 8) throw e; await pause(1000); }
+    }
+  }
+
+  async builder(source, fee = BASE_FEE) {
+    const a = await this.account(source);
+    return new TransactionBuilder(new Account(a.accountId(), a.sequenceNumber()), {
+      fee, networkPassphrase: this.net.passphrase,
+    }).setTimeout(120);
+  }
+
+  /** Send a signed transaction and wait. `mayFail` returns a failure instead of throwing it. */
+  async submit(tx, { mayFail = false } = {}) {
+    const hash = hex(tx.hash());
+    for (let i = 0; ; i++) {
+      const sent = await this.rpc.sendTransaction(tx);
+      if (sent.status === "PENDING" || sent.status === "DUPLICATE") break;
+      if (sent.status === "TRY_AGAIN_LATER" && i < 6) { await pause(2000); continue; }
+      throw new Error(`The network did not take the transaction: ${sent.errorResult?.result?.type ?? sent.status}`);
+    }
+    for (let i = 0; i < 60; i++) {
+      const got = await this.rpc.getTransaction(hash);
+      if (got.status === "SUCCESS") return { hash, ok: true, ledger: got.ledger, at: Number(got.createdAt), value: got.returnValue, got };
+      if (got.status === "FAILED") {
+        if (mayFail) return { hash, ok: false, ledger: got.ledger, at: Number(got.createdAt), got };
+        throw new Error(`Transaction ${hash} failed on the network`);
+      }
+      await pause(1000);
+    }
+    throw new Error(`Transaction ${hash} was not seen in a ledger within a minute`);
+  }
+
+  /** Classic operations, signed by every keypair given. The first one pays. */
+  async classic(ops, signers) {
+    const b = await this.builder(signers[0].publicKey(), String(Number(BASE_FEE) * 100));
+    for (const op of ops) b.addOperation(op);
+    const tx = b.build();
+    tx.sign(...signers);
+    return this.submit(tx);
+  }
+
+  /** One contract call where the source account is the only signer needed. */
+  async invoke(op, keypair, opts) {
+    const tx = (await this.builder(keypair.publicKey(), "10000")).addOperation(op).build();
+    const ready = await this.prepare(tx);
+    ready.sign(keypair);
+    return this.submit(ready, opts);
+  }
+
+  async prepare(tx) {
+    const sim = await this.rpc.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
+    return rpc.assembleTransaction(tx, sim).build();
+  }
+
+  /** Read a contract without signing anything. */
+  async read(contract, fn, args = []) {
+    const source = new Account(Keypair.random().publicKey(), "0");
+    const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
+      .setTimeout(60).addOperation(Operation.invokeContractFunction({ contract, function: fn, args })).build();
+    const sim = await this.rpc.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
+    return sim.result.retval;
+  }
+
+  async balance(address) {
+    return BigInt(scValToNative(await this.read(this.coin, "balance", [Address.fromString(address).toScVal()])));
+  }
+
+  transferOp(from, to, amount) {
+    return Operation.invokeContractFunction({
+      contract: this.coin, function: "transfer",
+      args: [Address.fromString(from).toScVal(), Address.fromString(to).toScVal(), nativeToScVal(amount, { type: "i128" })],
+    });
+  }
+
+  /** Buy Circle's test USDC with test XLM on the testnet market. */
+  async buyUsdc(keypair, amount, maxXlm = "5000") {
+    const text = money(amount).replace(/,/g, "");
+    return this.classic([
+      Operation.changeTrust({ asset: this.usdc }),
+      Operation.pathPaymentStrictReceive({
+        sendAsset: Asset.native(), sendMax: maxXlm, destination: keypair.publicKey(), destAsset: this.usdc, destAmount: text, path: [],
+      }),
+    ], [keypair]);
+  }
+}
+
+/** Turn a failed simulation into an error that carries the contract's own code. */
+export function refusal(sim) {
+  const text = String(sim.error ?? "The network refused this call");
+  const e = new Error(text.split("\n")[0]);
+  e.codes = codesIn(sim);
+  return e;
+}
+
+/** Every contract error code named in a simulation's text or in its diagnostic events. */
+export function codesIn(sim) {
+  const found = new Set();
+  for (const m of String(sim.error ?? "").matchAll(/Error\(Contract, #(\d+)\)/g)) found.add(Number(m[1]));
+  return [...found];
+}
+
+export { Address, Asset, Keypair, Operation, nativeToScVal, scValToNative, xdr };

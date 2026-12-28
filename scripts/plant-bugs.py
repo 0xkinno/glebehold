@@ -8,7 +8,8 @@ PATH = "contracts/glebehold/src/lib.rs"
 BUGS = [
     ("a term never ends", "env.ledger().timestamp() < s.until", "true || env.ledger().timestamp() < s.until"),
     ("signatures are not checked", "env.custom_account().delegate_auth(&p);", "let _ = &p;"),
-    ("officers may sign an allowance", 'c.fn_name != symbol_short!("transfer")', "false"),
+    ("officers may burn the money", 'c.fn_name != symbol_short!("transfer")', "false"),
+    ("officers may sign an allowance", 'c.fn_name == symbol_short!("approve")', "false"),
     ("a stranger may sign", "return Err(Error::NotInOffice);", ""),
     ("the limit is off by one", "amount <= o.per_payment", "amount <= o.per_payment + 1"),
     ("a late joiner may vote", "since != 0 && since >= m.opened", "false"),
@@ -18,6 +19,11 @@ BUGS = [
     ("another body's money counts as ours", "if from == me {", "if true {"),
     ("the joint limit is ignored", "if joint && total > 0", "if false"),
     ("no signer is needed", "if people.is_empty()", "if false"),
+    ("officers may act on the body itself", "if c.contract == me {", "if false {"),
+    ("anyone may empty a seat", "s.holder.require_auth();", ""),
+    ("a member number is used twice", "let number = last_number(env) + 1;", "let number = roll as u64 + 1;"),
+    ("a vote can be sprung", "rules.notice < MIN_NOTICE", "false"),
+    ("a period never resets", "now < s.start + period", "true"),
 ]
 original = open(PATH).read()
 missed = 0

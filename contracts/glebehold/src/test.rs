@@ -11,7 +11,8 @@ use soroban_sdk::xdr::{
     SorobanAuthorizationEntry, SorobanAuthorizedFunction, SorobanAuthorizedInvocation,
     SorobanCredentials, SorobanDelegateSignature, StringM, VecM, WriteXdr,
 };
-use soroban_sdk::{contract, contractimpl, vec, BytesN, IntoVal};
+pub use soroban_sdk::{vec, IntoVal};
+use soroban_sdk::{contract, contractimpl, BytesN};
 use std::vec::Vec as Std;
 
 /// A person's own wallet: one ed25519 key, checked for real.
@@ -33,22 +34,22 @@ impl CustomAccountInterface for Person {
 }
 
 #[derive(Clone)]
-struct P { key: SigningKey, addr: Address }
-struct Node<'a> { who: &'a P, nested: Std<Node<'a>>, body: Option<Address> }
+pub struct P { pub key: SigningKey, pub addr: Address }
+pub struct Node<'a> { pub who: &'a P, pub nested: Std<Node<'a>>, pub body: Option<Address> }
 
-struct World { env: Env, id: Address, coin: Address, p: Std<P>, clinic: Address, nonce: core::cell::Cell<i64> }
+pub struct World { pub env: Env, pub id: Address, pub coin: Address, pub p: Std<P>, pub clinic: Address, pub nonce: core::cell::Cell<i64> }
 
-const T0: u64 = 1_800_000_000;
-const NOTICE: u64 = 60;
-const TERM: u64 = 10_000;
+pub const T0: u64 = 1_800_000_000;
+pub const NOTICE: u64 = 60;
+pub const TERM: u64 = 10_000;
 
-fn person(env: &Env, n: u8) -> P {
+pub fn person(env: &Env, n: u8) -> P {
     let key = SigningKey::from_bytes(&[n; 32]);
     let pk = BytesN::from_array(env, &key.verifying_key().to_bytes());
     P { addr: env.register(Person, (pk,)), key }
 }
 
-fn found(env: &Env, coin: &Address, p: &[P], treasurer: &Address, chair: &Address) -> Address {
+pub fn found(env: &Env, coin: &Address, p: &[P], treasurer: &Address, chair: &Address) -> Address {
     let rules = Rules { coin: coin.clone(), notice: NOTICE, window: 600, quorum_bps: 5_000,
         term: TERM, period: 1_000, joint_limit: 1_000 };
     let offices = vec![env,
@@ -57,12 +58,12 @@ fn found(env: &Env, coin: &Address, p: &[P], treasurer: &Address, chair: &Addres
     let mut m = Vec::new(env);
     for x in p { m.push_back(x.addr.clone()); }
     let first = vec![env, (symbol_short!("treasurer"), treasurer.clone()), (symbol_short!("chair"), chair.clone())];
-    env.register(Glebehold, (rules, offices, m, first))
+    env.register(Glebehold, (String::from_str(env, "Club"), rules, offices, m, first))
 }
 
 /// p[0] treasurer, p[1] chair, p[2] to p[4] members, p[5] a stranger.
-fn world() -> World {
-    let env = Env::default();
+pub fn world() -> World { world_in(Env::default()) }
+pub fn world_in(env: Env) -> World {
     env.ledger().set_timestamp(T0);
     env.ledger().set_protocol_version(30);
     let coin = env.register_stellar_asset_contract_v2(Address::generate(&env)).address();
@@ -76,9 +77,9 @@ fn world() -> World {
 }
 
 impl World {
-    fn c(&self) -> GlebeholdClient<'_> { GlebeholdClient::new(&self.env, &self.id) }
-    fn bal(&self, a: &Address) -> i128 { TokenClient::new(&self.env, &self.coin).balance(a) }
-    fn invocation(&self, contract: &Address, f: &str, args: Vec<Val>) -> SorobanAuthorizedInvocation {
+    pub fn c(&self) -> GlebeholdClient<'_> { GlebeholdClient::new(&self.env, &self.id) }
+    pub fn bal(&self, a: &Address) -> i128 { TokenClient::new(&self.env, &self.coin).balance(a) }
+    pub fn invocation(&self, contract: &Address, f: &str, args: Vec<Val>) -> SorobanAuthorizedInvocation {
         SorobanAuthorizedInvocation {
             function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
                 contract_address: contract.clone().try_into().unwrap(),
@@ -89,7 +90,7 @@ impl World {
         }
     }
     /// What a wallet does: hash the preimage that names the body, sign it.
-    fn entry(&self, body: &Address, inv: SorobanAuthorizedInvocation, signers: Std<Node>) -> SorobanAuthorizationEntry {
+    pub fn entry(&self, body: &Address, inv: SorobanAuthorizedInvocation, signers: Std<Node>) -> SorobanAuthorizationEntry {
         let nonce = self.nonce.replace(self.nonce.get() + 1);
         let address: ScAddress = body.clone().try_into().unwrap();
         let pre = HashIdPreimage::SorobanAuthorizationWithAddress(HashIdPreimageSorobanAuthorizationWithAddress {
@@ -105,45 +106,45 @@ impl World {
             root_invocation: inv,
         }
     }
-    fn pay_args(&self, amount: i128) -> Vec<Val> { (self.id.clone(), self.clinic.clone(), amount).into_val(&self.env) }
-    fn signed(&self, amount: i128, who: &[&P]) -> SorobanAuthorizationEntry {
+    pub fn pay_args(&self, amount: i128) -> Vec<Val> { (self.id.clone(), self.clinic.clone(), amount).into_val(&self.env) }
+    pub fn signed(&self, amount: i128, who: &[&P]) -> SorobanAuthorizationEntry {
         self.entry(&self.id, self.invocation(&self.coin, "transfer", self.pay_args(amount)), who.iter().map(|w| solo(w)).collect())
     }
-    fn send(&self, amount: i128, e: SorobanAuthorizationEntry) -> bool {
+    pub fn send(&self, amount: i128, e: SorobanAuthorizationEntry) -> bool {
         self.env.set_auths(&[e]);
         let ok = TokenClient::new(&self.env, &self.coin).try_transfer(&self.id, &self.clinic, &amount).is_ok();
         self.env.set_auths(&[]);
         ok
     }
-    fn pay(&self, amount: i128, who: &[&P]) -> bool { self.send(amount, self.signed(amount, who)) }
+    pub fn pay(&self, amount: i128, who: &[&P]) -> bool { self.send(amount, self.signed(amount, who)) }
     /// The account's own reason, read from the host's diagnostic events.
-    fn why(&self, e: Error) -> bool {
+    pub fn why(&self, e: Error) -> bool {
         let log = std::format!("{:?}", self.env.host().get_diagnostic_events().unwrap());
         log.contains(&std::format!("Contract({})", e as u32))
     }
-    fn refused(&self, amount: i128, who: &[&P], e: Error) {
+    pub fn refused(&self, amount: i128, who: &[&P], e: Error) {
         let before = self.bal(&self.id);
         assert!(!self.pay(amount, who));
         assert!(self.why(e), "wanted {e:?}");
         assert_eq!(self.bal(&self.id), before);
     }
-    fn wait(&self, s: u64) { self.env.ledger().set_timestamp(self.env.ledger().timestamp() + s); }
-    fn carry(&self, b: Business, voters: &[usize]) -> u32 {
+    pub fn wait(&self, s: u64) { self.env.ledger().set_timestamp(self.env.ledger().timestamp() + s); }
+    pub fn carry(&self, b: Business, voters: &[usize]) -> u32 {
         self.env.mock_all_auths();
         let id = self.c().call(&self.p[2].addr, &b);
         for v in voters { self.c().vote(&self.p[*v].addr, &id, &true); }
         self.wait(NOTICE);
         id
     }
-    fn elect(&self, who: &P) {
+    pub fn elect(&self, who: &P) {
         let id = self.carry(Business::Elect(symbol_short!("treasurer"), who.addr.clone()), &[2, 3, 4]);
         self.c().take_office(&id);
         self.env.set_auths(&[]);
     }
 }
 
-fn solo<'a>(who: &'a P) -> Node<'a> { Node { who, nested: Std::new(), body: None } }
-fn nodes(hash: &[u8; 32], list: Std<Node>) -> VecM<SorobanDelegateSignature> {
+pub fn solo<'a>(who: &'a P) -> Node<'a> { Node { who, nested: Std::new(), body: None } }
+pub fn nodes(hash: &[u8; 32], list: Std<Node>) -> VecM<SorobanDelegateSignature> {
     let mut v: Std<SorobanDelegateSignature> = list.into_iter().map(|n| SorobanDelegateSignature {
         address: n.body.clone().unwrap_or(n.who.addr.clone()).try_into().unwrap(),
         signature: if n.body.is_some() { ScVal::Void } else {
