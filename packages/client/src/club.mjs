@@ -144,3 +144,13 @@ export async function clubsFrom(chain, registry, start = 1, limit = 50) {
 export const isClub = async (chain, registry, address) =>
   scValToNative(await chain.read(registry, "is_glebehold", [Address.fromString(address).toScVal()]));
 
+
+/** Where a motion stands, by the same arithmetic as the contract. `now` is in seconds. */
+export function motionStatus(m, rules, now) {
+  if (m.done) return "done";
+  const ends = Number(m.opened + rules.notice);
+  if (now >= ends + Number(rules.window)) return "lapsed";
+  const enough = (m.yes + m.no) * 10_000 >= m.roll * rules.quorum_bps && m.yes > m.no;
+  if (now < ends) return "notice";
+  return enough ? "carried" : "short";
+}

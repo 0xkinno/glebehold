@@ -22,14 +22,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export class Handover {
   /**
    * @param on      called with { step, label, hash, ok, at, why } for every transaction
-   * @param scale   1n for the full amounts; the unattended runs use a tenth
+   * @param newcomer  someone to sit as the new treasurer instead of Mateo: { name, address, sign }
    */
-  constructor(chain, registry, { on = () => {}, notice = 45, fund = 500n * UNIT, clinic = 40n * UNIT, roofer = 90n * UNIT } = {}) {
+  constructor(chain, registry, { on = () => {}, notice = 45, fund = 500n * UNIT, clinic = 40n * UNIT, roofer = 90n * UNIT, newcomer = null } = {}) {
     Object.assign(this, { chain, registry, on, notice, fund, bills: { clinic, roofer }, log: [] });
     this.people = Object.fromEntries(CAST.map((c) => {
       const keypair = Keypair.random();
       return [c.key, { ...c, keypair, address: keypair.publicKey() }];
     }));
+    if (newcomer) this.people.mateo = { key: "mateo", ...newcomer };
     this.fee = Keypair.random();
     this.clinic = Keypair.random();
     this.roofer = Keypair.random();
@@ -45,7 +46,7 @@ export class Handover {
   async setup() {
     const { chain, people } = this;
     await chain.friendbot(this.fee.publicKey());
-    const everyone = [...Object.values(people).map((p) => p.keypair), this.clinic, this.roofer];
+    const everyone = [...Object.values(people).flatMap((p) => p.keypair ?? []), this.clinic, this.roofer];
     const amount = (this.fund / UNIT).toString();
     this.note(1, "Five members and two suppliers get accounts", await chain.classic([
       ...everyone.map((k) => Operation.createAccount({ destination: k.publicKey(), startingBalance: "20" })),
@@ -66,7 +67,7 @@ export class Handover {
     this.note(1, "Money goes in", await chain.invoke(chain.transferOp(this.fee.publicKey(), this.club.address, this.fund), this.fee));
   }
 
-  officer(key) { const p = this.people[key]; return { address: p.address, keypair: p.keypair }; }
+  officer(key) { const { address, keypair, sign } = this.people[key]; return { address, ...(keypair ? { keypair } : { sign }) }; }
 
   /** 2. The treasurer pays a bill alone. */
   async payClinic() {
@@ -82,7 +83,7 @@ export class Handover {
     const { lucia, mateo, ines, daniel } = this.people;
     const r = await this.club.callMotion(lucia, motion.elect("treasurer", mateo.address));
     this.motion = r.id;
-    this.note(5, "Lucía calls a vote: Mateo for treasurer", r);
+    this.note(5, `Lucía calls a vote: ${mateo.name === "You" ? "you" : mateo.name} for treasurer`, r);
     this.opened = r.at;
     await Promise.all([lucia, ines, daniel].map(async (p) =>
       this.note(5, `${p.name} votes yes`, await this.club.vote(p, this.motion, true))));
@@ -100,10 +101,14 @@ export class Handover {
   }
   /** 6. Mateo signs for the seat as soon as the notice is over. */
   async accept(tick) {
-    return this.note(6, "Mateo takes the treasurer's seat",
-      await this.whenCarried(() => this.club.takeOffice(this.people.mateo, this.motion), tick));
+    return this.note(6, `${this.people.mateo.name} ${this.people.mateo.name === "You" ? "take" : "takes"} the treasurer's seat`,
+      await this.whenCarried(() => this.club.takeOffice(this.people.mateo, this.motion, { payer: this.fee }), tick));
   }
-  honest() { return { to: this.roofer.publicKey(), amount: UNIT, officers: [this.officer("mateo")] }; }
+  /** A payment that would work now. With a newcomer it is the other two officers', so no device has to ask twice. */
+  honest() {
+    const officers = this.people.mateo.keypair ? [this.officer("mateo")] : [this.officer("daniel"), this.officer("lucia")];
+    return { to: this.roofer.publicKey(), amount: UNIT, officers };
+  }
   /** 7. The last treasurer's key, tried again on the open network. */
   async tryOldKey() {
     const op = this.chain.transferOp(this.club.address, this.roofer.publicKey(), UNIT);
@@ -116,7 +121,7 @@ export class Handover {
   }
   /** 8. The new treasurer pays the bill that was waiting. */
   async payRoofer() {
-    return this.note(8, "Mateo pays the roofer", await this.club.pay(this.roofer.publicKey(), this.bills.roofer, [this.officer("mateo")], this.fee));
+    return this.note(8, `${this.people.mateo.name} ${this.people.mateo.name === "You" ? "pay" : "pays"} the roofer`, await this.club.pay(this.roofer.publicKey(), this.bills.roofer, [this.officer("mateo")], this.fee));
   }
 
   /** What the network says at the end, read back rather than remembered. */

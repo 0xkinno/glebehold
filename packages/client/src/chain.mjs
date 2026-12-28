@@ -32,10 +32,35 @@ export const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2
 export const unhex = (text) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** The public RPC refuses bursts. Ask at most four things at once, and ask again when it is busy. */
+function patient(server) {
+  let running = 0;
+  const queue = [];
+  const slot = () => (running < 4 ? (running++, Promise.resolve()) : new Promise((r) => queue.push(r)));
+  const free = () => { const next = queue.shift(); next ? next() : running--; };
+  const busy = (text) => /queue full|retry later|too many|429|50[234]|fetch failed|network error/i.test(text ?? "");
+  for (const name of ["simulateTransaction", "getTransaction", "getLedgerEntries", "getLatestLedger", "getEvents"]) {
+    const ask = server[name].bind(server);
+    server[name] = async (...args) => {
+      await slot();
+      try {
+        for (let i = 0; ; i++) {
+          try {
+            const got = await ask(...args);
+            if (i === 7 || !busy(got?.error)) return got;
+          } catch (e) { if (i === 7 || !busy(e.message)) throw e; }
+          await pause(400 * 2 ** Math.min(i, 4) + Math.random() * 300);
+        }
+      } finally { free(); }
+    };
+  }
+  return server;
+}
+
 export class Chain {
   constructor(net = TESTNET) {
     this.net = net;
-    this.rpc = new rpc.Server(net.rpc);
+    this.rpc = patient(new rpc.Server(net.rpc));
     this.horizon = new Horizon.Server(net.horizon);
     this.usdc = new Asset("USDC", net.usdcIssuer);
     this.coin = this.usdc.contractId(net.passphrase);

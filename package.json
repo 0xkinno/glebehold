@@ -1,0 +1,17 @@
+{
+  "name": "glebehold-workspace",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "workspaces": ["packages/client", "app"],
+  "scripts": {
+    "start": "npm run dev -w app",
+    "build": "npm run build -w app",
+    "test": "npm test -w glebehold-client",
+    "judge": "node scripts/judge.mjs",
+    "verify": "node scripts/verify.mjs",
+    "loop": "node scripts/loop.mjs",
+    "facts": "node scripts/facts.mjs"
+  }
+}
