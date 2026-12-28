@@ -69,8 +69,8 @@ function quiet(motions, rules) {
 
 test("an open vote cannot be buried under later ones", async () => {
   const now = BigInt(Math.floor(Date.now() / 1000));
-  const rules = { notice: 100n, window: 100n };
-  const at = (opened) => ({ opened, yes: 0, no: 0, roll: 5, done: false });
+  const rules = { notice: 100n, adjourned_notice: 200n, window: 100n };
+  const at = (opened) => ({ opened, yes: 0, no: 0, roll: 5, done: false, business: { tag: "Admit" } });
   const list = [];
   for (let id = 1; id <= 90; id++) list.push([id, at(id < 20 ? now - 5_000n : now - 50n)]);
   const { minutes } = await quiet(list, rules).state();
@@ -83,10 +83,17 @@ test("an open vote cannot be buried under later ones", async () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("one yes alone does not carry", () => {
-  const rules = { notice: 10n, window: 100n, quorum_bps: 1 };
-  assert.equal(motionStatus({ opened: 0n, yes: 1, no: 0, roll: 5, done: false }, rules, 20), "short");
-  assert.equal(motionStatus({ opened: 0n, yes: 2, no: 1, roll: 5, done: false }, rules, 20), "carried");
+test("each kind of vote carries by its own rule", () => {
+  const rules = { notice: 10n, adjourned_notice: 50n, window: 100n, quorum_bps: 5_000 };
+  const at = (tag, yes, no, now = 60) =>
+    motionStatus({ opened: 0n, yes, no, roll: 5, done: false, business: { tag } }, rules, now);
+  assert.equal(at("Elect", 1, 0), "short", "one yes never carries");
+  assert.equal(at("Elect", 2, 0), "short", "too few voted");
+  assert.equal(at("Elect", 2, 1), "carried");
+  assert.equal(at("Spend", 2, 1), "short", "money needs more than half of everyone");
+  assert.equal(at("Spend", 3, 0), "carried");
+  assert.equal(at("ElectAdjourned", 2, 0), "carried", "an empty seat needs no quorum");
+  assert.equal(at("ElectAdjourned", 2, 0, 20), "notice", "but waits longer");
 });
 
 test("a club in the tree is signed for by its own officers", async () => {
