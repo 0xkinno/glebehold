@@ -87,16 +87,21 @@ export class Handover {
     await Promise.all([lucia, ines, daniel].map(async (p) =>
       this.note(5, `${p.name} votes yes`, await this.club.vote(p, this.motion, true))));
   }
-  /** 6. Mateo signs for the seat as soon as the notice is over. */
-  async accept(tick = () => {}) {
+  /** Keep trying until the notice has run out on the network's own clock. */
+  async whenCarried(attempt, tick = () => {}) {
     for (let i = 0; ; i++) {
-      try { return this.note(6, "Mateo takes the treasurer's seat", await this.club.takeOffice(this.people.mateo, this.motion)); }
+      try { return await attempt(); }
       catch (e) {
         if (clubReason(e, this.club.address)?.name !== "NoticeRunning" || i > 240) throw e;
         tick();
         await wait(1500);
       }
     }
+  }
+  /** 6. Mateo signs for the seat as soon as the notice is over. */
+  async accept(tick) {
+    return this.note(6, "Mateo takes the treasurer's seat",
+      await this.whenCarried(() => this.club.takeOffice(this.people.mateo, this.motion), tick));
   }
   honest() { return { to: this.roofer.publicKey(), amount: UNIT, officers: [this.officer("mateo")] }; }
   /** 7. The last treasurer's key, tried again on the open network. */

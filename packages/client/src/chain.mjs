@@ -132,6 +132,14 @@ export class Chain {
     });
   }
 
+  approveOp(from, spender, amount, untilLedger) {
+    return Operation.invokeContractFunction({
+      contract: this.coin, function: "approve",
+      args: [Address.fromString(from).toScVal(), Address.fromString(spender).toScVal(),
+        nativeToScVal(amount, { type: "i128" }), nativeToScVal(untilLedger, { type: "u32" })],
+    });
+  }
+
   /** Buy Circle's test USDC with test XLM on the testnet market. */
   async buyUsdc(keypair, amount, maxXlm = "5000") {
     const text = money(amount).replace(/,/g, "");

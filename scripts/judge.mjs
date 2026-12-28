@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// npm run judge: a whole handover, eight attacks and one comparison, on testnet,
+// from accounts made a moment ago. No keys, no wallet. Exits non-zero if any check fails.
+import { readFileSync } from "node:fs";
+import { ATTACKS, Attacks, Chain, Handover, UNIT, money, twoOfThree } from "../packages/client/src/index.mjs";
+
+const { registry } = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
+const chain = new Chain();
+const started = Date.now();
+let passed = 0, failed = 0;
+const row = (ok, text, link = "") => { ok ? passed++ : failed++; console.log(`${ok ? "PASS" : "FAIL"}  ${text}${link && `\n      ${link}`}`); };
+
+console.log("Everything below happens on Stellar testnet. It takes about two minutes.\n");
+const h = new Handover(chain, registry, {
+  notice: 30, fund: 200n * UNIT, clinic: 4n * UNIT, roofer: 9n * UNIT,
+  on: (l) => { if (l.ok) row(true, l.label, chain.link(l.hash)); },
+});
+try {
+  await h.setup();
+  await h.payClinic();
+  await h.signEarly();
+  const attacks = new Attacks(h);
+  await h.vote();
+  const compare = twoOfThree(chain, h.people.victor.keypair);
+  await attacks.admitLate();
+  await h.accept();
+  for (const a of ATTACKS) {
+    try {
+      const r = await attacks.run(a.key);
+      row(!r.ok && r.why?.name === a.want, `refused: ${a.title.toLowerCase()} (${r.why?.name ?? "no reason given"})`, chain.link(r.hash));
+    } catch (e) { row(false, `${a.title}: ${e.message}`); }
+  }
+  await h.payRoofer();
+  const c = await compare;
+  row(c.alone.status === "ERROR" && c.alone.inner === "opBadAuth",
+    "for comparison: a 2-of-3 account that lost two people cannot replace a signer (opBadAuth)", `${chain.net.explorer}/account/${c.address}`);
+  row(c.two.status === "PENDING", "and one that lost only one person still can");
+  const { state, roofer, clinic } = await h.result();
+  row(state.balance + roofer + clinic === 200n * UNIT, `every cent is accounted for: the club still holds ${money(state.balance)} USDC`);
+  await h.tidy().catch(() => {});
+} catch (e) { row(false, `stopped: ${e.detail ?? e.message}`); }
+console.log(`\n${passed} of ${passed + failed} checks passed in ${Math.round((Date.now() - started) / 1000)} s`);
+process.exitCode = failed ? 1 : 0;

@@ -4,3 +4,4 @@ export * from "./club.mjs";
 export * from "./refuse.mjs";
 export * from "./handover.mjs";
 export { REASONS, reason } from "./words.mjs";
+export * from "./attacks.mjs";

@@ -4,7 +4,7 @@
 // Here an honest call of the same shape is simulated first. The bad call then
 // borrows its list of ledger entries, is sent anyway, and the network turns it down.
 import { TransactionBuilder, SorobanDataBuilder, rpc } from "./sdk.mjs";
-import { Address, Operation, refusal, xdr } from "./chain.mjs";
+import { Address, Operation, refusal, scValToNative, xdr } from "./chain.mjs";
 import { buildAsBody, signEntryAsOfficers } from "./officers.mjs";
 import { clubReason } from "./club.mjs";
 
@@ -16,10 +16,35 @@ const nonceKey = (address, nonce) =>
   }));
 const isNonce = (key) => key.type === "contractData" && key.contractData.key.type === "scvLedgerKeyNonce";
 
+/** Refused by the network's own signature check, before the club had to say anything. */
+function networkReason(events) {
+  const said = (events ?? []).map((d) => scValToNative(d.event.body.v0.data));
+  return said.includes("failed ED25519 verification")
+    ? { name: "BadSignature", text: "The signature was not made by the officer it names." } : null;
+}
+
+const hostFunction = (op) => op.body.invokeHostFunctionOp.hostFunction;
+
+/** An unsigned entry for one call, made by hand because simulation refuses to. */
+export function entryFor(address, op) {
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({
+      address: Address.fromString(address).toScAddress(),
+      nonce: globalThis.crypto.getRandomValues(new BigInt64Array(1))[0],
+      signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid(),
+    })),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(hostFunction(op).invokeContract),
+      subInvocations: [],
+    }),
+  });
+}
+
 /** The reason comes from the executed transaction, not from what we expected. */
 function judged(r, club) {
   if (r.ok) throw new Error(`Transaction ${r.hash} should have been refused and was not`);
-  return { ...r, why: clubReason({ events: r.got.diagnosticEventsXdr }, club.address) };
+  const events = r.got.diagnosticEventsXdr;
+  return { ...r, why: clubReason({ events }, club.address) ?? networkReason(events) };
 }
 
 /** Resources an honest payment from this club uses right now. */
@@ -37,15 +62,13 @@ async function honestPayment(club, to, amount, officers, payer) {
 export async function sendRefused(club, bad, honest, payer) {
   const { chain } = club;
   const data = await honestPayment(club, honest.to, honest.amount, honest.officers, payer);
-  let { func, entry } = bad;
-  if (!entry) {
-    const tx = (await chain.builder(payer.publicKey())).addOperation(bad.op).build();
-    const sim = await chain.rpc.simulateTransaction(tx);
-    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
-    func = tx.operations[0].func;
-    entry = await signEntryAsOfficers(sim.result.auth[0], bad.officers, sim.latestLedger + 60, chain.net.passphrase);
-    if (bad.tamper) entry = bad.tamper(entry);
+  const func = bad.func ?? hostFunction(bad.op);
+  let entry = bad.entry ?? entryFor(club.address, bad.op);
+  if (bad.officers) {
+    const { sequence } = await chain.rpc.getLatestLedger();
+    entry = await signEntryAsOfficers(entry, bad.officers, sequence + 60, chain.net.passphrase);
   }
+  if (bad.tamper) entry = bad.tamper(entry);
   const tx = (await chain.builder(payer.publicKey(), "10000"))
     .addOperation(Operation.invokeHostFunction({ func, auth: [entry] })).build();
   const sim = await chain.rpc.simulateTransaction(tx);
@@ -79,8 +102,13 @@ export async function sendRefusedCall(club, makeOp, bad, allowed) {
   const raw = (a) => Address.fromString(a).toScAddress().toXDR("hex");
   const from = xdr.SorobanTransactionData.fromXDR(
     honest.transactionData.build().toXDR("hex").replaceAll(raw(allowed.address), raw(bad.address)), "hex");
+  // The caller does sign for themselves: the club must be what stops them.
+  const auth = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: entryFor(bad.address, op).rootInvocation,
+  });
   const tx = (await chain.builder(bad.address, String(BigInt(honest.minResourceFee) + 10_000n)))
-    .addOperation(op).setSorobanData(from).build();
+    .addOperation(Operation.invokeHostFunction({ func: hostFunction(op), auth: [auth] })).setSorobanData(from).build();
   tx.sign(bad.keypair);
   const r = await chain.submit(tx, { mayFail: true });
   return judged(r, club);
