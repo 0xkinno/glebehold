@@ -2,7 +2,8 @@
 import {
   Address, Operation, TransactionBuilder, authorizeEntry,
   buildAuthorizationEntryPreimage, buildWithDelegatesEntry, hash, rpc, scValToNative,
-} from "@stellar/stellar-sdk";
+} from "./sdk.mjs";
+import { refusal } from "./chain.mjs";
 
 /**
  * An officer is one of:
@@ -63,7 +64,7 @@ export function assertOnlyTransfer(entry, { coin, from, to, amount }) {
  */
 export async function buildAsBody(server, tx, body, officers, passphrase) {
   const sim = await server.simulateTransaction(tx);
-  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(sim.error);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
   const until = sim.latestLedger + 60;
   const auth = [];
   for (const e of sim.result.auth) {
@@ -75,6 +76,6 @@ export async function buildAsBody(server, tx, body, officers, passphrase) {
   const withAuth = TransactionBuilder.cloneFrom(tx).clearOperations()
     .addOperation(Operation.invokeHostFunction({ func: tx.operations[0].func, auth })).build();
   const again = await server.simulateTransaction(withAuth);
-  if (!rpc.Api.isSimulationSuccess(again)) throw new Error(again.error);
+  if (!rpc.Api.isSimulationSuccess(again)) throw refusal(again);
   return rpc.assembleTransaction(withAuth, again).build();
 }

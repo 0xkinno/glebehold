@@ -1,7 +1,7 @@
 // Talking to Stellar: accounts, sending, waiting, reading. Runs in Node and in the browser.
 import {
   Account, Address, Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder,
-  nativeToScVal, rpc, scValToNative, xdr,
+  StrKey, nativeToScVal, rpc, scValToNative, xdr,
 } from "./sdk.mjs";
 
 export const TESTNET = {
@@ -144,19 +144,30 @@ export class Chain {
   }
 }
 
-/** Turn a failed simulation into an error that carries the contract's own code. */
+/** Turn a failed simulation into an error that carries the network's own events. */
 export function refusal(sim) {
   const text = String(sim.error ?? "The network refused this call");
   const e = new Error(text.split("\n")[0]);
-  e.codes = codesIn(sim);
+  e.detail = text;
+  e.events = sim.events ?? [];
   return e;
 }
 
-/** Every contract error code named in a simulation's text or in its diagnostic events. */
-export function codesIn(sim) {
-  const found = new Set();
-  for (const m of String(sim.error ?? "").matchAll(/Error\(Contract, #(\d+)\)/g)) found.add(Number(m[1]));
-  return [...found];
+/**
+ * The error code a given contract raised, read from diagnostic events. Works on
+ * a simulation's events and on those of a transaction that failed in a ledger.
+ */
+export function codeFrom(events, contract) {
+  for (const d of events ?? []) {
+    const { contractId, body } = d.event;
+    if (!contractId || body.v0.topics[0]?.type !== "scvSymbol" || scValToNative(body.v0.topics[0]) !== "error") continue;
+    const raised = body.v0.topics[1] && scValToNative(body.v0.topics[1]);
+    // The host's summary: ["failed account authentication with error", account, code]
+    const data = scValToNative(body.v0.data);
+    if (Array.isArray(data) && data[1] === contract && data[2]?.type === "contract") return data[2].code;
+    if (raised?.type === "contract" && StrKey.encodeContract(contractId.value ?? contractId) === contract) return raised.code;
+  }
+  return null;
 }
 
 export { Address, Asset, Keypair, Operation, nativeToScVal, scValToNative, xdr };

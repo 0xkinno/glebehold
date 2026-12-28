@@ -1,0 +1,28 @@
+// What each refusal means, in words a club secretary would use. Codes are the contract's own.
+export const REASONS = {
+  1: ["NobodySigned", "Nobody signed for the club."],
+  2: ["NotInOffice", "This person does not hold an office now."],
+  3: ["NotForOfficers", "Officers cannot change the club's own rules. Only members can, by vote."],
+  4: ["NotPermitted", "The members have not allowed the club to use this contract."],
+  5: ["OverMandate", "This is more than one officer may send alone."],
+  6: ["OverJointLimit", "This is more than two officers may send together in this period."],
+  7: ["StandingPower", "Nobody can sign away power that would last longer than their office."],
+  8: ["BadAmount", "The amount must be more than zero."],
+  10: ["NotAMember", "This person is not a member of the club."],
+  11: ["AlreadyMember", "This person is already a member."],
+  12: ["NoSuchOffice", "The club has no office with that name."],
+  13: ["NoSuchMotion", "There is no motion with that number."],
+  14: ["AlreadyVoted", "This member has already voted on this motion."],
+  15: ["JoinedTooLate", "This member joined after the motion was opened, so they cannot vote on it."],
+  16: ["NoticeRunning", "The notice is still running."],
+  17: ["NotCarried", "The motion did not get enough votes."],
+  18: ["Closed", "This motion is closed."],
+  19: ["WrongMotion", "This motion is not an election."],
+  20: ["NeedsAcceptance", "The person elected has to accept the office themselves."],
+  21: ["BadRules", "These rules are outside what a club may choose."],
+  22: ["LastMembers", "A club must keep at least three members."],
+  23: ["Superseded", "A newer election has already filled this office."],
+  24: ["NeedsTwo", "Using another contract takes two officers."],
+  25: ["EmptySeat", "Nobody holds this office now."],
+};
+export const reason = (code) => (REASONS[code] ? { code, name: REASONS[code][0], text: REASONS[code][1] } : { code, name: `Error ${code}`, text: "The network refused this." });

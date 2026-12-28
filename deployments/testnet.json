@@ -1,0 +1,18 @@
+{
+  "network": "testnet",
+  "deployer": "GAKJF5WAUYP3V26XLJZVUFS7MEVVTYJGXKZNHCQZ7FSDVW4GOAUOOC3Z",
+  "coin": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "wasm": {
+    "glebehold": "a8a167756330786b99d57c45a83e614ebaf53cb676e07316284b0bc34ec094b0",
+    "registry": "bca70c7f36fafcf920650186a8f7895712be0f3b15fa10abed3c8d8c94eeeca4",
+    "passkey": "55e66146cf05af569414cc36be94c93f2cab5d0f37ae9d8a6ee7c0d64f7ff248"
+  },
+  "transactions": {
+    "upload glebehold": "0af09706518a3ad3a88cac81f6bfe267bde019b020c35b31b3d81e809d3a7713",
+    "upload registry": "4bb1b8a3e386c98f9fbb9dcf2ca2c6e09dfca7de198d598988ba114f288b529e",
+    "upload passkey": "4008b74356b7928d685b9b03bcacc20674dfd6ab786a38e732979b77ca5ac95c",
+    "deploy registry": "cb7f12cd11c2559380ea1fa3a58948b274a2b9412c571f1e33cd4301bbaa4af4"
+  },
+  "registry": "CCXOV6FNR4HPUAD5TFZXFOVVIZ4UOD2CI7RXLQYFHDBXBZKU36FILVSZ",
+  "deployedAt": "2026-12-28T03:45:26.000Z"
+}
