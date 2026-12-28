@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Address, Keypair, Operation, found, units, type Person } from "glebehold-client";
 import { chain, feeAccount, registry, said } from "../lib/net";
+import { useKept } from "../lib/kept";
 import { useSession } from "../lib/session";
 import { AcceptScene } from "../art/Scenes";
 import { Copy, Problem, Spinner } from "../parts/Bits";
@@ -27,11 +28,14 @@ const START = [
 export default function Found() {
   const { me, ask, meet } = useSession();
   const go = useNavigate();
-  const [name, setName] = useState("");
-  const [members, setMembers] = useState<{ label: string; address: string }[]>([]);
+  const [name, setName] = useKept("name", "");
+  const [members, setMembers] = useKept<{ label: string; address: string }[]>("members", []);
   const [adding, setAdding] = useState("");
-  const [offices, setOffices] = useState(START.map((o) => ({ ...o, holder: "" })));
-  const [joint, setJoint] = useState("400");
+  const [offices, setOffices] = useKept(
+    "offices",
+    START.map((o) => ({ ...o, holder: "" })),
+  );
+  const [joint, setJoint] = useKept("joint", "400");
   const [notice, setNotice] = useState<string>("60");
   const [quorum, setQuorum] = useState(50);
   const [term, setTerm] = useState<string>("365");
@@ -95,6 +99,13 @@ export default function Found() {
       } catch (err) {
         return setWrong((err as Error).message, id);
       }
+    const over = offices.find((o) => units(o.one) > units(o.period));
+    if (over) return setWrong("One payment cannot be more than the total for 30 days.", `${over.name}-one`);
+    if (!seats().length)
+      return setWrong(
+        "Choose who holds at least one office. Until then nobody can pay without a vote.",
+        "treasurer-by",
+      );
     setBusy("Founding the club");
     try {
       // Someone without a classic account, such as a passkey, has the fee account press the button.
@@ -116,6 +127,9 @@ export default function Found() {
         offices: offices.map((o) => ({ name: o.name, per_payment: units(o.one), per_period: units(o.period) })),
         first: seats(),
       });
+      setName("");
+      setMembers([]);
+      setOffices(START.map((o) => ({ ...o, holder: "" })));
       go(`/club/${r.club.address}`);
     } catch (err) {
       setWrong(
@@ -154,6 +168,7 @@ export default function Found() {
               placeholder="Club San Miguel"
             />
           </label>
+          {name.length === 60 && <p className="small">A name can have 60 characters.</p>}
           {near("club-name")}
         </section>
         <section>
@@ -221,6 +236,7 @@ export default function Found() {
               <label>
                 Held first by
                 <select
+                  id={`${o.name}-by`}
                   value={all.some((m) => m.address === o.holder) ? o.holder : ""}
                   onChange={(e) => set(i, { holder: e.target.value })}
                 >
@@ -232,6 +248,7 @@ export default function Found() {
                   ))}
                 </select>
               </label>
+              {near(`${o.name}-by`)}
               <label>
                 Alone, per payment
                 <input

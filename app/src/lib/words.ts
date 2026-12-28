@@ -1,11 +1,11 @@
-import { clubReason, money, type Business, type Minute, type Rules } from "glebehold-client";
+import { clubReason, coinReason, money, type Business, type Minute, type Rules } from "glebehold-client";
 import { motionStatus } from "glebehold-client";
-import { lasting, said } from "./net";
+import { chain, lasting, said } from "./net";
 
 type Name = (address: string) => string;
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
-export function describe(b: Business, name: Name): string {
+export function describe(b: Business, name: Name, period: string): string {
   switch (b.tag) {
     case "Elect":
       return `${name(b.values[1])} for ${b.values[0]}`;
@@ -22,7 +22,7 @@ export function describe(b: Business, name: Name): string {
     case "Forbid":
       return `Stop officers using the contract ${b.values[0]}`;
     case "Mandate":
-      return `${cap(b.values[0].name)} may send ${money(b.values[0].per_payment)} USDC at a time, ${money(b.values[0].per_period)} per period`;
+      return `${cap(b.values[0].name)} may send ${money(b.values[0].per_payment)} USDC at a time, ${money(b.values[0].per_period)} every ${period}`;
   }
 }
 
@@ -44,14 +44,14 @@ export function standing(m: Minute, rules: Rules, now: number): string {
   }
 }
 
-/** The club's own reason if it gave one, otherwise whatever went wrong. */
+/** The club's own reason if it gave one, then the coin's, and never a raw error. */
 export function because(e: unknown, club: string): string {
   const why = clubReason(e, club);
   if (why) return `${why.text} (${why.name})`;
+  const coin = coinReason(e, chain.coin);
+  if (coin) return coin;
+  const detail = (e as { detail?: string })?.detail ?? "";
+  if (/MissingValue/.test(detail)) return "There is no club at this address.";
   const text = said(e);
-  if (/not sufficient|resulting balance is not within/i.test((e as { detail?: string })?.detail ?? text))
-    return "There is not enough USDC in the account.";
-  if (/trustline entry is missing/i.test((e as { detail?: string })?.detail ?? ""))
-    return "The receiver's account is not set up to hold USDC.";
-  return text;
+  return /HostError/.test(text) ? "The network refused this and gave no reason we can put in plain words." : text;
 }

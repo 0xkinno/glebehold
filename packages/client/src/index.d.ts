@@ -172,6 +172,8 @@ export function duesAddress(club: string, number: bigint | number): string;
 /** notice: still running. carried: ready to use. short: not enough votes yet. lapsed: too late. */
 export function motionStatus(m: Minute, rules: Rules, now: number): "done" | "notice" | "carried" | "short" | "lapsed";
 export function clubReason(error: unknown, club: string): Reason | null;
+/** Why the coin refused a transfer, in plain words. */
+export function coinReason(error: unknown, coin: string): string | null;
 export function found(
   chain: Chain,
   registry: string,
@@ -281,3 +283,4 @@ export function fragility(account: {
 }): Fragility;
 export function verdict(f: Fragility): string;
 export function reason(code: number): Reason;
+export const COIN_REASONS: Record<number, string>;

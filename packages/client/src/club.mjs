@@ -3,7 +3,7 @@ import { contract, authorizeEntry, rpc, StrKey, TransactionBuilder } from "./sdk
 import { pause, Address, Operation, nativeToScVal, scValToNative, xdr, refusal, codeFrom } from "./chain.mjs";
 import { assertOnlyTransfer, buildAsBody, signEntryAsOfficers } from "./officers.mjs";
 import { glebeholdSpec, registrySpec } from "./spec.mjs";
-import { reason } from "./words.mjs";
+import { COIN_REASONS, reason } from "./words.mjs";
 
 const SPEC = new contract.Spec(glebeholdSpec);
 const REGISTRY = new contract.Spec(registrySpec);
@@ -32,6 +32,11 @@ export const duesAddress = (club, number) => {
 export function clubReason(error, club) {
   const code = codeFrom(error?.events, club);
   return code === null ? null : reason(code);
+}
+
+/** The coin's own reason for a refusal, or null if the coin did not refuse it. */
+export function coinReason(error, coin) {
+  return COIN_REASONS[codeFrom(error?.events, coin)] ?? null;
 }
 
 /**

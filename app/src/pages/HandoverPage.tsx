@@ -4,13 +4,13 @@ import { AnimatePresence, motion as m } from "motion/react";
 import { Handover, money, twoOfThree, type Line } from "glebehold-client";
 import { newPasskey } from "glebehold-client/passkey";
 import { chain, clock, feeAccount, reachable, registry, said } from "../lib/net";
-import { current, fromLive, lastRecord, recordedCompare, type Record } from "../lib/record";
+import { current, fromLive, lastRecord, recordedCompare } from "../lib/record";
+import { getRun, newRun, setRun, useRun, type Compare } from "../lib/run";
 import { useSession } from "../lib/session";
 import { Chair, Sitter } from "../art/Chair";
 import { Problem, Spinner, TxLink } from "../parts/Bits";
 import { Sheet } from "../parts/Sheet";
 
-type Compare = { address: string; code?: string };
 interface Step {
   title: string;
   text: string;
@@ -83,17 +83,9 @@ const lineStep = (i: number, l: Line, refusals: Line[]) =>
 
 export default function HandoverPage() {
   const { meet, me } = useSession();
-  const [at, setAt] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [auto, setAuto] = useState(false);
-  const [log, setLog] = useState<Line[]>([]);
-  const [wrong, setWrong] = useState("");
+  const { at, busy, auto, log, wrong, record, compare, yours } = useRun();
   const [online, setOnline] = useState<boolean | null>(null);
-  const [record, setRecord] = useState<Record | null>(null);
-  const [compare, setCompare] = useState<Compare | null>(null);
-  const [yours, setYours] = useState(false);
   const [left, setLeft] = useState(0);
-  const run = useRef<Handover | null>(null);
   const alive = useRef(true);
   const list = useRef<HTMLOListElement>(null);
 
@@ -111,18 +103,19 @@ export default function HandoverPage() {
   const refusals = log.filter((l) => !l.ok);
 
   useEffect(() => {
-    if (at !== 5 || !run.current) return;
-    const tick = () => setLeft(Math.max(0, Math.ceil(run.current!.opened + run.current!.notice - Date.now() / 1000)));
+    const h = getRun().h;
+    if (at !== 5 || !h) return;
+    const tick = () => setLeft(Math.max(0, Math.ceil(h.opened + h.notice - Date.now() / 1000)));
     tick();
     const t = setInterval(tick, 500);
     return () => clearInterval(t);
   }, [at]);
 
   const go = useCallback(async () => {
-    setBusy(true);
-    setWrong("");
+    if (getRun().busy) return;
+    setRun({ busy: true, wrong: "" });
     try {
-      if (!run.current) {
+      if (!getRun().h) {
         let newcomer = null;
         if (yours) {
           const mine =
@@ -131,42 +124,37 @@ export default function HandoverPage() {
               : await newPasskey(chain, await feeAccount(), "Treasurer, Club San Miguel");
           newcomer = { name: "You", address: mine.address, sign: mine.sign! };
         }
-        run.current = new Handover(chain, registry, {
+        const h = new Handover(chain, registry, {
           newcomer,
-          on: (l) => alive.current && setLog((old) => [...old, l]),
+          on: (l) => setRun({ log: [...getRun().log, l] }),
         });
+        setRun({ h });
         current.run = null;
         current.seated = false;
       }
-      const h = run.current;
+      const h = getRun().h!;
       await all[at]!.run(h, () => {});
       if (at === 4)
         twoOfThree(chain).then(
-          (c) => alive.current && setCompare({ address: c.address, code: c.alone.inner }),
+          (c) => getRun().h === h && setRun({ compare: { address: c.address, code: c.alone.inner } }),
           () => {},
         );
       if (at === 5) Object.assign(current, { run: h, seated: true });
       if (at === 8) {
         const r = await h.result();
-        setRecord(fromLive(r));
+        setRun({ record: fromLive(r) });
         meet(
           Object.values(h.people).flatMap((p) =>
             p.keypair ? [{ name: p.name, address: p.address, secret: p.keypair.secret() }] : [],
           ),
         );
       }
-      if (alive.current) setAt(at + 1);
+      setRun({ at: at + 1 });
     } catch (e) {
-      if (!alive.current) return;
-      setWrong(said(e));
-      setAuto(false);
-      if (at === 0) {
-        run.current = null;
-        setLog([]);
-      }
-      if (!(await reachable())) setOnline(false);
+      setRun({ wrong: said(e), auto: false, ...(at === 0 && { h: null, log: [] }) });
+      if (!(await reachable()) && alive.current) setOnline(false);
     } finally {
-      if (alive.current) setBusy(false);
+      setRun({ busy: false });
     }
   }, [all, at, me, meet, yours]);
 
@@ -194,15 +182,6 @@ export default function HandoverPage() {
     return () => removeEventListener("beforeunload", warn);
   }, [running]);
 
-  const again = () => {
-    run.current = null;
-    setAt(0);
-    setLog([]);
-    setRecord(null);
-    setCompare(null);
-    setWrong("");
-    setAuto(false);
-  };
   const waiting = at === 5 && left > 0;
 
   return (
@@ -222,20 +201,20 @@ export default function HandoverPage() {
           <Table at={at} busy={busy} you={yours} log={log} left={left} />
           <div>
             <div className="options">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={yours}
-                  disabled={at > 0 || busy}
-                  onChange={(e) => {
-                    setYours(e.target.checked);
-                    setAuto(false);
-                  }}
-                />
-                <span>Take the seat yourself, with a passkey on this device</span>
-              </label>
+              {at === 0 && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={yours}
+                    disabled={busy}
+                    onChange={(e) => setRun({ yours: e.target.checked, auto: false })}
+                  />
+                  <span>Take the seat yourself, with a passkey on this device</span>
+                </label>
+              )}
+              {running && <p className="small">The keys of this run live only in this tab. Reloading starts over.</p>}
               {!yours && !finished && (
-                <button type="button" className="quiet" onClick={() => setAuto(!auto)} aria-pressed={auto}>
+                <button type="button" className="quiet" onClick={() => setRun({ auto: !auto })} aria-pressed={auto}>
                   {auto ? "Stop after this step" : "Run every step for me"}
                 </button>
               )}
@@ -326,7 +305,7 @@ export default function HandoverPage() {
               <Link className="btn alt" to="/break">
                 Now try to rob it
               </Link>
-              <button type="button" className="quiet" onClick={again}>
+              <button type="button" className="quiet" onClick={newRun}>
                 Start again
               </button>
             </div>
@@ -447,10 +426,11 @@ function Table({ at, busy, you, log, left }: { at: number; busy: boolean; you: b
 function Comparison({ c }: { c: Compare | null }) {
   return (
     <section className="compare no-print">
-      <h2>The same loss on an ordinary shared account</h2>
+      <h2>And an ordinary shared account?</h2>
       <p>
-        We also made a normal Stellar account where two of three people must sign, then lost two of them. The one who
-        was left asked the network to replace a signer.
+        Where two of three must sign, losing one person is fine: the other two can replace them. So we made one and lost
+        two people. The one who was left asked the network to replace a signer. This club could also lose two of its
+        five members and still vote.
       </p>
       {c ? (
         <p className="verdict">
@@ -465,8 +445,8 @@ function Comparison({ c }: { c: Compare | null }) {
         </p>
       )}
       <p className="small">
-        To be fair to it: a 2-of-3 account survives losing one person. The network turned this request down before it
-        reached a ledger, so there is no transaction to link, only the account.
+        The network turned this request down before it reached a ledger, so there is no transaction to link, only the
+        account.
       </p>
     </section>
   );

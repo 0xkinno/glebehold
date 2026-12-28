@@ -149,7 +149,7 @@ What it does **not** stop: one person with two wallets who is voted into two off
 |---|---|
 | Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->70<!--/--> |
 | Bugs planted on purpose and caught | <!--fact:planted_bugs-->25 of 25<!--/--> |
-| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->264 of 268<!--/--> |
+| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->277 of 281<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->21 of 21<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.7%<!--/--> |
 | Fee for the last payment of the recorded handover | <!--fact:cost_pay-->0.0014 XLM<!--/--> |

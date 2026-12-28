@@ -184,7 +184,7 @@ function Open({ address }: { address: string }) {
         )}
         <Tour />
       </div>
-      <div aria-live="polite">
+      <div className="toast" aria-live="polite">
         {busy && (
           <p className="notice">
             <Spinner /> {busy}
@@ -201,8 +201,21 @@ function Open({ address }: { address: string }) {
             )}
           </p>
         )}
+        {!busy && <Problem>{wrong}</Problem>}
+        {!busy && (last || wrong) && (
+          <button
+            type="button"
+            className="shut"
+            aria-label="Close this message"
+            onClick={() => {
+              setLast(null);
+              setWrong("");
+            }}
+          >
+            ×
+          </button>
+        )}
       </div>
-      <Problem>{wrong}</Problem>
 
       <section data-tour="seats">
         <h2>Who holds each office</h2>
@@ -233,7 +246,7 @@ function Open({ address }: { address: string }) {
                   )}
                   <p className="small">
                     {o.per_payment > 0n
-                      ? `Alone: up to ${money(o.per_payment)} USDC a payment, ${money(o.per_period)} per period. Sent so far: ${money(o.spent.total)}.`
+                      ? `Alone: up to ${money(o.per_payment)} USDC a payment, ${money(o.per_period)} every ${lasting(s.rules.period)}. Sent so far: ${money(o.spent.total)}.`
                       : "Cannot pay alone."}
                   </p>
                   {live && actor?.address === o.seat!.holder && (
@@ -305,8 +318,8 @@ function Open({ address }: { address: string }) {
           Each member has their own address for paying dues. It is the club's address with the member's number in it, so
           a payment arrives already labelled. Few wallets accept these addresses yet. This page can pay one for you.
         </p>
-        <div className="scroll">
-          <table>
+        <div>
+          <table className="stack">
             <thead>
               <tr>
                 <th scope="col">No.</th>
@@ -320,12 +333,12 @@ function Open({ address }: { address: string }) {
                 const mine = dues.filter((d) => d.number === Number(m.number));
                 return (
                   <tr key={m.who}>
-                    <td>{Number(m.number)}</td>
-                    <td>{name(m.who)}</td>
+                    <td data-label="No.">{Number(m.number)}</td>
+                    <td data-label="Member">{name(m.who)}</td>
                     <td>
                       <Copy text={duesAddress(address, m.number)} what="dues address" />
                     </td>
-                    <td>
+                    <td data-label="Paid in the last day">
                       {mine.length ? (
                         <>
                           {money(mine.reduce((a, d) => a + d.amount, 0n))} USDC{" "}
@@ -349,7 +362,10 @@ function Open({ address }: { address: string }) {
             pay={(amount) =>
               act(`${actor.name === "You" ? "Your" : `${actor.name}'s`} dues`, async () => {
                 const k = (actor.person as { keypair: Keypair }).keypair;
-                if ((await chain.balance(k.publicKey()).catch(() => 0n)) < amount) await chain.buyUsdc(k, amount, "15");
+                if ((await chain.balance(k.publicKey()).catch(() => 0n)) < amount)
+                  await chain.buyUsdc(k, amount, "15").catch(() => {
+                    throw new Error("This page could not get that much test USDC. Try a smaller amount.");
+                  });
                 const n = s.members.find((m) => m.who === actor.address)!.number;
                 return chain.invoke(chain.transferOp(actor.address, duesAddress(address, n), amount), k);
               })
@@ -410,7 +426,7 @@ function Motion({
   return (
     <li data-at={at}>
       <p>
-        <b>{m.id}.</b> {describe(m.business, name)}
+        <b>{m.id}.</b> {describe(m.business, name, lasting(s.rules.period))}
       </p>
       <div className="bar" role="img" aria-label={`${m.yes} yes, ${m.no} no, ${m.roll} members`}>
         <i style={{ width: `${(100 * m.yes) / m.roll}%` }} />
@@ -503,6 +519,7 @@ function Pay({
     let value: bigint;
     try {
       value = units(amount);
+      if (!value) throw new Error("The amount must be more than zero");
       Address.fromString(to.trim());
     } catch (err) {
       return setWrong(
@@ -585,8 +602,8 @@ function Pay({
           ))}
         </fieldset>
         <p className="small">
-          One officer: up to their own limit. Two officers: up to {money(s.rules.joint_limit)} USDC per period. More
-          than that goes to a vote.
+          One officer: up to their own limit. Two officers: up to {money(s.rules.joint_limit)} USDC every{" "}
+          {lasting(s.rules.period)}. More than that goes to a vote.
         </p>
         <Problem>{wrong}</Problem>
         <button className="btn" disabled={busy}>
@@ -759,7 +776,7 @@ function Call({
         )}
         {tag === "Mandate" && (
           <label>
-            Most per period, USDC
+            Most every {lasting(s.rules.period)}, USDC
             <input value={period} onChange={(e) => setPeriod(e.target.value)} inputMode="decimal" />
           </label>
         )}
@@ -782,6 +799,7 @@ function PayDues({ busy, name, pay }: { busy: boolean; name: string; pay(amount:
         e.preventDefault();
         try {
           setWrong("");
+          if (!units(amount)) throw new Error("The amount must be more than zero");
           pay(units(amount));
         } catch (err) {
           setWrong((err as Error).message);

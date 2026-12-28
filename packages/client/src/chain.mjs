@@ -31,6 +31,7 @@ export const UNIT = 10_000_000n; // USDC on Stellar has seven decimals
 export function units(text) {
   const m = /^(\d+)(?:\.(\d{1,7}))?$/.exec(String(text).trim());
   if (!m) throw new Error("Enter an amount like 40 or 40.50");
+  if (m[1].replace(/^0+/, "").length > 11) throw new Error("That amount is too large");
   return BigInt(m[1]) * UNIT + BigInt((m[2] ?? "").padEnd(7, "0"));
 }
 export function money(value) {

@@ -44,6 +44,7 @@ export function Nav() {
           <Mark />
           Glebehold
         </Link>
+        <span className="testnet">Test network</span>
         <div className="links" id="links">
           {LINKS.map(([to, text]) => (
             <NavLink key={to} to={to}>

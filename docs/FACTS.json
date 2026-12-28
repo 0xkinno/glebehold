@@ -31,7 +31,7 @@
   {
    "key": "mutants",
    "what": "Small changes to the contract that its tests catch",
-   "value": "264 of 268",
+   "value": "277 of 281",
    "from": "cargo mutants, data/mutants.json",
    "show": true
   },

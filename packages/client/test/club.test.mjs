@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Address, Keypair, Networks, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Club, assertOnlyCall, motionStatus } from "../src/club.mjs";
+import { units } from "../src/chain.mjs";
 import { signEntryAsOfficers } from "../src/officers.mjs";
 
 const contract = (n) => StrKey.encodeContract(Buffer.alloc(32, n));
@@ -119,4 +120,9 @@ test("a club in the tree is signed for by its own officers", async () => {
   assert.deepEqual(new Map(signers.map((s) => [s.address, s.signed])).get(a.publicKey()), true);
   assert.deepEqual(new Map(signers.map((s) => [s.address, s.signed])).get(b.publicKey()), false);
   assert.equal(signers.length, 2);
+});
+
+test("an amount too large for the coin is refused in plain words", () => {
+  assert.throws(() => units("9".repeat(45)), /too large/);
+  assert.equal(units("99999999999"), 99_999_999_999n * 10_000_000n);
 });

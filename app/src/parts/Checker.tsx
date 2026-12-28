@@ -19,12 +19,13 @@ export function Checker({ start = "" }: { start?: string }) {
 
   const ask = async (e: FormEvent) => {
     e.preventDefault();
-    const address = text.trim();
+    const address = text.trim().toUpperCase();
     setWrong("");
     setAnswer(null);
-    if (address.startsWith("C"))
+    if (/^C[A-Z2-7]{55}$/.test(address))
       return setWrong("This is a contract. Its own code decides who may sign, so there are no signers to count.");
-    if (!/^G[A-Z2-7]{55}$/.test(address)) return setWrong("A Stellar account starts with G and has 56 characters.");
+    if (!/^G[A-Z2-7]{55}$/.test(address))
+      return setWrong(`A Stellar account starts with G and has 56 characters. This has ${address.length}.`);
     setBusy(true);
     try {
       const res = await fetch(`${HORIZON[where]}/accounts/${address}`);
@@ -79,9 +80,13 @@ export function Checker({ start = "" }: { start?: string }) {
           <div>
             <p className="big">{verdict(answer.f)}</p>
             <p>
-              {short(answer.address, 6)} has {answer.f.signers} {answer.f.signers === 1 ? "signer" : "signers"} with
-              weights {answer.f.weights.join(", ") || "none"}. Changing them takes a weight of{" "}
-              {answer.f.toChangeSigners}. Paying takes {answer.f.toPay}.
+              {short(answer.address, 6)} has{" "}
+              {answer.f.signers === 0
+                ? "no signers"
+                : answer.f.signers === 1
+                  ? `1 signer with weight ${answer.f.weights[0]}`
+                  : `${answer.f.signers} signers with weights ${answer.f.weights.join(", ")}`}
+              . Changing them takes a weight of {answer.f.toChangeSigners}. Paying takes {answer.f.toPay}.
             </p>
             <p className="small">Counted from public data in your browser. Nothing is stored or sent to us.</p>
           </div>

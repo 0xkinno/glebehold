@@ -25,6 +25,14 @@ export const REASONS = {
   24: ["NeedsTwo", "Using another contract takes two officers."],
   25: ["EmptySeat", "Nobody holds this office now."],
 };
+// The coin has codes of its own. These are Stellar's standard ones for an asset.
+export const COIN_REASONS = {
+  6: "One of the two accounts does not exist on the network yet.",
+  8: "The amount must be more than zero.",
+  10: "There is not enough USDC in the account.",
+  11: "This account is not allowed to hold USDC.",
+  13: "The receiver's account is not set up to hold USDC.",
+};
 export const reason = (code) =>
   REASONS[code]
     ? { code, name: REASONS[code][0], text: REASONS[code][1] }

@@ -313,11 +313,24 @@ button {
     0 10px 40px -18px #5b3df555,
     inset 0 1px #fff;
 }
+.testnet {
+  margin: 0 auto 0 12px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #ebe4fb;
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 1080px) {
+  .testnet {
+    display: none;
+  }
+}
 .brand {
   display: flex;
   gap: 9px;
   align-items: center;
-  margin-right: auto;
   font: 400 21px var(--serif);
   color: var(--ink);
   text-decoration: none;
@@ -1468,6 +1481,7 @@ summary::-webkit-details-marker {
 }
 .balance strong {
   font: 400 clamp(30px, 4vw, 46px)/1.1 var(--serif);
+  font-variant-numeric: lining-nums;
 }
 .acting {
   display: flex;
@@ -1483,9 +1497,30 @@ summary::-webkit-details-marker {
   width: auto;
   max-width: 100%;
 }
-.club .notice,
-.club > .problem {
-  margin-bottom: 16px;
+/* What just happened, in view wherever on the page the button was */
+.toast {
+  position: fixed;
+  z-index: 35;
+  left: 50%;
+  bottom: 20px;
+  width: min(560px, 100vw - 32px);
+  translate: -50% 0;
+}
+.toast > p {
+  padding-right: 56px;
+  box-shadow: 0 24px 60px -20px #1b1524;
+}
+.shut {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  translate: 0 -50%;
+  border: 0;
+  background: none;
+  font-size: 24px;
+  cursor: pointer;
 }
 .seats {
   display: grid;
@@ -1549,6 +1584,9 @@ summary::-webkit-details-marker {
 }
 .scroll table {
   min-width: 620px;
+}
+.club .stack {
+  margin-top: 18px;
 }
 @media (max-width: 640px) {
   .stack thead {

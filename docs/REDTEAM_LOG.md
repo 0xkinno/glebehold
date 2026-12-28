@@ -31,4 +31,15 @@ These are our own reviews, done with AI agents that had not seen the code, each 
 | A quotation in another case had been withdrawn later in the same decision | Replaced |
 | The README said delegation needs Protocol 27 | Corrected: it was possible before, contract by contract |
 
+A visitor with ten minutes and no help:
+
+| Found | Done |
+|---|---|
+| The result of a payment showed further up the page, out of view | Every result appears at the foot of the window, wherever you are |
+| Raw errors such as "HostError: Error(Contract, #13)" | The coin's own refusals are now in plain words too |
+| Once dues were paid, the club page was wider than a phone | Fixed, and a browser test pays dues and then checks |
+| A club could be founded with every office empty, or with one payment above the monthly total | Both are stopped, next to the field |
+| Leaving the handover for another page lost it | It carries on. What you type when founding a club survives a reload |
+| "The same loss" compared one person gone with two | The text now says what each account lost |
+
 Known and left as they are: see [RISK.md](RISK.md).
