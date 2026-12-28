@@ -15,9 +15,11 @@ const cases = json("data/cases.json").cases,
   branch = json("data/branch.json"),
   attacks = json("data/attacks.json"),
   costs = json("data/costs.json"),
+  mutants = json("data/mutants.json"),
   recorded = json("data/recorded.json"),
   deployed = json("deployments/testnet.json");
 const said = (v) => cases.filter((c) => c.verdict === v).length;
+const caught = mutants.caught.length + mutants.timeout.length;
 const contracts = ["glebehold", "registry", "passkey"];
 const count =
   contracts.reduce((t, c) => t + tests(`contracts/${c}/src/test.rs`), 0) +
@@ -36,7 +38,12 @@ const facts = [
     "npm run judge, data/attacks.json",
   ),
   f("wasm_size", "Size of the club contract", `${n(chain.wasmBytes)} bytes`, "scripts/deploy.mjs"),
-  f("mutants", "Small changes to the contract that its tests catch", chain.mutants, "cargo mutants, docs/EVIDENCE.md"),
+  f(
+    "mutants",
+    "Small changes to the contract that its tests catch",
+    `${caught} of ${caught + mutants.missed.length}`,
+    "cargo mutants, data/mutants.json",
+  ),
   f(
     "cost_top",
     "Heaviest call, as a share of what one transaction may compute",

@@ -46,9 +46,9 @@ A shared wallet has the same weakness. We read <!--fact:survey_read-->200,000<!-
 2. **The person elected accepts.** One signature from their own wallet or passkey, and the seat is theirs. The last holder signs nothing.
 3. **The office pays.** Small bills need one officer, larger ones two, and the largest a vote. The old key is refused, even for a payment signed before the vote.
 
-## Try it
+## How to run
 
-In the browser: open [the handover](https://glebehold.vercel.app/handover) and press the buttons. Or run the site yourself:
+In the browser, with nothing to install: open [the handover](https://glebehold.vercel.app/handover) and press the buttons. Or run the site yourself, with Node 22.12 or later:
 
 ```bash
 npm install && npm start
@@ -149,7 +149,7 @@ What it does **not** stop: one person with two wallets who is voted into two off
 |---|---|
 | Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->62<!--/--> |
 | Bugs planted on purpose and caught | <!--fact:planted_bugs-->21 of 21<!--/--> |
-| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->258 of 261<!--/--> |
+| Small automatic changes to the contract that its tests catch | <!--fact:mutants-->264 of 268<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->21 of 21<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.6%<!--/--> |
 | Fee for a later payment from the same office | <!--fact:cost_pay-->0.0014 XLM<!--/--> |

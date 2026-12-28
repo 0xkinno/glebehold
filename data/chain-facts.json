@@ -1,1 +1,5 @@
-{"plantedBugs": "21 of 21", "wasmBytes": 28863, "read": "2026-12-28", "mutants": "258 of 261"}
+{
+ "plantedBugs": "21 of 21",
+ "wasmBytes": 28863,
+ "read": "2026-12-28"
+}

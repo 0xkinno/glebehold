@@ -10,15 +10,16 @@
 
 ## Bugs planted by machine
 
-cargo-mutants made 283 small changes to the club contract. 22 did not compile. Of the other 261, the tests catch <!--fact:mutants-->258 of 261<!--/-->.
+cargo-mutants made 290 small changes to the club contract. 22 did not compile. Of the other 268, the tests catch <!--fact:mutants-->264 of 268<!--/-->. Four of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
 
-The first run missed 46 and two ran out of time. Three of those caught now are caught by a test that never ends. We wrote `contracts/glebehold/src/edges.rs` for those. What is left:
+An earlier run missed 46. We wrote `contracts/glebehold/src/edges.rs` for those. What is left:
 
 | Change | Why no test can see it |
 |---|---|
 | `members`: `<` to `<=` in the loop's page test | Reads one page past the end, which is empty. Same answer |
 | `members`: `<` to `<=` in the loop's length test | Reads one more page and takes nothing from it. Same answer |
 | `__check_auth`: `total > 0` to `total >= 0` | Writes a running total of zero when two officers use another contract. Same answer |
+| `take_office`: `>` to `>=` when asking whether a newer vote expelled the person | An election and an expulsion are different motions, so their numbers are never equal. Same answer |
 
 ## What each call uses
 
