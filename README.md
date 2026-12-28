@@ -16,6 +16,14 @@ Members vote, the office moves, and the old key stops working.
 <a href="https://glebehold.vercel.app"><img src="docs/img/landing.jpg" width="880" alt="The Glebehold page: an empty chair in a field of strips, and the next person walking up to it"></a>
 </div>
 
+| | |
+|---|---|
+| Live, with nothing to install | [glebehold.vercel.app](https://glebehold.vercel.app) |
+| See a whole handover in twelve seconds, then run it live | [/handover](https://glebehold.vercel.app/handover) |
+| Check every claim from a terminal, no keys | `npm install && npm run judge` |
+| Registry, founds every club from one fixed code hash | <!--link:registry-->[`CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN`](https://stellar.expert/explorer/testnet/contract/CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN)<!--/--> |
+| Grant desk, a second contract that asks for the office | <!--link:desk-->[`CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC`](https://stellar.expert/explorer/testnet/contract/CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC)<!--/--> |
+
 ## In twenty seconds
 
 A 2-of-3 shared account needs two of its three signers to change who signs. Lose two, and the money stays where it is for good. Glebehold makes the signer a **seat**. People come and go. The seat, the address and the money stay.
@@ -30,9 +38,10 @@ A 2-of-3 shared account needs two of its three signers to change who signs. Lose
 
 Every link in that last column is a real transaction on Stellar's test network. [The live page](https://glebehold.vercel.app/handover) builds both accounts in front of you and tries the same thing on each.
 
-| The old key, refused | The club, after | Money moving in from a shared account |
-|---|---|---|
-| <img src="docs/img/refused.jpg" alt="The former treasurer's key refused by the network, then the new treasurer paying the roofer"> | <img src="docs/img/club.jpg" alt="A club's page: who holds each office, payments and votes"> | <img src="docs/img/move.jpg" alt="Moving a shared account's money into a club: from, to, network and amount before anyone signs"> |
+| | |
+|---|---|
+| **1. How many people can your account lose?**<br><img src="docs/img/check.jpg" alt="How many signers an ordinary account can lose before nobody can change it"> | **2. Move its money to seats**<br><img src="docs/img/move.jpg" alt="Moving a shared account's money into a club: from, to, network and amount before anyone signs"> |
+| **3. The old key is refused, the new one works**<br><img src="docs/img/refused.jpg" alt="The former treasurer's key refused, then the new treasurer taking the seat"> | **4. The club carries on**<br><img src="docs/img/club.jpg" alt="A club's page: who holds each office, payments and votes"> |
 
 ## How a seat moves
 
@@ -237,11 +246,6 @@ Our part is narrower: on Stellar, an account whose signers are offices, checked 
 - **Can you change the rules?** No. There is no admin, pause or upgrade. `npm run verify` reads the deployed code and lists every function it has.
 
 ## What is real and what is not
-
-| On testnet | |
-|---|---|
-| Registry, which founds every club from one fixed code hash | <!--link:registry-->[`CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN`](https://stellar.expert/explorer/testnet/contract/CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN)<!--/--> |
-| Grant desk | <!--link:desk-->[`CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC`](https://stellar.expert/explorer/testnet/contract/CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC)<!--/--> |
 
 - **Real:** the contracts, every transaction linked here, Circle's own testnet USDC, the survey of mainnet, the cases.
 - **Test money:** everything runs on testnet. Notices last 30 seconds or more so you can watch one. The `mainnet` build of the contract requires three days.
