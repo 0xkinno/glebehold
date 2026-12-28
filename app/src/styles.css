@@ -1909,3 +1909,8 @@ blockquote {
     content: "";
   }
 }
+
+/* Keeps the footer below the fold until the page has loaded, so nothing jumps. */
+.wrap.loading {
+  min-height: 130vh;
+}
