@@ -12,6 +12,8 @@ export interface Case {
   lasted: string | null;
   verdict: Verdict;
   why: string;
+  /** The bank wanted a signature or agreement from someone who had died, left or stopped serving. */
+  former?: true;
 }
 export type Verdict = "vote" | "limit" | "no";
 export const cases = data.cases as Case[];
@@ -20,6 +22,8 @@ export const VERDICTS: Record<Verdict, string> = {
   limit: "A limit would have stopped it",
   no: "Would not help",
 };
+export const former = cases.filter((c) => c.former).length;
+export const VERDICTS_IN_USE = (["vote", "limit", "no"] as const).filter((v) => cases.some((c) => c.verdict === v));
 export const count = (v: Verdict) => cases.filter((c) => c.verdict === v).length;
 
 export const CaseCard = ({ c, level: Title = "h3" }: { c: Case; level?: "h2" | "h3" }) => (

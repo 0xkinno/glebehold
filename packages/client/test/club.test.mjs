@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Address, Keypair, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { assertOnlyCall } from "../src/club.mjs";
+import { Address, Keypair, Networks, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Club, assertOnlyCall, motionStatus } from "../src/club.mjs";
+import { signEntryAsOfficers } from "../src/officers.mjs";
 
 const contract = (n) => StrKey.encodeContract(Buffer.alloc(32, n));
 const me = Keypair.random().publicKey();
@@ -47,4 +48,75 @@ test("nor ask for another call, or for someone else's name", () => {
     }),
   );
   assert.throws(() => assertOnlyCall(op, [entry(call(contract(1), "vote", args), [], other)], me), asked);
+});
+
+/** A club that answers from a list instead of the network. */
+function quiet(motions, rules) {
+  const club = new Club({ balance: async () => 0n, coin: contract(7) }, contract(1));
+  const answers = {
+    name: "Club",
+    rules,
+    offices: [],
+    roll: 5,
+    motions: motions.length,
+    members: [],
+    spent: { start: 0n, total: 0n },
+  };
+  club.read = async (fn, a) => (fn === "minutes" ? motions.slice(a.start - 1, a.start - 1 + a.limit) : answers[fn]);
+  return club;
+}
+
+test("an open vote cannot be buried under later ones", async () => {
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  const rules = { notice: 100n, window: 100n };
+  const at = (opened) => ({ opened, yes: 0, no: 0, roll: 5, done: false });
+  const list = [];
+  for (let id = 1; id <= 90; id++) list.push([id, at(id < 20 ? now - 5_000n : now - 50n)]);
+  const { minutes } = await quiet(list, rules).state();
+  const ids = minutes.map((m) => m.id);
+  assert.ok(ids.includes(20), "the oldest open vote is shown");
+  assert.deepEqual(
+    ids,
+    [...ids].sort((a, b) => b - a),
+  );
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("one yes alone does not carry", () => {
+  const rules = { notice: 10n, window: 100n, quorum_bps: 1 };
+  assert.equal(motionStatus({ opened: 0n, yes: 1, no: 0, roll: 5, done: false }, rules, 20), "short");
+  assert.equal(motionStatus({ opened: 0n, yes: 2, no: 1, roll: 5, done: false }, rules, 20), "carried");
+});
+
+test("a club in the tree is signed for by its own officers", async () => {
+  const [a, b] = [Keypair.random(), Keypair.random()];
+  const club = new Club({ coin: contract(7) }, contract(1));
+  const pay = call(contract(7), "transfer", [
+    Address.fromString(contract(1)).toScVal(),
+    Address.fromString(contract(3)).toScVal(),
+    nativeToScVal(100n, { type: "i128" }),
+  ]);
+  const bare = entry(
+    pay,
+    [],
+    xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: Address.fromString(contract(1)).toScAddress(),
+        nonce: 1n,
+        signatureExpirationLedger: 0,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+  );
+  const sign = (kp) => ({ address: kp.publicKey(), keypair: kp });
+  const half = await signEntryAsOfficers(
+    bare,
+    [{ address: contract(2), officers: [sign(a), { address: b.publicKey() }] }],
+    500,
+    Networks.TESTNET,
+  );
+  const { signers } = club.readPayment(half.toXDR("base64"));
+  assert.deepEqual(new Map(signers.map((s) => [s.address, s.signed])).get(a.publicKey()), true);
+  assert.deepEqual(new Map(signers.map((s) => [s.address, s.signed])).get(b.publicKey()), false);
+  assert.equal(signers.length, 2);
 });

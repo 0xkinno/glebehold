@@ -14,7 +14,9 @@ const CH: Symbol = symbol_short!("chair");
 fn motion_by(w: &World, b: Business, voters: &[usize]) -> u32 {
     w.env.mock_all_auths();
     let id = w.c().call(&w.p[2].addr, &b);
-    for v in voters { w.c().vote(&w.p[*v].addr, &id, &true); }
+    for v in voters {
+        w.c().vote(&w.p[*v].addr, &id, &true);
+    }
     id
 }
 
@@ -47,7 +49,9 @@ fn member_numbers_are_given_once_and_never_reused() {
 #[test]
 fn the_minute_book_reads_in_pages() {
     let w = world();
-    for _ in 0..5 { motion_by(&w, Business::Vacate(CH), &[]); }
+    for _ in 0..5 {
+        motion_by(&w, Business::Vacate(CH), &[]);
+    }
     let page = w.c().minutes(&2, &3);
     assert_eq!(page.iter().map(|(n, _)| n).collect::<Std<_>>(), [2, 3, 4]);
     assert_eq!(w.c().minutes(&5, &50).len(), 1);
@@ -63,10 +67,15 @@ fn founding_refuses_rules_that_could_trap_the_money() {
     let offices = vec![&w.env, office(TR, 1)];
     let try_found = |r: Rules, o: Vec<Office>, people: usize, name: &str| {
         let mut m = Vec::new(&w.env);
-        for _ in 0..people { m.push_back(Address::generate(&w.env)); }
+        for _ in 0..people {
+            m.push_back(Address::generate(&w.env));
+        }
         let first: Vec<(Symbol, Address)> = Vec::new(&w.env);
         let args = (String::from_str(&w.env, name), r, o, m, first);
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { w.env.register(Glebehold, args); })).is_ok()
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            w.env.register(Glebehold, args);
+        }))
+        .is_ok()
     };
     assert!(try_found(good.clone(), offices.clone(), 3, "ok"));
     assert!(try_found(good.clone(), offices.clone(), MAX_FOUNDERS as usize, "ok"));
@@ -77,9 +86,15 @@ fn founding_refuses_rules_that_could_trap_the_money() {
     assert!(!try_found(good.clone(), vec![&w.env, office(TR, -1)], 3, "negative"));
     assert!(!try_found(good.clone(), Vec::new(&w.env), 3, "no offices"));
     let bad: [fn(&mut Rules); 9] = [
-        |r| r.notice = MIN_NOTICE - 1, |r| r.notice = MAX_SPAN + 1, |r| r.window = MIN_WINDOW - 1,
-        |r| r.window = u64::MAX, |r| r.term = 0, |r| r.period = 0, |r| r.quorum_bps = 0,
-        |r| r.quorum_bps = 10_001, |r| r.joint_limit = -1,
+        |r| r.notice = MIN_NOTICE - 1,
+        |r| r.notice = MAX_SPAN + 1,
+        |r| r.window = MIN_WINDOW - 1,
+        |r| r.window = u64::MAX,
+        |r| r.term = 0,
+        |r| r.period = 0,
+        |r| r.quorum_bps = 0,
+        |r| r.quorum_bps = 10_001,
+        |r| r.joint_limit = -1,
     ];
     for f in bad {
         let mut r = good.clone();
@@ -212,7 +227,9 @@ fn the_roll_stops_at_its_limit() {
         // In batches, because the test host enforces the network's limits.
         let more = (MAX_MEMBERS - 1 - w.c().roll()).min(40);
         w.env.as_contract(&w.id, || {
-            for _ in 0..more { enrol(&w.env, &Address::generate(&w.env), 0).unwrap(); }
+            for _ in 0..more {
+                enrol(&w.env, &Address::generate(&w.env), 0).unwrap();
+            }
         });
     }
     let mut ids = Std::new();
@@ -253,8 +270,12 @@ fn a_mandate_changes_only_by_vote_and_offices_stop_at_seven() {
 fn members_can_withdraw_a_permission_and_never_grant_the_coin_or_the_body() {
     let w = world();
     let other = Address::generate(&w.env);
-    for (b, ok) in [(Business::Permit(other.clone()), true), (Business::Permit(w.coin.clone()), false),
-        (Business::Permit(w.id.clone()), false), (Business::Forbid(other.clone()), true)] {
+    for (b, ok) in [
+        (Business::Permit(other.clone()), true),
+        (Business::Permit(w.coin.clone()), false),
+        (Business::Permit(w.id.clone()), false),
+        (Business::Forbid(other.clone()), true),
+    ] {
         let id = w.carry(b, &[2, 3, 4]);
         assert_eq!(w.c().try_enact(&id).is_ok(), ok);
     }
@@ -287,7 +308,11 @@ fn a_permitted_token_still_cannot_be_approved_away() {
 #[test]
 fn burning_the_money_is_not_a_payment() {
     let w = world();
-    let e = w.entry(&w.id, w.invocation(&w.coin, "burn", (w.id.clone(), 5i128).into_val(&w.env)), std::vec![solo(&w.p[0]), solo(&w.p[1])]);
+    let e = w.entry(
+        &w.id,
+        w.invocation(&w.coin, "burn", (w.id.clone(), 5i128).into_val(&w.env)),
+        std::vec![solo(&w.p[0]), solo(&w.p[1])],
+    );
     w.env.set_auths(&[e]);
     assert!(soroban_sdk::token::TokenClient::new(&w.env, &w.coin).try_burn(&w.id, &5).is_err());
     assert!(w.why(Error::StandingPower));
@@ -306,7 +331,10 @@ fn one_person_in_two_seats_is_still_one_person() {
 #[test]
 fn records_are_kept_live_by_use_or_by_anyone() {
     let env = Env::default();
-    env.ledger().with_mut(|l| { l.max_entry_ttl = 180 * DAY; l.min_persistent_entry_ttl = 40 * DAY; });
+    env.ledger().with_mut(|l| {
+        l.max_entry_ttl = 180 * DAY;
+        l.min_persistent_entry_ttl = 40 * DAY;
+    });
     let w = world_in(env);
     let ttl = || w.env.as_contract(&w.id, || w.env.storage().instance().get_ttl());
     let ahead = |n: u32| w.env.ledger().with_mut(|l| l.sequence_number += n);
@@ -345,27 +373,42 @@ fn step() -> impl Strategy<Value = Step> {
 }
 
 /// The expected state, worked out without looking at the contract.
-struct Model { now: u64, seats: [Option<(usize, u64)>; 2], solo: [(u64, i128); 2], joint: (u64, i128), roll: [Option<u64>; 6], club: i128 }
+struct Model {
+    now: u64,
+    seats: [Option<(usize, u64)>; 2],
+    solo: [(u64, i128); 2],
+    joint: (u64, i128),
+    roll: [Option<u64>; 6],
+    club: i128,
+}
 
 impl Model {
     fn holds(&self, p: usize) -> Std<usize> {
         (0..2).filter(|o| matches!(self.seats[*o], Some((h, until)) if h == p && self.now < until)).collect()
     }
     fn room(now: u64, used: &mut (u64, i128), limit: i128, a: i128) -> bool {
-        if now >= used.0 + 1_000 { *used = (now, 0); }
-        if used.1 + a > limit { return false; }
+        if now >= used.0 + 1_000 {
+            *used = (now, 0);
+        }
+        if used.1 + a > limit {
+            return false;
+        }
         used.1 += a;
         true
     }
     fn pay(&mut self, a: i128, who: &[usize]) -> bool {
-        if a <= 0 || who.iter().any(|p| self.holds(*p).is_empty()) || a > self.club { return false; }
+        if a <= 0 || who.iter().any(|p| self.holds(*p).is_empty()) || a > self.club {
+            return false;
+        }
         let ok = if who.len() == 2 {
             Self::room(self.now, &mut self.joint, 1_000, a)
         } else {
             // The chair's own limit is zero, so only the treasurer's seat pays alone.
             self.holds(who[0]).contains(&0) && a <= 100 && Self::room(self.now, &mut self.solo[0], 250, a)
         };
-        if ok { self.club -= a; }
+        if ok {
+            self.club -= a;
+        }
         ok
     }
     /// Founders have joined at 0. Anyone else must have joined before today's motion.

@@ -58,7 +58,14 @@ async function honestPayment(club, to, amount, officers, payer) {
   const tx = (await club.chain.builder(payer.publicKey(), "10000"))
     .addOperation(club.chain.transferOp(club.address, to, amount))
     .build();
-  const ready = await buildAsBody(club.chain.rpc, tx, club.address, officers, club.chain.net.passphrase);
+  const ready = await buildAsBody(
+    club.chain.rpc,
+    tx,
+    club.address,
+    officers,
+    club.chain.net.passphrase,
+    club.only(to, amount),
+  );
   return ready.toEnvelope().v1.tx.ext.sorobanData;
 }
 

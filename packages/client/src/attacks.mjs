@@ -80,6 +80,8 @@ export class Attacks {
     const pay = (amount, officers, tamper) =>
       sendRefused(club, { op: chain.transferOp(club.address, to, amount), officers, tamper }, h.honest(), fee);
     const two = [h.officer("mateo"), h.officer("daniel")];
+    // Two signers read more records than one, so borrow from an honest payment by both.
+    const honestTwo = { ...h.honest(), officers: two };
     switch (key) {
       case "old":
         return h.tryOldKey();
@@ -99,11 +101,11 @@ export class Attacks {
       case "approve": {
         const { sequence } = await chain.rpc.getLatestLedger();
         const op = chain.approveOp(club.address, people.mateo.address, UNIT, sequence + 10_000);
-        return sendRefused(club, { entry: entryFor(club.address, op), op, officers: two }, h.honest(), fee);
+        return sendRefused(club, { entry: entryFor(club.address, op), op, officers: two }, honestTwo, fee);
       }
       case "rules": {
         const op = club.op("call", { member: club.address, business: motion.spend(to, UNIT) });
-        return sendRefused(club, { entry: entryFor(club.address, op), op, officers: two }, h.honest(), fee);
+        return sendRefused(club, { entry: entryFor(club.address, op), op, officers: two }, honestTwo, fee);
       }
       case "late": {
         const m = await club.callMotion(people.lucia, motion.vacate("chair"));

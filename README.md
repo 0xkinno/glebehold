@@ -18,7 +18,7 @@ A shared account that belongs to the office, not the person. Members vote, the o
 | Try it | https://glebehold.vercel.app |
 | Two-minute handover, no wallet needed | https://glebehold.vercel.app/handover |
 | Try to rob a club | https://glebehold.vercel.app/break |
-| Registry on testnet | <!--link:registry-->[`CDEMZMFWT453272Q3CONGEIBV3X3MHLWVM7HJ2IKEA4IBKUTEE6QJW7I`](https://stellar.expert/explorer/testnet/contract/CDEMZMFWT453272Q3CONGEIBV3X3MHLWVM7HJ2IKEA4IBKUTEE6QJW7I)<!--/--> |
+| Registry on testnet | <!--link:registry-->[`CCIB5NRFMQYLKYUQWYYWTMPJLM23ZQHS4BH7RNBYWRUZSG2BA72RPBVU`](https://stellar.expert/explorer/testnet/contract/CCIB5NRFMQYLKYUQWYYWTMPJLM23ZQHS4BH7RNBYWRUZSG2BA72RPBVU)<!--/--> |
 | The main claims and their proof | [docs/PROOF.md](docs/PROOF.md) |
 
 | | |
@@ -32,11 +32,11 @@ Picture Lucía. It is 21:10 on a Thursday. The clinic roof is leaking, the roofe
 
 | What happens to real clubs | Source |
 |---|---|
-| 53% of 2,416 people running UK charity accounts said changing the signatories was a problem | [Charity Finance Group, 2026](https://cfg.org.uk/news/banking_administration_takes_up_12_million_hours_of_charity_time_each_year) |
-| A charity founded in 1724 could not use its account for almost three years after the person who dealt with the bank died | [Civil Society, April 2024](https://civilsociety.co.uk/news/centuries-old-charity-unable-to-access-bank-account-for-three-years.html) |
-| A walking association was locked out for over two months in the middle of changing treasurer | [JournalArta, November 2026](https://journalarta.com/en/2026/11/22/dales-way-association-virgin-money-account-access/) |
+| 53% of 2,416 people running UK charity accounts said changing the signatories was a problem, down from 75% in 2024 | [Charity Finance Group, 2026](https://cfg.org.uk/news/banking_administration_takes_up_12_million_hours_of_charity_time_each_year) |
+| A charity founded in 1724 could not use its account for almost three years after the person who dealt with the bank died. The bank also questioned a founding document | [Civil Society, April 2024](https://civilsociety.co.uk/news/centuries-old-charity-unable-to-access-bank-account-for-three-years.html) |
+| A walking association said it was locked out for over two months in the middle of changing treasurer | [JournalArta, November 2026](https://journalarta.com/en/2026/11/22/dales-way-association-virgin-money-account-access/) |
 
-A shared wallet has the same weakness. We read <!--fact:survey_read-->200,000<!--/--> mainnet accounts set up to hold USDC. Of the <!--fact:survey_shared-->50,977<!--/--> with more than one signer, <!--fact:survey_one-->3,342 (6.6%)<!--/--> could never again change who controls them after losing the heaviest signer, and <!--fact:survey_two-->50,252 (98.6%)<!--/--> after losing two.
+A shared wallet has the same weakness. We read <!--fact:survey_read-->200,000<!--/--> mainnet accounts set up to hold USDC. Of the <!--fact:survey_shared-->50,977<!--/--> with more than one signer, <!--fact:survey_one-->3,342 (6.6%)<!--/--> could never again change who controls them after losing the heaviest signer, and <!--fact:survey_two-->50,252 (98.6%)<!--/--> after losing the two heaviest. Most have exactly three signers, which looks like a wallet's default, and many belong to services rather than clubs.
 
 **Who it is for.** First, hometown and alumni associations whose members live in several countries, open source and grant committees already paid in USDC, and Stellar community chapters. Ordinary local clubs come later, when cashing out is easy. We have no users yet.
 
@@ -117,11 +117,11 @@ credentials: addressWithDelegates
 
 | Feature | Where | Without it |
 |---|---|---|
-| Delegated authentication, Protocol 27 (CAP-71) | [`__check_auth`](contracts/glebehold/src/lib.rs), [`officers.mjs`](packages/client/src/officers.mjs) | The club would need a key of its own, and that key could be lost |
+| Delegated authentication, Protocol 27 (CAP-71) | [`__check_auth`](contracts/glebehold/src/lib.rs), [`officers.mjs`](packages/client/src/officers.mjs) | Each officer would need a separate authorization and nonce, and every wallet and tool would have to learn how this contract does it. Here it is one entry that the network defines |
 | Contract accounts holding real USDC | same | Money would sit with a person |
 | Member numbers inside the club's address, Protocol 30 (CAP-84) | [`duesAddress`](packages/client/src/club.mjs) | Dues would arrive with no name on them |
 | Passkey signatures checked on chain | [`contracts/passkey`](contracts/passkey/src/lib.rs) | A new treasurer would need a wallet app and a recovery phrase |
-| A club as an officer of another club, one entry deep inside another | [`branch.mjs`](scripts/branch.mjs), <!--link:branch_payment-->[seen here](https://stellar.expert/explorer/testnet/tx/4e01c72bddc3592e517fe4739d733396e4048b6322f868e72326c0d2c191f9fb)<!--/--> | A federation would need someone's personal key in the middle |
+| A club as an officer of another club, one entry deep inside another | [`branch.mjs`](scripts/branch.mjs), by script only for now, <!--link:branch_payment-->[seen here](https://stellar.expert/explorer/testnet/tx/20bde6135b1d98f03fadf113db1e20a88518297b93517cc82969961a91d158e5)<!--/--> | A federation would need someone's personal key in the middle |
 | Failed transactions kept with their reason | [`attacks.mjs`](packages/client/src/attacks.mjs) | Refusals would be our word |
 
 ## What it refuses
@@ -131,14 +131,14 @@ Each of these was sent to testnet and refused in a ledger for the reason shown: 
 <!--table:attacks-->
 | Attack | Reason | On chain |
 |---|---|---|
-| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/59b92393e51e9a25d3fa300a2a3bb547a02eae79ba9ed938732b3388ee713691) |
-| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/d49c170804e7f7dd327b903a24f78a9f31d3bc4241697a79a2057703211c2fa5) |
-| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/1a8a901656a33a114b87911eddf5d8f1db53bb6dc0664eb8a16e35e13978d77e) |
-| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/23364a6489187bd33f295d531b9507b37c48938605c945807d91d87f9c538f81) |
-| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/12557f7e8fa8486aaea504aaacbaa7028fca64b084f931d8bd6387b67b6e4287) |
-| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/41a7218c27faae3688b946326533b76c1d09928eaafe26fb792e04a819b3b14c) |
-| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/c742106989af24358033438256e3e235b945b713b1f2bac85a5fac80d839cf27) |
-| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/c472b009173fad2c3b39d11a6546526f0e1a9a3cb06f6a78e8f5bb94658f49b5) |
+| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/bbd0bad63ae87efcd798130d52f3cc48f8dfef0c9be0b689c02b61b27488da33) |
+| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/b77aa3a97c6d2e770a7a08e03cd05b6a2162d8c73be3aa7c8665fbcb11896d4e) |
+| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/68b93433ce267d9aba6c46472b6c1fbf6d71fd784857becff67fa82b0dd34956) |
+| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/6d1c105b2b74f0813904abd60fa70343822d467f04fdc1b41487fed8b9f9396e) |
+| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/59673e1ce727a385e0e5c996275f15c8ed8ee8a6a8d0130ba8579a3e2a973108) |
+| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/82702dbbca345ef6e6a38b10fef68fda4c33f03cc910ccfd4416bb8a569a9b9a) |
+| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/44cf11ce421380e15a4a727f1b7d52ee762d0d69019479d043ecb7046532fcc0) |
+| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/68ecff945cd68f82725c0f37e71d3cb74b260233a517354af1d71088c3b83a9d) |
 <!--/-->
 
 What it does **not** stop: one person with two wallets who is voted into two offices; officers spending up to their limits; a majority that votes badly. More in [RISK.md](docs/RISK.md).
@@ -147,28 +147,28 @@ What it does **not** stop: one person with two wallets who is voted into two off
 
 | | |
 |---|---|
-| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->62<!--/--> |
-| Bugs planted on purpose and caught | <!--fact:planted_bugs-->21 of 21<!--/--> |
+| Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->70<!--/--> |
+| Bugs planted on purpose and caught | <!--fact:planted_bugs-->25 of 25<!--/--> |
 | Small automatic changes to the contract that its tests catch | <!--fact:mutants-->264 of 268<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->21 of 21<!--/--> |
-| Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.6%<!--/--> |
-| Fee for a later payment from the same office | <!--fact:cost_pay-->0.0014 XLM<!--/--> |
+| Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.7%<!--/--> |
+| Fee for the last payment of the recorded handover | <!--fact:cost_pay-->0.0014 XLM<!--/--> |
 
 A script also runs a whole handover, scheduled every ten minutes. Those are scripted runs, not customers, and the ones that fail stay in [the log](https://glebehold.vercel.app/proof).
 
 ## Would it have helped?
 
-We wrote the rules for judging a case, committed them, and then read <!--fact:cases-->42<!--/--> published cases about clubs, charities and associations.
+We wrote the rules for judging a case and committed them, and then read <!--fact:cases-->42<!--/--> published cases about clubs, charities and associations. Two of them we already knew.
 
-- A vote would have restored control in <!--fact:cases_vote-->1<!--/-->.
+- In <!--fact:cases_former-->5<!--/-->, the bank wanted a signature or agreement from someone who had died, left or stopped serving. That is the problem Glebehold removes. In all of them the bank or the committee also had a second problem, so by our rule a vote alone would have settled <!--fact:cases_vote-->0<!--/-->.
 - A limit would have stopped the loss in <!--fact:cases_limit-->8<!--/-->.
-- **It would not have helped in <!--fact:cases_no-->33<!--/-->.** Most were a bank's own checks, mistakes or closures.
+- **It would not have helped in <!--fact:cases_no-->34<!--/-->.** Most were a bank's own checks, mistakes or closures.
 
 Replaying two of them in a test also showed us something we had missed: members who have died still count towards the quorum. A club that expects to lose touch with people should choose the lower one. [FINDINGS.md](docs/FINDINGS.md) has the rest.
 
 ## What already exists
 
-- **[Hats Protocol](https://www.hatsprotocol.xyz)** gives roles to accounts on Ethereum, elections included. It is the closest idea we know of.
+- **[Hats Protocol](https://www.hatsprotocol.xyz)** gives roles to accounts on Ethereum, with [a module for elections](https://github.com/Hats-Protocol/hats-elections-eligibility). It is the closest idea we know of.
 - **Stellar multisig** lets several keys share an account. It has no offices, terms or votes, and when enough keys are lost nobody can change it.
 - **Smart wallets with recovery** help a person get their own account back. A club needs its account to outlive the person.
 
@@ -181,14 +181,14 @@ Our part is narrower: on Stellar, an account whose signers are offices, checked 
 | "Does it build, run and do what your README says?" | `npm run judge`, `npm run verify`, [the handover](https://glebehold.vercel.app/handover) |
 | "Is this new for Stellar, or a real twist on a known idea?" | [What already exists](#what-already-exists), [`__check_auth`](contracts/glebehold/src/lib.rs) |
 | "Who is it for, and would they actually use it?" | [The problem](#the-problem), [the cases](https://glebehold.vercel.app/cases) |
-| "Would another developer trust it and build on it?" | [ARCHITECTURE.md](docs/ARCHITECTURE.md), [EVIDENCE.md](docs/EVIDENCE.md), [`packages/client`](packages/client) with types |
+| "Would another developer trust it and build on it?" | [ARCHITECTURE.md](docs/ARCHITECTURE.md), [EVIDENCE.md](docs/EVIDENCE.md), [what reviewers found](docs/REDTEAM_LOG.md), [`packages/client`](packages/client) with types |
 
 ## What is real and what is not
 
 - **Real:** the contracts, every transaction linked here, Circle's own testnet USDC, the survey of mainnet, the cases.
 - **Test money:** everything runs on testnet. Notices last 30 seconds or more so you can watch one. The `mainnet` build of the contract requires three days.
 - **Example:** Lucía, Víctor and Club San Miguel stand for the people we built this for.
-- **Not done:** nobody outside our team has reviewed the contracts. We have no users. Few wallets accept member addresses (`W…`) yet, so the site pays one for you. Which wallet apps can sign as an officer is listed in [PLATFORM_PROBE.md](docs/PLATFORM_PROBE.md); a passkey and the in-page wallet both can.
+- **Not done:** nobody outside our team has reviewed the contracts. We have no users. We have not found a wallet app that accepts member addresses (`W…`) yet, so the site pays one for you. We do not know yet which wallet apps can sign as an officer; a passkey and the in-page wallet both can.
 - **Reused:** no code from earlier projects.
 
 ## Layout

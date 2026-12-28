@@ -54,6 +54,17 @@ export function assertOnlyCall(op, auth, person) {
   }
 }
 
+/** About a day of ledgers: the longest a half-signed payment may wait. */
+const ONE_DAY = 17_280;
+
+/** The people who sign, however many clubs they sign through. A club itself signs nothing. */
+const signersOf = (delegates) =>
+  delegates.flatMap((d) =>
+    d.nestedDelegates.length
+      ? signersOf(d.nestedDelegates)
+      : [{ address: Address.fromScAddress(d.address).toString(), signed: d.signature.type !== "scvVoid" }],
+  );
+
 export class Club {
   constructor(chain, address) {
     this.chain = chain;
@@ -82,11 +93,19 @@ export class Club {
       this.read("members", { start: 0n, limit: 200 }),
       this.chain.balance(this.address),
     ]);
-    const [seats, spent, minutes] = await Promise.all([
+    const [seats, spent, recent] = await Promise.all([
       Promise.all(offices.map((o) => this.read("seat", { office: o.name }))),
       Promise.all([...offices.map((o) => o.name), undefined].map((o) => this.read("spent", { office: o }))),
       this.read("minutes", { start: Math.max(1, motions - 29), limit: 30 }),
     ]);
+    // Nobody can push an open vote off the page by calling many more after it.
+    const now = Date.now() / 1000;
+    const open = (m) => Number(m.opened + rules.notice + rules.window) > now;
+    const minutes = [...recent];
+    while (minutes.length && minutes[0][0] > 1 && open(minutes[0][1])) {
+      const start = Math.max(1, minutes[0][0] - 30);
+      minutes.unshift(...(await this.read("minutes", { start, limit: minutes[0][0] - start })));
+    }
     return {
       address: this.address,
       name: String(name),
@@ -163,7 +182,8 @@ export class Club {
   only(to, amount) {
     return (entry) => assertOnlyTransfer(entry, { coin: this.chain.coin, from: this.address, to, amount });
   }
-  async actAsClub(op, officers, payer, check) {
+  /** Any call made as the club. Officers sign that call and nothing else, whatever the simulation asks for. */
+  async actAsClub(op, officers, payer, check = (entry) => assertOnlyCall(op, [entry], this.address)) {
     const source = payer.address ?? payer.publicKey();
     const tx = (await this.chain.builder(source, "10000")).addOperation(op).build();
     const ready = await buildAsBody(this.chain.rpc, tx, this.address, officers, this.chain.net.passphrase, check);
@@ -201,11 +221,13 @@ export class Club {
       amount = BigInt(scValToNative(args[2]));
     this.only(to, amount)(entry);
     const { addressCredentials: c, delegates } = entry.credentials.addressWithDelegates;
-    const signers = delegates.map((d) => ({
-      address: Address.fromScAddress(d.address).toString(),
-      signed: d.signature.type !== "scvVoid",
-    }));
+    const signers = signersOf(delegates);
     return { entry, to, amount, signers, untilLedger: c.signatureExpirationLedger };
+  }
+  /** How long a half-signed payment can still be sent, in whole hours at five seconds a ledger. */
+  async hoursLeft(untilLedger) {
+    const { sequence } = await this.chain.rpc.getLatestLedger();
+    return Math.max(0, Math.ceil(((untilLedger - sequence) * 5) / 3600));
   }
   /**
    * Add one officer's signature to a payment another officer started, and send it.
@@ -214,6 +236,9 @@ export class Club {
   async finishPayment(text, officer, payer) {
     const { entry, untilLedger } = this.readPayment(text);
     const { net, rpc: server } = this.chain;
+    const { sequence } = await server.getLatestLedger();
+    if (untilLedger > sequence + ONE_DAY + 100)
+      throw new Error("This payment would stay valid for more than a day. Ask for a new one.");
     const signed = await authorizeEntry(
       entry,
       officer.keypair ?? officer.sign,
@@ -316,7 +341,7 @@ export function motionStatus(m, rules, now) {
   if (m.done) return "done";
   const ends = Number(m.opened + rules.notice);
   if (now >= ends + Number(rules.window)) return "lapsed";
-  const enough = (m.yes + m.no) * 10_000 >= m.roll * rules.quorum_bps && m.yes > m.no;
+  const enough = (m.yes + m.no) * 10_000 >= m.roll * rules.quorum_bps && m.yes > m.no && m.yes >= 2;
   if (now < ends) return "notice";
   return enough ? "carried" : "short";
 }

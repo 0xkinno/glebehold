@@ -1,6 +1,6 @@
-//! Two published cases replayed with the people the sources describe. The first
-//! is the one coded "a vote would restore control". The second is coded "would
-//! not help", and shows what the quorum has to allow for. See data/cases.json and docs/FINDINGS.md.
+//! Two published cases replayed with the people the sources describe, to see
+//! what a vote does and what the quorum has to allow for. Both are coded "would
+//! not help", because the bank in each had a second objection. See data/cases.json and docs/FINDINGS.md.
 #![cfg(test)]
 use super::test::*;
 use super::*;
@@ -8,7 +8,11 @@ use soroban_sdk::testutils::Address as _;
 
 const TR: Symbol = symbol_short!("treasurer");
 
-struct Body { w: World, id: Address, people: std::vec::Vec<Address> }
+struct Body {
+    w: World,
+    id: Address,
+    people: std::vec::Vec<Address>,
+}
 extern crate std;
 
 /// A body of `n` people where the first one is the only officer.
@@ -18,7 +22,9 @@ fn body(n: usize, quorum_bps: u32) -> Body {
     rules.quorum_bps = quorum_bps;
     let people: std::vec::Vec<Address> = (0..n).map(|_| Address::generate(&w.env)).collect();
     let mut m = Vec::new(&w.env);
-    for p in &people { m.push_back(p.clone()); }
+    for p in &people {
+        m.push_back(p.clone());
+    }
     let offices = vec![&w.env, Office { name: TR, per_payment: 100, per_period: 250 }];
     let first = vec![&w.env, (TR, people[0].clone())];
     let id = w.env.register(Glebehold, (String::from_str(&w.env, "Case"), rules, offices, m, first));
@@ -32,7 +38,9 @@ impl Body {
         let c = GlebeholdClient::new(&self.w.env, &self.id);
         let new = self.people[*alive.last().unwrap()].clone();
         let id = c.call(&self.people[alive[0]], &Business::Elect(TR, new.clone()));
-        for a in alive { c.vote(&self.people[*a], &id, &true); }
+        for a in alive {
+            c.vote(&self.people[*a], &id, &true);
+        }
         self.w.wait(NOTICE);
         c.try_take_office(&id).is_ok() && c.seat(&TR).unwrap().holder == new
     }
@@ -42,7 +50,7 @@ impl Body {
 /// died. The source gives no number of trustees, so this uses the fewest a body
 /// may have, three.
 #[test]
-fn the_1724_charity_would_have_had_its_account_back() {
+fn the_living_can_replace_the_only_person_who_dealt_with_the_bank() {
     assert!(body(3, 5_000).replace_the_officer(&[1, 2]));
 }
 

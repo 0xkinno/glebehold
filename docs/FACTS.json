@@ -3,15 +3,15 @@
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "62",
+   "value": "70",
    "from": "cargo test --workspace",
    "show": true
   },
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "21 of 21",
-   "from": "scripts/plant-bugs.py",
+   "value": "25 of 25",
+   "from": "scripts/plant-bugs.py, data/planted.json",
    "show": true
   },
   {
@@ -24,8 +24,8 @@
   {
    "key": "wasm_size",
    "what": "Size of the club contract",
-   "value": "28,863 bytes",
-   "from": "scripts/deploy.mjs",
+   "value": "29,791 bytes",
+   "from": "deployments/testnet.json",
    "show": true
   },
   {
@@ -38,7 +38,7 @@
   {
    "key": "cost_top",
    "what": "Heaviest call, as a share of what one transaction may compute",
-   "value": "1.6%",
+   "value": "1.7%",
    "from": "data/costs.json",
    "show": true
   },
@@ -59,7 +59,14 @@
   {
    "key": "cases_vote",
    "what": "Cases where a vote would have restored control",
-   "value": "1",
+   "value": "0",
+   "from": "data/cases.json",
+   "show": true
+  },
+  {
+   "key": "cases_former",
+   "what": "Cases where the bank wanted a signature from someone who had died or left",
+   "value": "5",
    "from": "data/cases.json",
    "show": true
   },
@@ -73,7 +80,7 @@
   {
    "key": "cases_no",
    "what": "Cases where this would not have helped",
-   "value": "33",
+   "value": "34",
    "from": "data/cases.json",
    "show": true
   },
@@ -108,7 +115,7 @@
   {
    "key": "branch_club",
    "what": "A club that is treasurer of another club",
-   "value": "CBMP57PKG6HHBNAJ34H46RF5UXFMLSBECCJMR3M6RU6RJBGBCM3J5237",
+   "value": "CD3W3SZC4TKCBJOLO3FB7LPH3TUJFKELLZISN6RYE35OTZHKUC6BCFLL",
    "from": "scripts/branch.mjs",
    "show": false
   }

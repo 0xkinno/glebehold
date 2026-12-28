@@ -13,7 +13,7 @@ const WAYS: { kind: Kind; title: string; text: string; wait: string }[] = [
   {
     kind: "wallet",
     title: "Stellar wallet",
-    text: "Varial, xBull, Lobstr and others, set to the test network. All can vote. Not all can sign payments as an officer yet.",
+    text: "Varial, xBull, Lobstr and others, set to the test network. All can vote. Signing payments as an officer is new, and your wallet may not offer it yet.",
     wait: "Waiting for your wallet",
   },
   {

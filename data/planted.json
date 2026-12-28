@@ -1,0 +1,30 @@
+{
+ "caught": 25,
+ "bugs": [
+  "a term never ends",
+  "signatures are not checked",
+  "officers may burn the money",
+  "officers may sign an allowance",
+  "a stranger may sign",
+  "the limit is off by one",
+  "a late joiner may vote",
+  "the quorum is ignored",
+  "nobody has to accept",
+  "an older vote undoes a newer one",
+  "an expelled treasurer keeps the seat",
+  "someone expelled takes a seat they won earlier",
+  "a vote can pass with no time to use it",
+  "another body's money counts as ours",
+  "the joint limit is ignored",
+  "no signer is needed",
+  "officers may act on the body itself",
+  "anyone may empty a seat",
+  "a member number is used twice",
+  "a vote can be sprung",
+  "a club counts as a second person",
+  "one vote alone carries",
+  "one officer may do more for another body than at home",
+  "using another contract starts a period",
+  "a period never resets"
+ ]
+}

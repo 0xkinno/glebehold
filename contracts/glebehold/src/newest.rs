@@ -118,6 +118,55 @@ fn a_seat_given_by_a_newer_vote_survives_an_older_expulsion() {
     assert_eq!(w.c().seat(&TR).unwrap().holder, w.p[4].addr);
 }
 
+/// Members remove the treasurer and choose the next one at the same time. In
+/// whichever order the two votes are used, the new treasurer gets the seat.
+#[test]
+fn an_expulsion_does_not_cancel_the_election_of_someone_else() {
+    let w = world();
+    let elected = open(&w, Business::Elect(TR, w.p[4].addr.clone()));
+    w.wait(10);
+    let out = open(&w, Business::Expel(w.p[0].addr.clone()));
+    w.wait(NOTICE);
+    w.c().enact(&out);
+    assert_eq!(w.c().seat(&TR), None);
+    w.c().take_office(&elected);
+    assert_eq!(w.c().seat(&TR).unwrap().holder, w.p[4].addr);
+}
+
+#[test]
+fn admitting_someone_does_not_cancel_their_election() {
+    let w = world();
+    let elected = open(&w, Business::Elect(TR, w.p[5].addr.clone()));
+    w.wait(10);
+    let admitted = open(&w, Business::Admit(w.p[5].addr.clone()));
+    w.wait(NOTICE);
+    w.c().enact(&admitted);
+    w.c().take_office(&elected);
+    assert_eq!(w.c().seat(&TR).unwrap().holder, w.p[5].addr);
+}
+
+/// Even where the rules ask for almost no turnout, one person decides nothing.
+#[test]
+fn one_vote_alone_never_carries() {
+    let w = world();
+    w.env.as_contract(&w.id, || {
+        let mut r = rules(&w.env);
+        r.quorum_bps = 1;
+        w.env.storage().instance().set(&Key::Rules, &r);
+    });
+    w.env.mock_all_auths();
+    let id = w.c().call(&w.p[2].addr, &Business::Spend(w.clinic.clone(), 1));
+    w.c().vote(&w.p[2].addr, &id, &true);
+    w.wait(NOTICE);
+    assert_eq!(w.c().try_enact(&id), Err(Ok(Error::NotCarried)));
+    let id = w.c().call(&w.p[2].addr, &Business::Spend(w.clinic.clone(), 1));
+    for v in 2..4 {
+        w.c().vote(&w.p[v].addr, &id, &true);
+    }
+    w.wait(NOTICE);
+    w.c().enact(&id);
+}
+
 /// What RISK.md says about two officers: the joint limit, and on top of it what
 /// each may send alone.
 #[test]

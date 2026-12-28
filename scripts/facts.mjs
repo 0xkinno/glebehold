@@ -11,7 +11,7 @@ const tests = (p) => (text(p).match(/#\[test\]/g) || []).length;
 
 const cases = json("data/cases.json").cases,
   s = json("data/survey.json"),
-  chain = json("data/chain-facts.json"),
+  planted = json("data/planted.json"),
   branch = json("data/branch.json"),
   attacks = json("data/attacks.json"),
   costs = json("data/costs.json"),
@@ -30,14 +30,19 @@ const count =
 const f = (key, what, value, from, show = true) => ({ key, what, value: String(value), from, show });
 const facts = [
   f("contract_tests", "Contract tests", count, "cargo test --workspace"),
-  f("planted_bugs", "Bugs planted in the contract and caught by its tests", chain.plantedBugs, "scripts/plant-bugs.py"),
+  f(
+    "planted_bugs",
+    "Bugs planted in the contract and caught by its tests",
+    `${planted.caught} of ${planted.bugs.length}`,
+    "scripts/plant-bugs.py, data/planted.json",
+  ),
   f(
     "judge_checks",
     "Checks in the unattended judge run",
     `${attacks.checks} of ${attacks.checks}`,
     "npm run judge, data/attacks.json",
   ),
-  f("wasm_size", "Size of the club contract", `${n(chain.wasmBytes)} bytes`, "scripts/deploy.mjs"),
+  f("wasm_size", "Size of the club contract", `${n(deployed.bytes)} bytes`, "deployments/testnet.json"),
   f(
     "mutants",
     "Small changes to the contract that its tests catch",
@@ -58,6 +63,12 @@ const facts = [
   ),
   f("cases", "Published cases read", cases.length, "data/cases.json"),
   f("cases_vote", "Cases where a vote would have restored control", said("vote"), "data/cases.json"),
+  f(
+    "cases_former",
+    "Cases where the bank wanted a signature from someone who had died or left",
+    cases.filter((c) => c.former).length,
+    "data/cases.json",
+  ),
   f("cases_limit", "Cases where a limit would have stopped the loss", said("limit"), "data/cases.json"),
   f("cases_no", "Cases where this would not have helped", said("no"), "data/cases.json"),
   f("survey_read", "Mainnet accounts set up to hold USDC that we read", n(s.read), "scripts/survey.mjs"),

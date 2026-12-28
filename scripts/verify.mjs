@@ -37,9 +37,14 @@ for (const f of ["data/recorded.json", "data/branch.json"])
   for (const l of JSON.parse(read(f)).log) add(l.hash, l.ok, l.label);
 for (const r of JSON.parse(read("data/attacks.json")).refusals) add(r.hash, false, r.attack);
 const named = new Set();
-for (const p of ["README.md", "JUDGE.md", "docs/EVIDENCE.md", "docs/PROOF.md", "docs/PLATFORM_PROBE.md"].filter((p) =>
-  existsSync(at(p)),
-))
+for (const p of [
+  "README.md",
+  "JUDGE.md",
+  "docs/EVIDENCE.md",
+  "docs/PROOF.md",
+  "docs/FINDINGS.md",
+  "docs/PLATFORM_PROBE.md",
+].filter((p) => existsSync(at(p))))
   for (const [, h] of read(p).matchAll(/\/tx\/([0-9a-f]{64})/g)) named.add(h);
 const all = [...new Set([...expected.keys(), ...named])];
 const results = [];
@@ -66,5 +71,9 @@ row(
   !wrong.length,
   `${results.length - wrong.length} of ${results.length} transactions are on the network as described, ${results.filter((r) => r.ok === false).length} of them refusals`,
 );
-console.log(bad ? `\n${bad} checks failed` : "\nEverything the documents claim about the network holds.");
+console.log(
+  bad
+    ? `\n${bad} checks failed`
+    : "\nThe deployed code and every documented transaction are as described.\nWhy each attack was refused is checked by npm run judge, which sends them again.",
+);
 process.exitCode = bad ? 1 : 0;

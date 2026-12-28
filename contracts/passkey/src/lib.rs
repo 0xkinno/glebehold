@@ -51,7 +51,9 @@ impl Passkey {
         env.storage().instance().set(&KEY, &key);
         env.storage().instance().set(&SITE, &site);
     }
-    pub fn key(env: Env) -> BytesN<65> { env.storage().instance().get(&KEY).unwrap() }
+    pub fn key(env: Env) -> BytesN<65> {
+        env.storage().instance().get(&KEY).unwrap()
+    }
 }
 
 #[contractimpl]
@@ -84,7 +86,9 @@ impl CustomAccountInterface for Passkey {
         signed.append(&env.crypto().sha256(&a.client_data).into());
         let digest = env.crypto().sha256(&signed);
         env.crypto().secp256r1_verify(&Self::key(env.clone()), &digest, &a.signature);
-        env.storage().instance().extend_ttl(30 * DAY, 120 * DAY);
+        // Its own record only. The code is shared, so it is renewed apart from any payment.
+        let me = env.current_contract_address();
+        env.deployer().extend_ttl_for_contract_instance(me, 30 * DAY, 120 * DAY);
         Ok(())
     }
 }

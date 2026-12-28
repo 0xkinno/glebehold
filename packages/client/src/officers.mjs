@@ -47,7 +47,7 @@ export async function signEntryAsOfficers(entry, officers, validUntil, passphras
   return signed;
 }
 
-/** What each officer is asked to sign, for showing on screen before they do. */
+/** The 32 bytes every officer signs for this entry. */
 export function payloadFor(entry, validUntil, passphrase) {
   return hash(buildAuthorizationEntryPreimage(entry, validUntil, passphrase).toXDR());
 }
@@ -72,9 +72,9 @@ export function assertOnlyTransfer(entry, { coin, from, to, amount }) {
 /**
  * Simulate, attach officers, sign, simulate again (the second pass runs
  * __check_auth and prices it), and return a transaction for the fee payer.
- * `check` sees the entry before anyone signs it, and throws to stop.
+ * `check` sees the entry before anyone signs it, and throws to stop. It is not optional.
  */
-export async function buildAsBody(server, tx, body, officers, passphrase, check = () => {}) {
+export async function buildAsBody(server, tx, body, officers, passphrase, check) {
   const sim = await server.simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(sim)) throw refusal(sim);
   const until = sim.latestLedger + 60;

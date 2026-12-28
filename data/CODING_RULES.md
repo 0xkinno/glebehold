@@ -25,5 +25,10 @@ how long it lasted if the source says, a quote of fewer than 15 words, and one v
 **When in doubt, the verdict is `would not help`.** If a case fits two verdicts, the one furthest
 from our favour is used. The outcome of the complaint does not decide the verdict.
 
+**Added after reading, 28 December.** Each case where the bank wanted a signature or agreement from
+someone who had died, left or stopped serving is marked `former`. It is a description, not a
+verdict, and it was not planned. One verdict was changed after review: the 1724 charity went from
+`vote would restore control` to `would not help`, because the bank had a second objection.
+
 **What this cannot show.** Published complaints are not a random sample of clubs. The counts say
 what happened in the cases we found, not how often it happens.

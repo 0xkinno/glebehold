@@ -9,7 +9,7 @@ import { TxLink } from "../parts/Bits";
 import { clock } from "../lib/net";
 import { lastRecord } from "../lib/record";
 import { useRuns } from "../lib/runs";
-import { CaseCard, cases, count } from "../parts/CaseCard";
+import { CaseCard, cases, count, former } from "../parts/CaseCard";
 import { Checker } from "../parts/Checker";
 
 const line = (step: number, ok: boolean) => lastRecord.log.find((l) => l.step === step && l.ok === ok)!;
@@ -124,7 +124,7 @@ function ThreeYears() {
           <h2>Three years without a signature</h2>
           <p className="lede">
             William Ashwin’s Charity has helped people in a Lincolnshire village since 1724. Then the person who dealt
-            with the bank died.
+            with the bank died. The bank also questioned a founding document.
           </p>
           <ol className="timeline">
             <li>
@@ -153,7 +153,8 @@ function ThreeYears() {
           <p className="stat">
             <strong>53%</strong>
             <span>
-              of 2,416 people who run charity bank accounts in the UK said changing the signatories was a problem.{" "}
+              of 2,416 people who run charity bank accounts in the UK said changing the signatories was a problem, down
+              from 75% in 2024.{" "}
               <a
                 href="https://cfg.org.uk/news/banking_administration_takes_up_12_million_hours_of_charity_time_each_year"
                 target="_blank"
@@ -319,9 +320,10 @@ function SomeCases() {
       <div className="wrap">
         <h2>We read {cases.length} published cases</h2>
         <p>
-          Clubs, charities and associations in trouble with their account, from ombudsman decisions and press reports. A
-          vote would have restored control in {count("vote")}. A limit would have stopped the loss in {count("limit")}.
-          In {count("no")}, nothing here would have helped: most were a bank’s own checks, mistakes or closures.
+          Clubs, charities and associations in trouble with their account, from ombudsman decisions and press reports.
+          In {former}, the bank wanted someone who had died or left, but never only that. A limit would have stopped the
+          loss in {count("limit")}. In {count("no")}, by our own strict rules, nothing here would have helped: most were
+          a bank’s own checks, mistakes or closures.
         </p>
         <div className="case-grid">
           {pick.map((c) => (

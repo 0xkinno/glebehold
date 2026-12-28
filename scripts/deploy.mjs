@@ -10,7 +10,9 @@ import {
   nativeToScVal,
   scValToNative,
   unhex,
+  xdr,
 } from "../packages/client/src/chain.mjs";
+import { SorobanDataBuilder } from "../packages/client/src/sdk.mjs";
 import { glebeholdHash, registryHash, passkeyHash } from "../packages/client/src/spec.mjs";
 
 const env = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
@@ -23,6 +25,16 @@ if (!secret) {
   await chain.friendbot(k.publicKey());
 }
 const me = Keypair.fromSecret(secret);
+async function renewCode(hash) {
+  const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: unhex(hash) }));
+  const tx = (await chain.builder(me.publicKey(), "1000000"))
+    .addOperation(Operation.extendFootprintTtl({ extendTo: 120 * 17_280 }))
+    .setSorobanData(new SorobanDataBuilder().setReadOnly([key]).build())
+    .build();
+  const ready = await chain.prepare(tx);
+  ready.sign(me);
+  return chain.submit(ready);
+}
 const out = { network: "testnet", deployer: me.publicKey(), coin: chain.coin, wasm: {}, transactions: {} };
 for (const [name, want] of Object.entries({ glebehold: glebeholdHash, registry: registryHash, passkey: passkeyHash })) {
   const r = await chain.invoke(
@@ -32,6 +44,7 @@ for (const [name, want] of Object.entries({ glebehold: glebeholdHash, registry: 
   out.wasm[name] = want;
   out.transactions[`upload ${name}`] = r.hash;
 }
+out.bytes = readFileSync("target/wasm32v1-none/release/glebehold.wasm").length;
 const r = await chain.invoke(
   Operation.createCustomContract({
     address: Address.fromString(me.publicKey()),
@@ -41,6 +54,8 @@ const r = await chain.invoke(
   me,
 );
 out.registry = scValToNative(r.value);
+// The code's rent, paid here so that no club or officer is billed for it.
+for (const name of Object.keys(out.wasm)) out.transactions[`renew ${name}`] = (await renewCode(out.wasm[name])).hash;
 out.transactions["deploy registry"] = r.hash;
 out.deployedAt = new Date(r.at * 1000).toISOString();
 writeFileSync("deployments/testnet.json", JSON.stringify(out, null, 2) + "\n");

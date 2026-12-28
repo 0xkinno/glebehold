@@ -1647,6 +1647,10 @@ summary::-webkit-details-marker {
   flex-direction: column;
   gap: 10px;
 }
+.case h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
 .tag {
   align-self: start;
   padding: 4px 10px;

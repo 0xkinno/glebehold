@@ -11,8 +11,9 @@
    "what": "The person who dealt with the bank died. The form to change the signatories was refused because no existing trustee had signed it.",
    "quote": "we don’t know the signatories",
    "lasted": "almost three years",
-   "verdict": "vote",
-   "why": "The seat would have been filled by a vote. Nobody would have needed the former holder. The bank also disputed a founding document, which a vote does not settle."
+   "verdict": "no",
+   "why": "A vote would have replaced the person who died. But the bank also disputed a founding document, so two verdicts fit. Our rule then takes the one against us.",
+   "former": true
   },
   {
    "id": "DRN-4309758",
@@ -24,7 +25,8 @@
    "quote": "the remaining signatory was unable to act alone to give valid instructions",
    "lasted": "over a year",
    "verdict": "no",
-   "why": "The old body had been replaced by a new legal one, so there was nobody left to vote in it. Two verdicts fit, and our rule takes the one against us."
+   "why": "The old body had been replaced by a new legal one, so there was nobody left to vote in it. Two verdicts fit, and our rule takes the one against us.",
+   "former": true
   },
   {
    "id": "DRN-5035210",
@@ -36,7 +38,8 @@
    "quote": "one of those signatories needed to be an existing or outgoing official",
    "lasted": null,
    "verdict": "no",
-   "why": "The bank also wanted identity papers that were missing, so two verdicts fit. Our rule then takes the one against us."
+   "why": "The bank also wanted identity papers that were missing, so two verdicts fit. Our rule then takes the one against us.",
+   "former": true
   },
   {
    "id": "DRN-3761642",
@@ -72,7 +75,7 @@
    "quote": "wrote cheques from the community club's credit union account",
    "lasted": "over seven years",
    "verdict": "limit",
-   "why": "Payments of that size would have needed a second officer. The club credit card would not have been covered."
+   "why": "At about $2,500 a month, one person’s limit would have cut it short. The club credit card would not have been covered."
   },
   {
    "id": "gunclub",
@@ -168,7 +171,7 @@
    "quote": "transferred the money to his account",
    "lasted": "2018 to 2022",
    "verdict": "no",
-   "why": "Money that never reaches the club's account cannot be guarded by it."
+   "why": "The money went by several routes and the source does not split it by payment. Some never reached the club’s account, so we do not claim it."
   },
   {
    "id": "sproughton",
@@ -240,7 +243,8 @@
    "quote": "the people concerned have long been removed from the official register",
    "lasted": null,
    "verdict": "no",
-   "why": "There was a dispute about who could sign, so our rule counts it as no help."
+   "why": "There was a dispute about who could sign, so our rule counts it as no help.",
+   "former": true
   },
   {
    "id": "DRN-4784620",
@@ -252,7 +256,8 @@
    "quote": "all but one of the original signatories has moved on",
    "lasted": "about ten months",
    "verdict": "no",
-   "why": "The trouble began with the bank's own review, which a vote would not have ended."
+   "why": "The trouble began with the bank's own review, which a vote would not have ended.",
+   "former": true
   },
   {
    "id": "DRN-3425967",
@@ -369,10 +374,10 @@
    "source": "Financial Ombudsman Service, DRN-4398212",
    "url": "https://www.financial-ombudsman.org.uk/decision/DRN-4398212.pdf",
    "what": "Staff paid about £65,000 after a false email from their chief executive.",
-   "quote": "dual authorisation was in place when the two disputed payments were made",
+   "quote": "there was no dual authorisation",
    "lasted": null,
    "verdict": "no",
-   "why": "The right people approved it. A limit does not stop people who are deceived."
+   "why": "The person who paid was allowed to pay and was deceived. The bank first said two people had approved, then withdrew that."
   },
   {
    "id": "DRN-6029569",

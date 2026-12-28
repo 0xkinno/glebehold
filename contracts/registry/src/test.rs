@@ -18,8 +18,15 @@ fn setup() -> (Env, RegistryClient<'static>, Vec<Val>) {
     env.ledger().set_timestamp(1_800_000_000);
     let wasm = body_wasm(&env);
     let id = env.register(Registry, (wasm,));
-    let rules = Rules { coin: Address::generate(&env), notice: 30, window: 60, quorum_bps: 5_000,
-        term: 1_000, period: 100, joint_limit: 10 };
+    let rules = Rules {
+        coin: Address::generate(&env),
+        notice: 30,
+        window: 60,
+        quorum_bps: 5_000,
+        term: 1_000,
+        period: 100,
+        joint_limit: 10,
+    };
     let offices = vec![&env, Office { name: symbol_short!("treasurer"), per_payment: 1, per_period: 5 }];
     let members = vec![&env, Address::generate(&env), Address::generate(&env), Address::generate(&env)];
     let first: Vec<(Symbol, Address)> = vec![&env, (symbol_short!("treasurer"), members.get_unchecked(0))];
@@ -67,9 +74,26 @@ fn a_body_that_refuses_its_rules_is_not_listed() {
 fn the_list_reads_in_pages() {
     let (env, r, args) = setup();
     let f = Address::generate(&env);
-    for n in 0..5 { r.found(&f, &args, &BytesN::from_array(&env, &[n; 32])); }
+    for n in 0..5 {
+        r.found(&f, &args, &BytesN::from_array(&env, &[n; 32]));
+    }
     assert_eq!(r.list(&1, &2).len(), 2);
     assert_eq!(r.list(&5, &50).len(), 1);
     assert_eq!(r.list(&6, &50).len(), 0);
     assert_eq!(r.try_list(&1, &101), Err(Ok(Error::TooMany)));
+}
+
+/// Every body shares one code entry. No founder and no payment may be billed for it.
+#[test]
+fn using_a_body_never_renews_the_shared_code() {
+    use soroban_sdk::testutils::{storage::Instance as _, Deployer as _};
+    let (env, r, args) = setup();
+    let salt = BytesN::from_array(&env, &[1; 32]);
+    let body = r.found(&Address::generate(&env), &args, &salt);
+    let code = |b: &Address| env.deployer().get_contract_code_ttl(b);
+    let before = code(&body);
+    GlebeholdClient::new(&env, &body).extend();
+    assert_eq!(code(&body), before);
+    let own = env.as_contract(&body, || env.storage().instance().get_ttl());
+    assert!(own > before);
 }

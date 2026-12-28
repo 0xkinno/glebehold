@@ -3,16 +3,20 @@
   "deployer": "GAKJF5WAUYP3V26XLJZVUFS7MEVVTYJGXKZNHCQZ7FSDVW4GOAUOOC3Z",
   "coin": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "wasm": {
-    "glebehold": "947acd0ec6a0fceb4c85bcefb9ac2bc746690954522072e85a9503fb9e5e384f",
-    "registry": "bca70c7f36fafcf920650186a8f7895712be0f3b15fa10abed3c8d8c94eeeca4",
-    "passkey": "55e66146cf05af569414cc36be94c93f2cab5d0f37ae9d8a6ee7c0d64f7ff248"
+    "glebehold": "f2ad1436601e35cdf822529888ec890a20da28bbf90756e9d1681dbd70436b11",
+    "registry": "cf1b3991ddc4a139385896ee15a081284d0c5565cbfcb9670ce429e83a67f2c3",
+    "passkey": "b0a052b19e92fefecc66a1063efa0fab25fc197b673f5a0f2f10f49d481906e4"
   },
   "transactions": {
-    "upload glebehold": "1d952ce8e26824331edba54db346091c1693b35e4d5c7908483d6966988b13a2",
-    "upload registry": "66b92b230c2d6c0cddb17059cc385e718fbfe766b123d3e40ae4e7d52c21bcb2",
-    "upload passkey": "b3abcc524aa84cdf62b3303c7e95d3bac5358ac0e636a63d52418a221f04e26d",
-    "deploy registry": "fbe95a9ddaf3ea372b4ef30f733b8c1dc8938c9ab2c7c1476ce99804c0c64190"
+    "upload glebehold": "2fbc6db8c7da8a8e0dad7a01341a74533dca1456f3b7ef1d8ea7928e7a3f031f",
+    "upload registry": "c1818a0ec753bf6c5ce7aad0dcd0fe31462d5114846b93523422938ffe233a87",
+    "upload passkey": "073d9ac479c1be5132f94c05af57f58acfff28469ffa969cd9312f1a39fc666f",
+    "renew glebehold": "ec600ff0360a006999bd336a40326e545148f5dbccbc44936ffa7be740b17f36",
+    "renew registry": "5b926f99323dd22936c61d59ef548d6052addc895a277085398ddf16e9539b73",
+    "renew passkey": "2866598eaf7028bd34e26d92f76e2a59c04381cffffbec00bf074d40568abb04",
+    "deploy registry": "a6cf39c2a5e63d23c2e9cfd7e49ac2979a8c3435796c8c17416cc06de3066e5f"
   },
-  "registry": "CDEMZMFWT453272Q3CONGEIBV3X3MHLWVM7HJ2IKEA4IBKUTEE6QJW7I",
-  "deployedAt": "2026-12-28T04:47:16.000Z"
+  "bytes": 29791,
+  "registry": "CCIB5NRFMQYLKYUQWYYWTMPJLM23ZQHS4BH7RNBYWRUZSG2BA72RPBVU",
+  "deployedAt": "2026-12-28T07:38:46.000Z"
 }

@@ -4,31 +4,31 @@
 
 | Claim | Proof |
 |---|---|
-| The deployed code is the code in this repository | `scripts/verify-deployed.sh`, run in CI. Club code hash <!--link:club_code-->`947acd0ec6a0fceb4c85bcefb9ac2bc746690954522072e85a9503fb9e5e384f`<!--/--> |
-| Every club runs that code | The registry <!--link:registry-->[`CDEMZMFWT453272Q3CONGEIBV3X3MHLWVM7HJ2IKEA4IBKUTEE6QJW7I`](https://stellar.expert/explorer/testnet/contract/CDEMZMFWT453272Q3CONGEIBV3X3MHLWVM7HJ2IKEA4IBKUTEE6QJW7I)<!--/--> stores the hash at deployment and has no way to change it |
+| The deployed code is the code in this repository | `scripts/verify-deployed.sh`, run in CI. Club code hash <!--link:club_code-->`f2ad1436601e35cdf822529888ec890a20da28bbf90756e9d1681dbd70436b11`<!--/--> |
+| Every club runs that code | The registry <!--link:registry-->[`CCIB5NRFMQYLKYUQWYYWTMPJLM23ZQHS4BH7RNBYWRUZSG2BA72RPBVU`](https://stellar.expert/explorer/testnet/contract/CCIB5NRFMQYLKYUQWYYWTMPJLM23ZQHS4BH7RNBYWRUZSG2BA72RPBVU)<!--/--> stores the hash at deployment and has no way to change it |
 | A former treasurer's key stops working | "Víctor's key tries to pay" below |
 | So does a payment signed before the vote | "The payment Víctor signed earlier is sent" below |
 | Nobody asked Víctor for anything | Víctor's account sends no transaction after its first payment. Only the refused ones name it |
 | No admin and no upgrade | `grep -n "upgrade\|admin" contracts/glebehold/src/lib.rs` finds no such function |
 | The case rules came before the cases | `git log --stat -- data/CODING_RULES.md data/cases.json` |
 
-## One recorded handover, club <!--link:recorded_club-->`CDFEJZQOHEBLO4KF7V67GJK733LKMFY66XHRUNGV4F7TD5Q6HPQ32OFZ`<!--/-->
+## One recorded handover, club <!--link:recorded_club-->`CBLT2DXXXZFH3C2A2Y533CTPZB6CGFUMDYTM426GT42FECKWB3BD552N`<!--/-->
 
 <!--table:handover-->
 | Step | Result | On chain |
 |---|---|---|
-| Five members and two suppliers get accounts | done | [transaction](https://stellar.expert/explorer/testnet/tx/2479f8c4ab8f0b5cc38b0e18117e83e98d4f1504626493bd43c0e410298cff24) |
-| The club is founded | done | [transaction](https://stellar.expert/explorer/testnet/tx/e9a72b6ec8bfbccb27b99152161b19e430ebb472ad0f084aa99b739c6972c33a) |
-| Money goes in | done | [transaction](https://stellar.expert/explorer/testnet/tx/1961468dbe11d2d014197905facb1c40b2e92ca9c431c1ba4c5e0c8bad342759) |
-| Víctor pays the clinic's supplier | done | [transaction](https://stellar.expert/explorer/testnet/tx/4c41d8bd0b4d79871bfb46dd5f28b7578028150cc5fca213f4a7251f2fc45f39) |
-| Lucía calls a vote: Mateo for treasurer | done | [transaction](https://stellar.expert/explorer/testnet/tx/92f67d2d365cb2714bb215e4553ae4d64fe5f819bead7fde7555fb0af80b34da) |
-| Lucía votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/dc80ede3698eef70b462e402863568e8e90f421973224441a38262bd1e8fe5e6) |
-| Daniel votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/7e2e5a8776f9bbc8c6d0f12847d8cf03d4b88f73f207398ddfeb8ff900fe215c) |
-| Inés votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/d0bd8489801067506b4facce2b5fc0b967742b1e366a1b54a325ae46a16ebc43) |
-| Mateo takes the treasurer's seat | done | [transaction](https://stellar.expert/explorer/testnet/tx/7867bbba9a441f6cbe11edd72cfe17b0d69028b5152ff06f6b926c79f1ba5397) |
-| Víctor's key tries to pay | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/65f73bd1f777586d38cbd43a83084d7df2e96e1c296c4760739e372f5db4e4b3) |
-| The payment Víctor signed earlier is sent | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/070d3ee460dd5163745f13a69be6b3922450cdc5cfc6c5f7c2892e136321eb4b) |
-| Mateo pays the roofer | done | [transaction](https://stellar.expert/explorer/testnet/tx/65037bec4991729836817837bee256af31f6741e5606a8f48dc3fa69e4b3f00a) |
+| Five members and two suppliers get accounts | done | [transaction](https://stellar.expert/explorer/testnet/tx/062231f893dc803f0173c40331f01f1d1fcd99f297e75493a95f8fbfa51aaaca) |
+| The club is founded | done | [transaction](https://stellar.expert/explorer/testnet/tx/a5a3fa1ee27bd0f51c9e56f5c1e4fe123491db4e7ccccc3a25293e1aaa31ce07) |
+| Money goes in | done | [transaction](https://stellar.expert/explorer/testnet/tx/dec237133e41620c3ede5d47bdf96dfedf78d02d4359efca44dcf5fbe1ee1926) |
+| Víctor pays the clinic's supplier | done | [transaction](https://stellar.expert/explorer/testnet/tx/26843c33268dbb5a52909ed2897c4739eb1604bd33b0f1da78d86c452b1a561e) |
+| Lucía calls a vote: Mateo for treasurer | done | [transaction](https://stellar.expert/explorer/testnet/tx/f437aba93602e33bfbf40a5e7e19e720af85ab5edfe0366f242a645d85c8cd43) |
+| Inés votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/ac2ed7009497a3971de119d63acfa23087456ca836f292cde910757be1be4c38) |
+| Lucía votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/533be323a7f8fa042dec4d29396688923007875f000063074aa4e1070b198f38) |
+| Daniel votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/83b9b06d2f3b4e6aa4f0b0f8c7e76aca4e8572232c9917e41a630b6b9e055129) |
+| Mateo takes the treasurer's seat | done | [transaction](https://stellar.expert/explorer/testnet/tx/8c866b9e8efa3df2767e9a684fc5adb208c42a99d130aedaa5ac7a506f1ea196) |
+| Víctor's key tries to pay | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/e9d93597748e1bc533e336166ececd8431f924103d13214c2e171d55daed60c9) |
+| The payment Víctor signed earlier is sent | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/138ef384dfa18d88064af8ff0240ee712f2431a23b6f9c1c397ec3abb07536d3) |
+| Mateo pays the roofer | done | [transaction](https://stellar.expert/explorer/testnet/tx/e07d28115a578613290b60b992a62023e626eaf01dd6564c6b23c73e0cac0fa7) |
 <!--/-->
 
 ## Eight attacks
@@ -36,14 +36,14 @@
 <!--table:attacks-->
 | Attack | Reason | On chain |
 |---|---|---|
-| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/59b92393e51e9a25d3fa300a2a3bb547a02eae79ba9ed938732b3388ee713691) |
-| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/d49c170804e7f7dd327b903a24f78a9f31d3bc4241697a79a2057703211c2fa5) |
-| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/1a8a901656a33a114b87911eddf5d8f1db53bb6dc0664eb8a16e35e13978d77e) |
-| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/23364a6489187bd33f295d531b9507b37c48938605c945807d91d87f9c538f81) |
-| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/12557f7e8fa8486aaea504aaacbaa7028fca64b084f931d8bd6387b67b6e4287) |
-| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/41a7218c27faae3688b946326533b76c1d09928eaafe26fb792e04a819b3b14c) |
-| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/c742106989af24358033438256e3e235b945b713b1f2bac85a5fac80d839cf27) |
-| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/c472b009173fad2c3b39d11a6546526f0e1a9a3cb06f6a78e8f5bb94658f49b5) |
+| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/bbd0bad63ae87efcd798130d52f3cc48f8dfef0c9be0b689c02b61b27488da33) |
+| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/b77aa3a97c6d2e770a7a08e03cd05b6a2162d8c73be3aa7c8665fbcb11896d4e) |
+| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/68b93433ce267d9aba6c46472b6c1fbf6d71fd784857becff67fa82b0dd34956) |
+| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/6d1c105b2b74f0813904abd60fa70343822d467f04fdc1b41487fed8b9f9396e) |
+| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/59673e1ce727a385e0e5c996275f15c8ed8ee8a6a8d0130ba8579a3e2a973108) |
+| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/82702dbbca345ef6e6a38b10fef68fda4c33f03cc910ccfd4416bb8a569a9b9a) |
+| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/44cf11ce421380e15a4a727f1b7d52ee762d0d69019479d043ecb7046532fcc0) |
+| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/68ecff945cd68f82725c0f37e71d3cb74b260233a517354af1d71088c3b83a9d) |
 <!--/-->
 
 ## Two devices, a permitted contract, and a club inside a club
@@ -51,12 +51,12 @@
 <!--table:branch-->
 | Step | On chain |
 |---|---|
-| Two officers on separate devices pay 120 USDC, more than either may send alone | [transaction](https://stellar.expert/explorer/testnet/tx/2cbbb633b5c66f6b9689670c82933808d02b43821e9e8d81e708b71cb20734c9) |
-| The members vote to let two officers use the registry | [transaction](https://stellar.expert/explorer/testnet/tx/0ac1a4fad93e42ad12bf28c6ecf2cfcec5d5914e5741f5b85505f93c62d29697) |
-| Two officers of the club found a branch, with the club as its treasurer | [transaction](https://stellar.expert/explorer/testnet/tx/22fd42f8147a28dc29553dc4a11c9969060e2cbe45f36e06f85b6625ffe672be) |
-| The club sends its branch 30 USDC | [transaction](https://stellar.expert/explorer/testnet/tx/02b638e7e69a7030e9ff646c33e680e64d03e3a7f9c1ab359da59ecfc287f0e1) |
-| The club's members agree to serve in the branch | [transaction](https://stellar.expert/explorer/testnet/tx/067d75bd25753518b0baf694d915c64c2f4da5ebcfb8469526f1e4ac9a4517c1) |
-| The branch pays 10 USDC, signed by the club's own treasurer for the club | [transaction](https://stellar.expert/explorer/testnet/tx/4e01c72bddc3592e517fe4739d733396e4048b6322f868e72326c0d2c191f9fb) |
+| Two officers on separate devices pay 120 USDC, more than either may send alone | [transaction](https://stellar.expert/explorer/testnet/tx/4ebaf8e36d9fe9b712bb0c4c3aae455d959ed485c6f2c4174d78d72866b29a97) |
+| The members vote to let two officers use the registry | [transaction](https://stellar.expert/explorer/testnet/tx/3a1dba7e76da0cff2bd51c8a2faba6b82cd4b797a397529c2d5d377b146f8ef0) |
+| Two officers of the club found a branch, with the club as its treasurer | [transaction](https://stellar.expert/explorer/testnet/tx/beb534740556466eb1650793fb006b9104c9772ac757015725f9070bed06e462) |
+| The club sends its branch 30 USDC | [transaction](https://stellar.expert/explorer/testnet/tx/6ddc05717a459daa4bd9ddad0f9765b6f8da603cf453ac5b1ee453771f872cf5) |
+| The club's members agree to serve in the branch | [transaction](https://stellar.expert/explorer/testnet/tx/4eb66e23020ff83fa7dace6ebb88a5087f170e4d7dec6071f9fa09aca7207cd6) |
+| The branch pays 10 USDC, signed by the club's own treasurer for the club | [transaction](https://stellar.expert/explorer/testnet/tx/20bde6135b1d98f03fadf113db1e20a88518297b93517cc82969961a91d158e5) |
 <!--/-->
 
 ## Deployment
@@ -64,8 +64,11 @@
 <!--table:deployment-->
 | Step | On chain |
 |---|---|
-| upload glebehold | [transaction](https://stellar.expert/explorer/testnet/tx/1d952ce8e26824331edba54db346091c1693b35e4d5c7908483d6966988b13a2) |
-| upload registry | [transaction](https://stellar.expert/explorer/testnet/tx/66b92b230c2d6c0cddb17059cc385e718fbfe766b123d3e40ae4e7d52c21bcb2) |
-| upload passkey | [transaction](https://stellar.expert/explorer/testnet/tx/b3abcc524aa84cdf62b3303c7e95d3bac5358ac0e636a63d52418a221f04e26d) |
-| deploy registry | [transaction](https://stellar.expert/explorer/testnet/tx/fbe95a9ddaf3ea372b4ef30f733b8c1dc8938c9ab2c7c1476ce99804c0c64190) |
+| upload glebehold | [transaction](https://stellar.expert/explorer/testnet/tx/2fbc6db8c7da8a8e0dad7a01341a74533dca1456f3b7ef1d8ea7928e7a3f031f) |
+| upload registry | [transaction](https://stellar.expert/explorer/testnet/tx/c1818a0ec753bf6c5ce7aad0dcd0fe31462d5114846b93523422938ffe233a87) |
+| upload passkey | [transaction](https://stellar.expert/explorer/testnet/tx/073d9ac479c1be5132f94c05af57f58acfff28469ffa969cd9312f1a39fc666f) |
+| renew glebehold | [transaction](https://stellar.expert/explorer/testnet/tx/ec600ff0360a006999bd336a40326e545148f5dbccbc44936ffa7be740b17f36) |
+| renew registry | [transaction](https://stellar.expert/explorer/testnet/tx/5b926f99323dd22936c61d59ef548d6052addc895a277085398ddf16e9539b73) |
+| renew passkey | [transaction](https://stellar.expert/explorer/testnet/tx/2866598eaf7028bd34e26d92f76e2a59c04381cffffbec00bf074d40568abb04) |
+| deploy registry | [transaction](https://stellar.expert/explorer/testnet/tx/a6cf39c2a5e63d23c2e9cfd7e49ac2979a8c3435796c8c17416cc06de3066e5f) |
 <!--/-->

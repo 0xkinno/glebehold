@@ -153,6 +153,7 @@ export class Club {
     payer: Keypair,
     ledgers?: number,
   ): Promise<{ entry: xdr.SorobanAuthorizationEntry }>;
+  hoursLeft(untilLedger: number): Promise<number>;
   readPayment(text: string): {
     to: string;
     amount: bigint;

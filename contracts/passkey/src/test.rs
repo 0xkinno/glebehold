@@ -5,7 +5,10 @@ use p256::ecdsa::{signature::hazmat::PrehashSigner, Signature, SigningKey};
 use soroban_sdk::{testutils::BytesN as _, vec, IntoVal};
 use std::{format, string::String, vec::Vec as Std};
 
-struct Device { key: SigningKey, site: [u8; 32] }
+struct Device {
+    key: SigningKey,
+    site: [u8; 32],
+}
 
 fn setup(n: u8) -> (Env, soroban_sdk::Address, Device) {
     let env = Env::default();
@@ -19,7 +22,9 @@ fn setup(n: u8) -> (Env, soroban_sdk::Address, Device) {
 impl Device {
     fn sign(&self, env: &Env, challenge: &[u8; 32], flags: u8, kind: &str) -> Assertion {
         let text = String::from_utf8(base64url(challenge).to_vec()).unwrap();
-        let client = format!(r#"{{"type":"{kind}","challenge":"{text}","origin":"https://glebehold.test","crossOrigin":false}}"#);
+        let client = format!(
+            r#"{{"type":"{kind}","challenge":"{text}","origin":"https://glebehold.test","crossOrigin":false}}"#
+        );
         let mut data: Std<u8> = self.site.to_vec();
         data.push(flags);
         data.extend([0, 0, 0, 7]);
@@ -29,8 +34,11 @@ impl Device {
         let digest = env.crypto().sha256(&signed).to_array();
         let s: Signature = self.key.sign_prehash(&digest).unwrap();
         let s = s.normalize_s().unwrap_or(s);
-        Assertion { authenticator_data: Bytes::from_slice(env, &data), client_data,
-            signature: BytesN::from_array(env, &s.to_bytes().into()) }
+        Assertion {
+            authenticator_data: Bytes::from_slice(env, &data),
+            client_data,
+            signature: BytesN::from_array(env, &s.to_bytes().into()),
+        }
     }
 }
 
@@ -93,7 +101,9 @@ fn a_passkey_for_another_site_and_short_data_are_refused() {
 #[test]
 fn base64url_matches_known_values() {
     let mut b = [0u8; 32];
-    for (i, x) in b.iter_mut().enumerate() { *x = i as u8; }
+    for (i, x) in b.iter_mut().enumerate() {
+        *x = i as u8;
+    }
     assert_eq!(&base64url(&b), b"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8");
     assert_eq!(&base64url(&[255; 32]), b"__________________________________________8");
 }

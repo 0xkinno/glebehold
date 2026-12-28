@@ -229,43 +229,40 @@ export class Handover {
 }
 
 /**
- * The same loss on an ordinary shared account: two of three must sign, and two
- * are gone. The one who is left asks the network to replace a signer.
+ * The same loss on two ordinary shared accounts, where two of three must sign.
+ * One loses two people and its last signer asks to replace a key. The other
+ * loses only one. They are separate, so the first really does stay stuck.
  */
 export async function twoOfThree(chain) {
   const payer = Keypair.random();
   await chain.friendbot(payer.publicKey());
-  const [account, second, third, fresh] = Array.from({ length: 4 }, () => Keypair.random());
-  const made = await chain.classic(
-    [
-      Operation.createAccount({ destination: account.publicKey(), startingBalance: "10" }),
-      ...[second, third].map((k) =>
-        Operation.setOptions({
-          source: account.publicKey(),
-          signer: { ed25519PublicKey: k.publicKey(), weight: 1 },
-        }),
-      ),
+  const [stuck, saved] = [0, 1].map(() => Array.from({ length: 3 }, () => Keypair.random()));
+  const make = ([account, ...others]) => [
+    Operation.createAccount({ destination: account.publicKey(), startingBalance: "10" }),
+    ...others.map((k) =>
       Operation.setOptions({
         source: account.publicKey(),
-        masterWeight: 1,
-        lowThreshold: 1,
-        medThreshold: 2,
-        highThreshold: 2,
+        signer: { ed25519PublicKey: k.publicKey(), weight: 1 },
       }),
-    ],
-    [payer, account],
-  );
-  const replace = async (...signers) => {
+    ),
+    Operation.setOptions({
+      source: account.publicKey(),
+      masterWeight: 1,
+      lowThreshold: 1,
+      medThreshold: 2,
+      highThreshold: 2,
+    }),
+  ];
+  const made = await chain.classic([...make(stuck), ...make(saved)], [payer, stuck[0], saved[0]]);
+  const replace = async ([account], signers) => {
     const tx = (await chain.builder(account.publicKey(), "10000"))
-      .addOperation(Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }))
+      .addOperation(Operation.setOptions({ signer: { ed25519PublicKey: Keypair.random().publicKey(), weight: 1 } }))
       .build();
     tx.sign(...signers);
     const sent = await chain.rpc.sendTransaction(tx);
     const result = sent.errorResult?.result;
     return { status: sent.status, code: result?.type, inner: result?.results?.[0]?.type, hash: sent.hash, tx };
   };
-  const alone = await replace(second);
-  // Losing only one is survivable, and we say so.
-  const two = await replace(second, third);
-  return { address: account.publicKey(), made: made.hash, alone, two };
+  const [alone, two] = await Promise.all([replace(stuck, [stuck[1]]), replace(saved, saved.slice(1))]);
+  return { address: stuck[0].publicKey(), made: made.hash, alone, two };
 }

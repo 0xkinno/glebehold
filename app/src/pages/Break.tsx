@@ -77,7 +77,7 @@ export default function Break() {
           <h1>Try to rob the club</h1>
           <p>
             Eight ways to take money or power that is not yours. Each one is sent to Stellar and turned down there, so
-            the refusal is on the public record with the reason the contract gave.
+            the refusal is on the public record with the reason.
           </p>
           {ready ? (
             <p className="tally" role="status">

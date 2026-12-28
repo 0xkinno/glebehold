@@ -5,8 +5,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, xdr::ToXdr, Address, Bytes,
-    BytesN, ContractExecutable, Env, Val, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, xdr::ToXdr, Address, Bytes, BytesN,
+    ContractExecutable, Env, Val, Vec,
 };
 
 mod test;
@@ -29,7 +29,12 @@ pub enum Key {
 }
 
 #[contractevent(topics = ["founded"])]
-pub struct Founded { #[topic] pub body: Address, pub founder: Address, pub number: u32 }
+pub struct Founded {
+    #[topic]
+    pub body: Address,
+    pub founder: Address,
+    pub number: u32,
+}
 
 #[contract]
 pub struct Registry;
@@ -54,7 +59,9 @@ impl Registry {
             .deploy_contract(ContractExecutable::Wasm(wasm), args);
         let number: u32 = store.get(&Key::Count).unwrap_or(0) + 1;
         store.set(&Key::Count, &number);
-        store.extend_ttl(30 * DAY, 120 * DAY);
+        // Its own record only. The code is shared, so it is renewed apart from any payment.
+        let me = env.current_contract_address();
+        env.deployer().extend_ttl_for_contract_instance(me, 30 * DAY, 120 * DAY);
         let pers = env.storage().persistent();
         for key in [Key::Body(number), Key::Known(body.clone())] {
             match key {
@@ -75,8 +82,12 @@ impl Registry {
     pub fn is_glebehold(env: Env, address: Address) -> bool {
         env.storage().persistent().has(&Key::Known(address))
     }
-    pub fn wasm(env: Env) -> BytesN<32> { env.storage().instance().get(&Key::Wasm).unwrap() }
-    pub fn count(env: Env) -> u32 { env.storage().instance().get(&Key::Count).unwrap_or(0) }
+    pub fn wasm(env: Env) -> BytesN<32> {
+        env.storage().instance().get(&Key::Wasm).unwrap()
+    }
+    pub fn count(env: Env) -> u32 {
+        env.storage().instance().get(&Key::Count).unwrap_or(0)
+    }
 
     /// Bodies numbered `start` or later, oldest first, at most 100.
     pub fn list(env: Env, start: u32, limit: u32) -> Result<Vec<Address>, Error> {

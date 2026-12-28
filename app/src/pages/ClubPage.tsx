@@ -480,6 +480,20 @@ function Pay({
       return undefined;
     }
   }, [code, club]);
+  const [hours, setHours] = useState<number | null>(null);
+  const until = read?.untilLedger;
+  useEffect(() => {
+    let here = true;
+    setHours(null);
+    if (until)
+      club.hoursLeft(until).then(
+        (h) => here && setHours(h),
+        () => {},
+      );
+    return () => {
+      here = false;
+    };
+  }, [until, club]);
   const next = read?.signers.find((x) => !x.signed && local(x.address));
 
   const submit = async (e: FormEvent) => {
@@ -605,6 +619,8 @@ function Pay({
                   .map((x) => name(x.address))
                   .join(", ") || "nobody"}
                 .
+                {hours !== null &&
+                  ` It can be sent for about ${hours === 1 ? "one more hour" : `${hours} more hours`}.`}
               </p>
               {next ? (
                 <button type="button" className="btn" disabled={busy} onClick={finish}>
