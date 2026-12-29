@@ -18,6 +18,22 @@ Members act by calling the contract directly: `call`, `vote`, `take_office`, `en
 
 **`passkey`** is an account whose only signer is a passkey. It checks the challenge, the signature and that the person was present.
 
+**`wallet-seat`** is an account for someone whose key is in a wallet app. Wallet apps cannot yet sign an authorization that belongs to another account, and an officer's belongs to the club. Many can sign a message. So this contract writes the message from the call the network is asking about, and accepts a signature on those exact words:
+
+```
+Glebehold
+
+Pay 2 USDC
+to CDMP…LTLME
+from CCHP…2RMJ
+
+Signed by seat
+CA3W…3KSO
+Code 259e8710…
+```
+
+A page that shows one payment and sends another gets nothing, because the network writes its own copy. The code at the end is the network's name for this one request, so a signature works once. Only the coin given when the account was opened is called USDC, and a request with no plain wording is refused. Its address follows from the wallet's, so the same wallet finds its seat on any device.
+
 **`office-gate`** is a library, not a contract: `require_office(env, club, office)` asks `acting` and requires that person's signature.
 
 **`grant-desk`** uses it. A donor sets money aside for an office of a club; whoever holds that office may draw it, into the club's account only.
@@ -36,6 +52,7 @@ Members act by calling the contract directly: `call`, `vote`, `take_office`, `en
 | `handover.mjs`, `attacks.mjs` | The two scenarios |
 | `fragility.mjs` | How many signers an ordinary account can lose |
 | `passkey.mjs` | Browser passkeys |
+| `wallet-seat.mjs` | Opens a wallet's seat account, and signs through the wallet's messages |
 
 ```js
 import { Chain, Club, units } from "glebehold-client";

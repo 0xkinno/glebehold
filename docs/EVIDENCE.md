@@ -6,13 +6,13 @@
 
 ## Bugs planted by hand
 
-`scripts/plant-bugs.py` breaks the contract in one way at a time, such as "a term never ends", and requires a test to fail. Result: <!--fact:planted_bugs-->47 of 47<!--/-->.
+`scripts/plant-bugs.py` breaks the club or the wallet seat in one way at a time, such as "a term never ends" or "the wallet is not shown the receiver", and requires a test to fail. Result: <!--fact:planted_bugs-->57 of 57<!--/-->.
 
 ## Bugs planted by machine
 
-cargo-mutants made 405 small changes to the club contract and the grant desk. 26 did not compile. Of the other 379, the tests catch <!--fact:mutants-->438 of 447<!--/-->. Three of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
+cargo-mutants made 478 small changes to the club contract, the grant desk and the wallet seat. 31 did not compile. Of the other 447, the tests catch <!--fact:mutants-->438 of 447<!--/-->. Three of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
 
-Earlier runs missed more. We wrote `contracts/glebehold/src/edges.rs` and part of the grant desk's tests for those. What is left:
+Earlier runs missed more, two of them in the wallet seat. We wrote `contracts/glebehold/src/edges.rs` and part of the grant desk's tests for those. What is left:
 
 | Change | Why no test can see it |
 |---|---|
@@ -57,6 +57,8 @@ Fees differ because whoever first uses a record pays its rent for the coming mon
 
 ## In a browser
 
-Playwright, against testnet, in `tests/browser`: the whole handover, the handover with a passkey (Chromium's virtual authenticator), the eight attacks on `/break`, moving a real 2-of-3 account into a club, and every action on a club's page, including a payment signed on two separate devices and a spend approved by vote. Eight pages and the not-found page at widths of 360, 390, 768, 1024, 1440 and 1920 pixels: no sideways scroll, no text under 13 pixels, no button, field or link in a list under 44 pixels high, and no axe violations. The club page and the page that moves money are checked the same way on a phone width, inside their own tests.
+Playwright, against testnet, in `tests/browser`: the whole handover, the handover with a passkey (Chromium's virtual authenticator), the handover and a treasurer's payment with a stand-in wallet that signs messages, the eight attacks on `/break`, moving a real 2-of-3 account into a club, and every action on a club's page, including a payment signed on two separate devices and a spend approved by vote. Eight pages and the not-found page at widths of 360, 390, 768, 1024, 1440 and 1920 pixels: no sideways scroll, no text under 13 pixels, no button, field or link in a list under 44 pixels high, and no axe violations. The club page and the page that moves money are checked the same way on a phone width, inside their own tests.
 
 A real phone's passkey is not in this list, because no script can test one. It was done by hand on an Android phone: [the seat taken](https://stellar.expert/explorer/testnet/tx/3f202b579715ca320d144b0a9f94de446f055b95586a37a902472aab947eb437) and [the bill paid](https://stellar.expert/explorer/testnet/tx/560f107cc822c5c6969346e7757677b76d6c3a1bd8e94c0b1543ac9d6c02d328).
+
+The real Varial extension, 5.55.0 built from its public code, was driven by a script on the live site: [the seat taken](https://stellar.expert/explorer/testnet/tx/7e9f3a3f0983ab234891d97024fc5c65ddf8a261d2de8a454fe18d86bb3cfe36), [2 USDC paid as treasurer](https://stellar.expert/explorer/testnet/tx/8468d386cec2fdd18b645d99953b923b6cf3a5ed19b289f0df5350f78edb936a) and [1.5 USDC paid by a vote](https://stellar.expert/explorer/testnet/tx/b0e09fb09ab735a1b056d4985436387916a030bd0ade5e8af11f263e068d709f). It needs a build of the extension, so it is not among the automatic tests.

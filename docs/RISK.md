@@ -40,6 +40,8 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 - Expelling someone also empties their seat, unless a newer vote gave it to them.
 - An officer need not be a member. Members may elect an accountant, or another club.
 - A passkey account checks the site a signature was made for, but not the exact page address the browser reports.
+- A wallet shows an officer's payment as a message, not on its usual payment screen, and may run the lines together. The amount, the receiver and the club are written in it.
+- A wallet's seat account trusts the page that opens it for one thing: which coin is called USDC. Anyone can read it back with `coin`.
 - The site's wallet library brings packages with published security warnings. We found none of them in the code the site ships, but we did not write or review that library.
 
 ## Short notices

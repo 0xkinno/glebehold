@@ -24,7 +24,7 @@
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "47 of 47",
+   "value": "57 of 57",
    "from": "scripts/plant-bugs.py, data/planted.json",
    "show": true
   },

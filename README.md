@@ -178,7 +178,7 @@ That makes new accounts on testnet, runs a whole handover, sends ten attacks and
 | | |
 |---|---|
 | Contract tests, one of them random histories checked against a separate model | <!--fact:contract_tests-->109<!--/--> |
-| Bugs planted on purpose and caught | <!--fact:planted_bugs-->47 of 47<!--/--> |
+| Bugs planted on purpose and caught | <!--fact:planted_bugs-->57 of 57<!--/--> |
 | Small automatic changes to the contract that its tests catch | <!--fact:mutants-->438 of 447<!--/--> |
 | Checks in the judge run | <!--fact:judge_checks-->25 of 25<!--/--> |
 | Heaviest call, as a share of what one transaction may compute | <!--fact:cost_top-->1.8%<!--/--> |
@@ -222,6 +222,7 @@ Replaying two of them in a test also showed us something we had missed: members 
 | Contract accounts holding real USDC | same | Money would sit with a person |
 | Member numbers inside the club's address, Protocol 30 (CAP-84) | [`duesAddress`](packages/client/src/club.mjs) | Dues would arrive with no name on them |
 | Passkey signatures checked on chain | [`contracts/passkey`](contracts/passkey/src/lib.rs) | A new treasurer would need a wallet app and a recovery phrase |
+| Signed messages (SEP-53) written and checked by a contract | [`contracts/wallet-seat`](contracts/wallet-seat/src/lib.rs), [paid with Varial](https://stellar.expert/explorer/testnet/tx/8468d386cec2fdd18b645d99953b923b6cf3a5ed19b289f0df5350f78edb936a) | Varial could not sign for an office |
 | A club as an officer of another club, one entry deep inside another | [`branch.mjs`](scripts/branch.mjs), by script only for now, <!--link:branch_payment-->[seen here](https://stellar.expert/explorer/testnet/tx/95f6beebf925c3f10114bb050733310de782518a8700f7e797110cfae9428360)<!--/--> | A federation would need someone's personal key in the middle |
 | Failed transactions kept with their reason | [`attacks.mjs`](packages/client/src/attacks.mjs) | Refusals would be our word |
 
@@ -259,6 +260,7 @@ Our part is narrower: on Stellar, an account whose signers are offices, checked 
 contracts/glebehold   the club's account
 contracts/registry    founds clubs from one fixed code hash
 contracts/passkey     an account that is a passkey
+contracts/wallet-seat an account that a wallet app signs for
 contracts/office-gate one line for any contract: ask for the office
 contracts/grant-desk  a contract that does
 packages/client       everything the site and scripts share

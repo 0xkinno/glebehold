@@ -1,5 +1,5 @@
 {
- "caught": 47,
+ "caught": 57,
  "bugs": [
   "a term never ends",
   "signatures are not checked",
@@ -47,6 +47,16 @@
   "one vote alone carries",
   "one officer may do more for another body than at home",
   "using another contract starts a period",
-  "a period never resets"
+  "a period never resets",
+  "a wallet's signature is not checked",
+  "the wallet is not shown the amount",
+  "the wallet is not shown the receiver",
+  "the wallet is not shown whose money it is",
+  "a signed message can be used again",
+  "one signature counts for two seats",
+  "any token is called USDC",
+  "the wallet sees only the first call",
+  "a club's name can fake a payment line",
+  "something without words is signed anyway"
  ]
 }
