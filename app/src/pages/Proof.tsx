@@ -65,7 +65,7 @@ export default function Proof() {
           <dd>{runs.length - good.length}</dd>
         </div>
         <div>
-          <dt>refusals recorded by the network</dt>
+          <dt>refusals recorded by the network, in the finished runs</dt>
           <dd>{refused}</dd>
         </div>
       </dl>

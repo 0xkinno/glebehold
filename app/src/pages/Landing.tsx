@@ -371,7 +371,7 @@ function CheckYours() {
 }
 
 function SomeCases() {
-  const pick = ["DRN-4309758", "DRN-3761642", "DRN-5663289"].map((id) => cases.find((c) => c.id === id)!);
+  const pick = ["DRN-3761642", "DRN-4309758", "DRN-5663289"].map((id) => cases.find((c) => c.id === id)!);
   return (
     <section className="cases-band">
       <div className="wrap">
@@ -404,7 +404,8 @@ function Record() {
           <h2>A script does it alone</h2>
           <p>
             A script founded a club, moved its office and tried the old key four ways, again and again on the test
-            network. These are scripted runs, not customers. The ones that fail stay in the log.
+            network. These are scripted runs, not customers. The ones that fail stay in the log, and the log still
+            grows.
           </p>
           <Link className="btn alt" to="/proof">
             Check the proof
@@ -416,7 +417,7 @@ function Record() {
             <dd>{good.length}</dd>
           </div>
           <div>
-            <dt>attempts by a treasurer voted out, all refused</dt>
+            <dt>attempts by a treasurer voted out, all refused, in those finished runs</dt>
             <dd>{refused}</dd>
           </div>
           <div>

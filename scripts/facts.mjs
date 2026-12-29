@@ -29,7 +29,7 @@ const count =
   tests("contracts/glebehold/src/cases.rs") +
   tests("contracts/glebehold/src/newest.rs") +
   tests("contracts/glebehold/src/held.rs");
-// Every payment or draw someone tried after being voted out, in every run we publish.
+// Every payment or draw someone tried after being voted out, in the saved runs, the recorded handover and the judge run.
 const tried = [
   ...json("data/runs.json").runs.flatMap((r) => r.transactions),
   ...recorded.log,
@@ -40,7 +40,7 @@ const f = (key, what, value, from, show = true) => ({ key, what, value: String(v
 const facts = [
   f(
     "removed",
-    "Attempts by a treasurer after more than half had voted them out that moved money, in every scripted run we publish",
+    "Attempts by a treasurer after more than half had voted them out that moved money, in the runs saved on 28 December, the recorded handover and the judge run",
     `${tried.filter((t) => t.ok).length} of ${tried.length}`,
     "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
   ),

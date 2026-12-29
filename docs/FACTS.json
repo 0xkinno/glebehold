@@ -2,7 +2,7 @@
  "facts": [
   {
    "key": "removed",
-   "what": "Attempts by a treasurer after more than half had voted them out that moved money, in every scripted run we publish",
+   "what": "Attempts by a treasurer after more than half had voted them out that moved money, in the runs saved on 28 December, the recorded handover and the judge run",
    "value": "0 of 116",
    "from": "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
    "show": true

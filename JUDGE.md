@@ -1,5 +1,7 @@
 # Checking this in ten minutes
 
+The story first, in 2 minutes 50: [the film](https://youtu.be/dL8ZRN69lEY).
+
 1. **Fifteen seconds, or two minutes, in the browser.** Open https://glebehold.vercel.app/handover and a finished run is already there. "Play the recorded run" takes twelve seconds, and each line links to its transaction. "Run it live" makes a new one in about two minutes. Tick "I'll take the seat myself" first to be the new treasurer, with a passkey. Connect Varial first, set to the test network, and you do it with your own wallet instead.
    **Or bring an account:** https://glebehold.vercel.app/check makes a real account that needs two of three people, and "Give this account seats" moves its money into a club.
 2. **Two or three minutes.** On https://glebehold.vercel.app/break, set up a club, which takes about a minute, and send the eight attacks one by one. `npm run judge` sends two more, during the notice. Each one lands on the network as a failed transaction with its reason.

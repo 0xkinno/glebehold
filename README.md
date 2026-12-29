@@ -8,7 +8,7 @@
 A shared account on Stellar that belongs to the **office**, not the person.<br>
 Members vote, the office moves, and the old key stops working.
 
-**[Watch a handover](https://glebehold.vercel.app/handover)** · [Check your shared account](https://glebehold.vercel.app/check) · [Try to rob a club](https://glebehold.vercel.app/break) · [Proof](https://glebehold.vercel.app/proof)
+**[Watch the film](https://youtu.be/dL8ZRN69lEY)** · **[Run a handover](https://glebehold.vercel.app/handover)** · [Check your shared account](https://glebehold.vercel.app/check) · [Try to rob a club](https://glebehold.vercel.app/break) · [Proof](https://glebehold.vercel.app/proof)
 
 [![ci](https://github.com/0xkinno/glebehold/actions/workflows/ci.yml/badge.svg)](https://github.com/0xkinno/glebehold/actions/workflows/ci.yml)
 [![licence](https://img.shields.io/badge/licence-MIT-5B3DF5)](LICENSE)
@@ -19,6 +19,7 @@ Members vote, the office moves, and the old key stops working.
 | | |
 |---|---|
 | Live, with nothing to install | [glebehold.vercel.app](https://glebehold.vercel.app) |
+| The story in a film, 2 minutes 50 | [youtu.be/dL8ZRN69lEY](https://youtu.be/dL8ZRN69lEY) |
 | See a whole handover in twelve seconds, then run it live | [/handover](https://glebehold.vercel.app/handover) |
 | Run a handover and ten attacks from a terminal, no keys | `npm install && npm run judge` |
 | Registry, founds every club from one fixed code hash | <!--link:registry-->[`CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN`](https://stellar.expert/explorer/testnet/contract/CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN)<!--/--> |
@@ -120,7 +121,7 @@ flowchart LR
 
 ## What it refuses
 
-Attempts by a treasurer after more than half had voted them out, in the scripted runs we publish: <!--fact:removed-->0 of 116<!--/--> moved money.
+Attempts by a treasurer after more than half had voted them out: <!--fact:removed-->0 of 116<!--/--> moved money. That counts the runs saved on 28 December, the recorded handover and the attacks in the judge run. The homepage counts only finished runs in the live log, which still grows, so its number is different.
 
 Each of these was sent to testnet and refused in a ledger for the reason shown: by the club's contract, by the grant desk, or for the forged signature by the network's own check.
 
@@ -206,13 +207,11 @@ A shared wallet has the same weakness. We read <!--fact:survey_read-->200,000<!-
 
 ## Would it have helped?
 
-We wrote the rules for judging a case and committed them, and then read <!--fact:cases-->42<!--/--> published cases about clubs, charities and associations. Two of them we already knew.
+We read <!--fact:cases-->42<!--/--> published cases about clubs, charities and associations, by rules we committed first.
 
-- In <!--fact:cases_former-->5<!--/-->, the bank wanted a signature or agreement from someone who had died, left or stopped serving. That is the problem Glebehold removes. In all of them the bank or the committee also had a second problem, so by our rule a vote alone would have settled <!--fact:cases_vote-->0<!--/-->.
-- A limit would have stopped the loss in <!--fact:cases_limit-->8<!--/-->.
-- **It would not have helped in <!--fact:cases_no-->34<!--/-->.** Most were a bank's own checks, mistakes or closures.
-
-Replaying two of them in a test also showed us something we had missed: members who have died still count towards the quorum. So an empty seat can now be filled by two members after a longer notice. [FINDINGS.md](docs/FINDINGS.md) has the rest.
+- In <!--fact:cases_former-->5<!--/-->, the bank wanted a signature or agreement from someone who had died, left or stopped serving.
+- In <!--fact:cases_limit-->8<!--/-->, a limit would have stopped the loss.
+- In <!--fact:cases_no-->34<!--/-->, including those 5, it would not have helped. [Why, and what we learned](docs/FINDINGS.md).
 
 ## How it uses Stellar
 

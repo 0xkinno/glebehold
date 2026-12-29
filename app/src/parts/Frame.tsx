@@ -131,6 +131,9 @@ export const Footer = () => (
             {text}
           </Link>
         ))}
+        <a href="https://youtu.be/dL8ZRN69lEY" target="_blank" rel="noreferrer">
+          Watch the film
+        </a>
       </nav>
       <dl>
         <dt>Registry</dt>
