@@ -249,6 +249,7 @@ Our part is narrower: on Stellar, an account whose signers are offices, checked 
 - **Test money:** everything runs on testnet. Notices last 30 seconds or more so you can watch one. The `mainnet` build of the contract requires three days.
 - **In the Stellar Registry, on testnet:** the club contract is [published as `unverified/glebehold`](https://stellar.expert/explorer/testnet/tx/c890114821ff83e648e056c39d42f76e1367ede93c182ab3f8ec5fae84460849), with the same hash as the deployed code.
 - **Not published:** `office-gate` and the client are used from this repository. There is no package on crates.io or npm.
+- **Run by hand:** Kinnoski and a friend ran it on a real phone and on desktop.
 - **Example:** Lucía, Víctor and Club San Miguel stand for the people we built this for.
 - **Reused:** no code from earlier projects.
 
