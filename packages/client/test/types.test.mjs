@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as client from "../src/index.mjs";
 import * as passkey from "../src/passkey.mjs";
+import * as seat from "../src/wallet-seat.mjs";
 
 const typed = (file) => {
   const text = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
@@ -14,4 +15,5 @@ const typed = (file) => {
 test("everything the package exports has a type, and every type exists", () => {
   assert.deepEqual(Object.keys(client).sort(), typed("index.d.ts"));
   assert.deepEqual(Object.keys(passkey).sort(), typed("passkey.d.ts"));
+  assert.deepEqual(Object.keys(seat).sort(), typed("wallet-seat.d.ts"));
 });

@@ -135,10 +135,12 @@ export default function HandoverPage() {
       if (!getRun().h) {
         let newcomer = null;
         if (yours) {
+          await me?.seat?.open();
           const person =
-            me?.kind === "passkey" && "sign" in me.person && !("signTransaction" in me.person)
+            me?.seat ??
+            (me?.kind === "passkey" && "sign" in me.person && !("signTransaction" in me.person)
               ? me.person
-              : await newPasskey(chain, await feeAccount(), "Treasurer, Club San Miguel");
+              : await newPasskey(chain, await feeAccount(), "Treasurer, Club San Miguel"));
           newcomer = { name: "You", address: person.address, sign: person.sign! };
         }
         const h = new Handover(chain, deployment, { newcomer, on: (l) => setRun({ log: [...getRun().log, l] }) });
@@ -233,7 +235,7 @@ export default function HandoverPage() {
               </button>
               <label className="check">
                 <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-                <span>I'll take the seat myself, with a passkey</span>
+                <span>I'll take the seat myself, with {me?.seat ? "my wallet" : "a passkey"}</span>
               </label>
             </div>
           </>

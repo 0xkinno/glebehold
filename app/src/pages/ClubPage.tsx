@@ -18,7 +18,7 @@ import {
 } from "glebehold-client";
 import { chain, clock, day, feeAccount, lasting, registry, short } from "../lib/net";
 import { lastRecord } from "../lib/record";
-import { useSession } from "../lib/session";
+import { joins, useSession } from "../lib/session";
 import { because, describe, standing } from "../lib/words";
 import { Chair, Sitter } from "../art/Chair";
 import { Copy, Problem, Spinner, TxLink } from "../parts/Bits";
@@ -77,6 +77,7 @@ function Open({ address }: { address: string }) {
   const people: Someone[] = useMemo(
     () => [
       ...(me ? [{ name: "You", address: me.address, person: me.person, test: me.kind === "test" }] : []),
+      ...(me?.seat ? [{ name: "You", address: me.seat.address, person: me.seat, test: false }] : []),
       ...neighbours.map((n) => ({
         name: n.name,
         address: n.address,
@@ -173,9 +174,14 @@ function Open({ address }: { address: string }) {
           </>
         ) : (
           <p>
-            {me
-              ? "The account you connected is not a member of this club, so you can look but not act."
-              : "You are looking at this club from outside."}{" "}
+            {me ? (
+              <>
+                You are not a member of this club, so you can look but not act. To be let in, give a member your
+                address: <Copy text={joins(me)} label={short(joins(me), 6)} what="your address" />
+              </>
+            ) : (
+              "You are looking at this club from outside."
+            )}{" "}
             {!me && (
               <button type="button" className="quiet" onClick={ask}>
                 Connect
@@ -390,7 +396,7 @@ function Body({ address, name }: { address: string; name(a: string): string }) {
     isClub(chain, registry, address)
       .then(async (yes) => {
         if (yes) setClub((await new Club(chain, address).state()).name);
-        else setKind("A contract account, such as a passkey");
+        else setKind("Signs with a passkey or a wallet");
       })
       .catch(() => setKind("The network did not say what this is"));
   }, [address]);
@@ -627,6 +633,12 @@ function Pay({
           One officer: up to their own limit. Two officers: up to {money(s.rules.joint_limit)} USDC every{" "}
           {lasting(s.rules.period)}. More than that goes to a vote.
         </p>
+        {chosen.some((a) => local(a)?.person && "open" in local(a)!.person) && (
+          <p className="small">
+            Your wallet will show this payment as a message: how much, to whom and from which club. Check it there, then
+            confirm. The network refuses the signature if any of it differs.
+          </p>
+        )}
         <Problem>{wrong}</Problem>
         <button className="btn" disabled={busy}>
           {missing.length ? "Sign, then pass it on" : "Pay"}

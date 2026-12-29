@@ -32,7 +32,7 @@ export default function ClubsPage() {
       const list = await Promise.all(
         recent.map(async (a, i) => {
           const s = await new Club(chain, a).state();
-          const known = [me?.address, ...neighbours.map((p) => p.address)];
+          const known = [me?.address, me?.seat?.address, ...neighbours.map((p) => p.address)];
           return {
             address: a,
             name: s.name,

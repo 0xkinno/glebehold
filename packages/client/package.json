@@ -12,6 +12,10 @@
     "./passkey": {
       "types": "./src/passkey.d.ts",
       "default": "./src/passkey.mjs"
+    },
+    "./wallet-seat": {
+      "types": "./src/wallet-seat.d.ts",
+      "default": "./src/wallet-seat.mjs"
     }
   },
   "scripts": {

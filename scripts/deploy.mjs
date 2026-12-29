@@ -13,7 +13,7 @@ import {
   xdr,
 } from "../packages/client/src/chain.mjs";
 import { SorobanDataBuilder } from "../packages/client/src/sdk.mjs";
-import { deskHash, glebeholdHash, registryHash, passkeyHash } from "../packages/client/src/spec.mjs";
+import { deskHash, glebeholdHash, registryHash, passkeyHash, seatHash } from "../packages/client/src/spec.mjs";
 
 const env = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
 let secret = /^GLEBEHOLD_DEPLOYER_SECRET=(.+)$/m.exec(env)?.[1];
@@ -40,6 +40,7 @@ for (const [name, want] of Object.entries({
   glebehold: glebeholdHash,
   registry: registryHash,
   passkey: passkeyHash,
+  wallet_seat: seatHash,
   grant_desk: deskHash,
 })) {
   const r = await chain.invoke(

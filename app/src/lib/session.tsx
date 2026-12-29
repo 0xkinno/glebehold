@@ -1,6 +1,7 @@
 // Who is using this page: a wallet, a passkey, or a test key made here.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Keypair, type Person } from "glebehold-client";
+import type { SeatPerson } from "glebehold-client/wallet-seat";
 import { chain, feeAccount } from "./net";
 
 export type Kind = "wallet" | "passkey" | "test";
@@ -9,6 +10,8 @@ export interface Saved {
   address: string;
   secret?: string;
   credential?: string;
+  /** Which wallet app, for the few that cannot sign a message. */
+  app?: string;
 }
 export interface Me {
   kind: Kind;
@@ -16,7 +19,11 @@ export interface Me {
   address: string;
   person: Person;
   credential?: string;
+  /** A wallet's own account for holding seats. It signs for an office, which the wallet alone cannot. */
+  seat?: SeatPerson;
 }
+/** The address this person joins clubs with. */
+export const joins = (me: Me) => me.seat?.address ?? me.address;
 /** People made by a handover in this browser. Test keys only. */
 export interface Neighbour {
   name: string;
@@ -30,6 +37,8 @@ const KEPT = "glebehold.kept";
 const NEAR = "glebehold.neighbours";
 const NAMES: Record<Kind, string> = { wallet: "Wallet", passkey: "Passkey", test: "Test wallet" };
 
+/** Wallets without message signing, as their own modules say. */
+const NO_MESSAGES = ["albedo", "rabet"];
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
 async function kit() {
@@ -45,18 +54,28 @@ async function wake(s: Saved): Promise<Me> {
     return { ...base, person: passkey(s.address, s.credential!) };
   }
   const opts = { networkPassphrase: chain.net.passphrase, address: s.address };
+  const signTransaction = async (xdr: string) => (await (await kit()).signTransaction(xdr, opts)).signedTxXdr;
+  const { walletSeat } = await import("glebehold-client/wallet-seat");
+  const seat = walletSeat(chain, {
+    address: s.address,
+    signTransaction,
+    signMessage: async (text) => (await (await kit()).signMessage(text, opts)).signedMessage,
+  });
   return {
     ...base,
+    ...(!NO_MESSAGES.includes(s.app ?? "") && { seat }),
     person: {
       address: s.address,
-      signTransaction: async (xdr) => (await (await kit()).signTransaction(xdr, opts)).signedTxXdr,
+      signTransaction,
       sign: async (preimage) => {
         try {
           return bytes((await (await kit()).signAuthEntry(preimage.toXDR("base64"), opts)).signedAuthEntry);
         } catch {
           // Wallets report "I cannot sign this" and "the person said no" with the same words.
           throw new Error(
-            "Your wallet did not sign, so nothing was sent. Varial cannot sign payments for an office yet, and other wallet apps may not either. A passkey can.",
+            NO_MESSAGES.includes(s.app ?? "")
+              ? "Your wallet did not sign, so nothing was sent. It may not be able to sign for an office. Varial can, and so can a passkey."
+              : `Your wallet did not sign, so nothing was sent. It cannot sign for an office from its own address, but it can from your seat account. Ask the club to let in ${seat.address} and vote it into the office.`,
           );
         }
       },
@@ -109,7 +128,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const made = await newPasskey(chain, await feeAccount(), "Glebehold officer");
       s = { kind, address: made.address, credential: made.credential };
     } else {
-      s = { kind, address: (await (await kit()).authModal()).address };
+      const wallets = await kit();
+      const { address } = await wallets.authModal();
+      s = { kind, address, app: wallets.selectedModule.productId };
     }
     localStorage.setItem(KEY, JSON.stringify(s));
     if (s.kind !== "wallet")

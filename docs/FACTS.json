@@ -17,7 +17,7 @@
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "100",
+   "value": "109",
    "from": "cargo test --workspace",
    "show": true
   },
@@ -45,7 +45,7 @@
   {
    "key": "mutants",
    "what": "Small changes to the contract that its tests catch",
-   "value": "370 of 379",
+   "value": "438 of 447",
    "from": "cargo mutants, data/mutants.json",
    "show": true
   },

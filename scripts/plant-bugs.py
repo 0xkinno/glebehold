@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Plant one bug at a time in the contract and check that a test fails.
+"""Plant one bug at a time in the club and the wallet seat, and check that a test fails.
 
-Run from the repository root. Restores the file afterwards, even on Ctrl+C.
+Run from the repository root. Restores the files afterwards, even on Ctrl+C.
 """
 import json, subprocess, sys
 PATH = "contracts/glebehold/src/lib.rs"
@@ -54,25 +54,41 @@ BUGS = [
     ("using another contract starts a period", "if joint && total > 0", "if joint"),
     ("a period never resets", "now < s.start + period", "true"),
 ]
-original = open(PATH).read()
+SEAT = "contracts/wallet-seat/src/lib.rs"
+SEAT_BUGS = [
+    ("a wallet's signature is not checked", "env.crypto().ed25519_verify(&Self::key(env.clone()), &digest, &signature);", "let _ = (&digest, &signature);"),
+    ("the wallet is not shown the amount", "            money(out, amount);\n", "            let _ = amount;\n"),
+    ("the wallet is not shown the receiver", "            address(out, &to);\n", "            let _ = &to;\n"),
+    ("the wallet is not shown whose money it is", "            address(out, &from);\n", "            let _ = &from;\n"),
+    ("a signed message can be used again", "    hex(&mut out, &payload.to_array());\n", "    let _ = payload;\n"),
+    ("one signature counts for two seats", "    address(&mut out, &env.current_contract_address());\n", ""),
+    ("any token is called USDC", "c.contract == WalletSeat::coin(env.clone()) && ", ""),
+    ("the wallet sees only the first call", "        out.extend_from_slice(b\"\\n\\n\");\n    }", "        out.extend_from_slice(b\"\\n\\n\");\n        break;\n    }"),
+    ("a club's name can fake a payment line", "if (b' '..=b'~').contains(&b) && b != b'\"' { b } else { b'?' }", "b"),
+    ("something without words is signed anyway", "        return Err(Error::NoWords);\n    }\n    Ok(())", "    }\n    Ok(())"),
+]
+ALL = [(PATH, *b) for b in BUGS] + [(SEAT, *b) for b in SEAT_BUGS]
+source = {p: open(p).read() for p in (PATH, SEAT)}
 missed = 0
 # A broken baseline would make every bug look caught.
 if subprocess.run(["cargo", "test", "--workspace"], capture_output=True).returncode:
     sys.exit("the tests fail before any bug is planted: fix them first")
 try:
-    for name, find, swap in BUGS:
-        if find not in original:
+    for path, name, find, swap in ALL:
+        if find not in source[path]:
             print(f"STALE   {name}: the line has changed, update this script"); missed += 1; continue
-        open(PATH, "w").write(original.replace(find, swap, 1))
+        open(path, "w").write(source[path].replace(find, swap, 1))
         out = subprocess.run(["cargo", "test", "--workspace"], capture_output=True, text=True)
+        open(path, "w").write(source[path])
         text = out.stdout + out.stderr
         if "test result: FAILED" in text: print(f"CAUGHT  {name}")
         elif "could not compile" in text: print(f"BROKEN  {name}: does not compile"); missed += 1
         else: print(f"MISSED  {name}"); missed += 1
 finally:
-    open(PATH, "w").write(original)
-print(f"{len(BUGS) - missed} of {len(BUGS)} caught")
+    for path, text in source.items():
+        open(path, "w").write(text)
+print(f"{len(ALL) - missed} of {len(ALL)} caught")
 if not missed:
     with open("data/planted.json", "w") as f:
-        json.dump({"caught": len(BUGS), "bugs": [b[0] for b in BUGS]}, f, indent=1); f.write("\n")
+        json.dump({"caught": len(ALL), "bugs": [b[1] for b in ALL]}, f, indent=1); f.write("\n")
 sys.exit(1 if missed else 0)

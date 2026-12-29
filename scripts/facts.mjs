@@ -21,7 +21,7 @@ const cases = json("data/cases.json").cases,
   deployed = json("deployments/testnet.json");
 const said = (v) => cases.filter((c) => c.verdict === v).length;
 const caught = mutants.caught.length + mutants.timeout.length;
-const contracts = ["glebehold", "registry", "passkey", "grant-desk"];
+const contracts = ["glebehold", "registry", "passkey", "wallet-seat", "grant-desk"];
 const count =
   contracts.reduce((t, c) => t + tests(`contracts/${c}/src/test.rs`), 0) +
   tests("contracts/glebehold/src/depth.rs") +

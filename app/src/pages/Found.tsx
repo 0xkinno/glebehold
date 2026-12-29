@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Address, Keypair, Operation, found, sharedAccount, units, type Person } from "glebehold-client";
 import { NETS, chain, feeAccount, lasting, registry, said, short } from "../lib/net";
 import { useKept } from "../lib/kept";
-import { useSession } from "../lib/session";
+import { joins, useSession } from "../lib/session";
 import { AcceptScene } from "../art/Scenes";
 import { Copy, Problem, Spinner } from "../parts/Bits";
 
@@ -97,7 +97,7 @@ function Form() {
   const near = (at: string) => <Problem>{wrong.at === at && wrong.text}</Problem>;
   const seats = () =>
     offices.flatMap((o): [string, string][] => (all.some((m) => m.address === o.holder) ? [[o.name, o.holder]] : []));
-  const all = me ? [{ label: "You", address: me.address }, ...members] : members;
+  const all = me ? [{ label: "You", address: joins(me) }, ...members] : members;
 
   const add = () => {
     const a = adding.trim();
@@ -154,11 +154,15 @@ function Form() {
         "Choose who holds at least one office. Until then nobody can pay without a vote.",
         "treasurer-by",
       );
-    setBusy("Founding the club");
     try {
-      // Someone without a classic account, such as a passkey, has the fee account press the button.
+      if (me?.seat) {
+        setBusy("Opening your seat account. If your wallet asks, approve it there");
+        await me.seat.open();
+      }
+      setBusy("Founding the club");
+      // Someone who signs as a contract account, with a passkey or a seat, has the fee account press the button.
       const founder: Person =
-        me && ("keypair" in me.person || "signTransaction" in me.person)
+        me && !me.seat && ("keypair" in me.person || "signTransaction" in me.person)
           ? me.person
           : await feeAccount().then((keypair) => ({ address: keypair.publicKey(), keypair }));
       const r = await found(chain, registry, founder, {
@@ -311,10 +315,11 @@ function Form() {
                   ))}
                 </select>
               </label>
-              {me?.kind === "wallet" && o.holder === me.address && (
+              {me?.kind === "wallet" && o.holder === joins(me) && (
                 <p className="small">
-                  Your wallet can vote and take this seat. Varial cannot sign payments for an office yet, and other
-                  wallet apps may not either. If you want to pay bills, connect with a passkey instead.
+                  {me.seat
+                    ? "Your wallet signs for this office. It will show each payment in words: how much, to whom and from which club."
+                    : "This wallet can vote and take the seat, but it cannot sign payments for an office. To pay bills, use Varial or a passkey."}
                 </p>
               )}
               {near(`${o.name}-by`)}

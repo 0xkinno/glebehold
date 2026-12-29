@@ -74,10 +74,12 @@
 | upload glebehold | [transaction](https://stellar.expert/explorer/testnet/tx/5ac6de6233c7a212499f2be536d261ecb2a094b619f26151294cad6f6b6f5261) |
 | upload registry | [transaction](https://stellar.expert/explorer/testnet/tx/983481e9fb8375eb4272973b09b1e10b5b44f8fbe5a52f6722c7b8634588b8ea) |
 | upload passkey | [transaction](https://stellar.expert/explorer/testnet/tx/c9edfa2f770e24abd317b23d6f38842f2ffe3dea85760e805bc6454f30138401) |
+| upload wallet_seat | [transaction](https://stellar.expert/explorer/testnet/tx/f41b38ef95b0283c18e8fe20a29c4d1df1ae3072a7f689defc2913215b5a06ec) |
 | upload grant_desk | [transaction](https://stellar.expert/explorer/testnet/tx/8b7305bfd28c865c710591ba839dc23794e04defbfff6d55265955c9ea6dd260) |
 | renew glebehold | [transaction](https://stellar.expert/explorer/testnet/tx/ad9a99d1db1491d750026ce93014ef6c6a3e14ee7fe766c6a2598c3e0e374b72) |
 | renew registry | [transaction](https://stellar.expert/explorer/testnet/tx/841c0d05ed2cca270d931866201f65a44cf3df4ad344b837791162350a015e63) |
 | renew passkey | [transaction](https://stellar.expert/explorer/testnet/tx/8da9f402c9d11f6856b595a75d96d6b76b5903ea843c7adbd3b8e6aa1d2da841) |
+| renew wallet_seat | [transaction](https://stellar.expert/explorer/testnet/tx/7818bed9032b8fa1edf53387f1204afaf87e0ba021e74347c2121f043d7e6f35) |
 | renew grant_desk | [transaction](https://stellar.expert/explorer/testnet/tx/23d8ed70204cd3555b271a0e7c96f0f1ebe9b35a9c04a7c1d279fccbaa617cb8) |
 | deploy registry | [transaction](https://stellar.expert/explorer/testnet/tx/4a5a1b42dd6702989fdca85d6b60b95dbf208f859290472f66e21494e8ec19b2) |
 | deploy grant desk | [transaction](https://stellar.expert/explorer/testnet/tx/53acbf0305a1aa4a55db2fadb10bc4a4fb34e8e98c12efc879b7fb7b80f8cd18) |
