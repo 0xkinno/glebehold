@@ -43,6 +43,7 @@ test("mistakes are answered in plain words, in view, and on a phone nothing brea
   await expect(said(page)).toContainText("too large");
   await pay(contract, "5"); // the club is still empty
   await expect(page.locator(".toast .problem")).toContainText("not enough USDC");
+  await expect(page.locator(".toast").getByRole("button", { name: "Add 20 test USDC" })).toBeVisible();
   await expect(page.locator(".toast .problem")).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Close this message" }).click();
   await expect(page.locator(".toast .problem")).toHaveCount(0);

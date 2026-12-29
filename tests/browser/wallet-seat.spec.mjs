@@ -67,10 +67,10 @@ test("a treasurer with only a wallet app pays from the club, and reads the payme
   expect(app.shown).toEqual(["transaction"]); // the seat account, opened once
   const club = page.url().split("/").pop();
 
-  await page.locator("#acting").selectOption({ index: 1 });
-  await page.getByLabel(/dues, USDC/).fill("6");
-  await page.getByRole("button", { name: "Pay dues" }).click();
-  await expect(page.locator(".notice.good")).toContainText("dues: done");
+  // An empty club offers test money, and stops offering once it has some.
+  await page.getByRole("button", { name: "Add 20 test USDC" }).click();
+  await expect(page.locator(".balance strong")).toHaveText("20 USDC");
+  await expect(page.getByRole("button", { name: "Add 20 test USDC" })).toHaveCount(0);
 
   const pay = async (amount) => {
     await page.getByLabel("Receiver").fill(RECEIVER);

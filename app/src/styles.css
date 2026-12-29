@@ -1517,6 +1517,10 @@ summary::-webkit-details-marker {
   font: 400 clamp(30px, 4vw, 46px)/1.1 var(--serif);
   font-variant-numeric: lining-nums;
 }
+.balance .btn {
+  display: flex;
+  margin-top: 12px;
+}
 .acting {
   display: flex;
   flex-wrap: wrap;
@@ -1543,6 +1547,10 @@ summary::-webkit-details-marker {
 .toast > p {
   padding-right: 56px;
   box-shadow: 0 24px 60px -20px #1b1524;
+}
+.toast .btn {
+  display: flex;
+  margin-top: 10px;
 }
 .shut {
   position: absolute;

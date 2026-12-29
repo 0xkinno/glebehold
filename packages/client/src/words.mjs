@@ -33,7 +33,7 @@ export const REASONS = {
 export const COIN_REASONS = {
   6: "One of the two accounts does not exist on the network yet.",
   8: "The amount must be more than zero.",
-  10: "There is not enough USDC in the account.",
+  10: "There is not enough USDC in the account to pay this. Add some first.",
   11: "This account is not allowed to hold USDC.",
   13: "The receiver's account is not set up to hold USDC.",
 };

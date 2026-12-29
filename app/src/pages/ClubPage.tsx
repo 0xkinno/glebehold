@@ -140,6 +140,28 @@ function Open({ address }: { address: string }) {
     return work(actor.person, { payer: "keypair" in actor.person ? actor.person.keypair : await feeAccount() });
   };
 
+  // Test money for the club, bought with this browser's own fee account.
+  const gift = units("20");
+  const addMoney = (
+    <button
+      type="button"
+      className="btn small"
+      disabled={off}
+      onClick={() =>
+        act("Add 20 test USDC", async () => {
+          const k = await feeAccount();
+          if ((await chain.balance(k.publicKey()).catch(() => 0n)) < gift)
+            await chain.buyUsdc(k, gift).catch(() => {
+              throw new Error("The test market had no USDC to sell just now. Try again in a minute.");
+            });
+          return chain.invoke(chain.transferOp(k.publicKey(), address, gift), k);
+        })
+      }
+    >
+      Add 20 test USDC
+    </button>
+  );
+
   return (
     <main id="main" className="wrap page club">
       <header className="club-head">
@@ -156,6 +178,7 @@ function Open({ address }: { address: string }) {
         <div className="balance" data-tour="balance">
           <span>In the account</span>
           <strong>{money(s.balance)} USDC</strong>
+          {actor && s.balance < units("5") && addMoney}
         </div>
       </header>
 
@@ -208,7 +231,12 @@ function Open({ address }: { address: string }) {
             )}
           </p>
         )}
-        {!busy && <Problem>{wrong}</Problem>}
+        {!busy && wrong && (
+          <Problem>
+            {wrong}
+            {/not enough USDC/.test(wrong) && addMoney}
+          </Problem>
+        )}
         {!busy && (last || wrong) && (
           <button
             type="button"
