@@ -27,7 +27,12 @@ test("a live run: refused before the notice ends, refused at the grant desk, and
   await expect(refused.nth(0)).toContainText("SeatHeld");
   await expect(refused.nth(1)).toContainText("NobodyActing");
   await expect(done(page)).toBeVisible({ timeout: 200_000 });
-  await expect(refused).toHaveCount(2);
+  // Two contracts that never heard of us refuse the old treasurer too, and accept the new one.
+  await expect(refused).toHaveCount(4);
+  await expect(refused.nth(2)).toContainText("NotInOffice");
+  await expect(refused.nth(3)).toContainText("NotInOffice");
+  for (const line of ["Mateo issues 5 meal tokens", "Mateo uses the OpenZeppelin contract"])
+    await expect(page.locator(".steps .lines [data-ok=true]", { hasText: line })).toHaveCount(1);
   await expect(page.locator(".compare .verdict")).toContainText("opBadAuth");
   await page.emulateMedia({ media: "print" });
   const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
@@ -84,7 +89,7 @@ test("a visitor takes the seat with a passkey, on a phone, using only the keyboa
   await expect(page.getByRole("button", { name: "Run it live" })).toBeEnabled();
   await page.getByRole("button", { name: "Run it live" }).focus();
   await page.keyboard.press("Enter");
-  for (let n = 1; n <= 7; n++) {
+  for (let n = 1; n <= 8; n++) {
     const button = step(page, n).locator(".btn:not([disabled])");
     await expect(button).toBeVisible({ timeout: 90_000 });
     // Reach it with Tab, as someone without a mouse would.
@@ -92,7 +97,7 @@ test("a visitor takes the seat with a passkey, on a phone, using only the keyboa
       await page.keyboard.press("Tab");
     await expect(button).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(n < 7 ? step(page, n + 1) : done(page)).toBeVisible({ timeout: 90_000 });
+    await expect(n < 8 ? step(page, n + 1) : done(page)).toBeVisible({ timeout: 90_000 });
   }
   await context.close();
 });

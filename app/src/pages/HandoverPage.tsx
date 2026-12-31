@@ -70,6 +70,13 @@ const steps = (who: string): Step[] => {
       text: "Same desk, same grant, no change to the contract. The money goes into the club's account, not to a person.",
     },
     {
+      title: "Two contracts that never heard of us",
+      button: "Use both",
+      lines: [10],
+      run: (h) => h.bothFollow(),
+      text: `One is Stellar's own token contract, with meal tokens. The other is an OpenZeppelin contract with an owner, copied without a change. Both were given one address: the treasurer's office. Víctor is refused in both. ${who} ${you ? "are" : "is"} accepted in both.`,
+    },
+    {
       title: `${who} ${you ? "pay" : "pays"} the roofer`,
       button: "Pay 90 USDC",
       lines: [8],
@@ -143,7 +150,11 @@ export default function HandoverPage() {
               : await newPasskey(chain, await feeAccount(), "Treasurer, Club San Miguel"));
           newcomer = { name: "You", address: person.address, sign: person.sign! };
         }
-        const h = new Handover(chain, deployment, { newcomer, on: (l) => setRun({ log: [...getRun().log, l] }) });
+        const h = new Handover(chain, deployment, {
+          newcomer,
+          powers: deployment.outside.ownable,
+          on: (l) => setRun({ log: [...getRun().log, l] }),
+        });
         setRun({ h });
         current.run = null;
         current.seated = false;
@@ -218,7 +229,7 @@ export default function HandoverPage() {
               </p>
             )}
             <p>
-              A real run on Stellar's test network, recorded on {clock(lastRecord.at)}. Play it in twelve seconds, or
+              A real run on Stellar's test network, recorded on {clock(lastRecord.at)}. Play it in fourteen seconds, or
               run a new one with keys made in this page.
             </p>
             <div className="cta">
@@ -305,7 +316,7 @@ export default function HandoverPage() {
                             {waiting
                               ? `The notice ends in ${left} s`
                               : at === 0
-                                ? "Founding, about 30 seconds"
+                                ? "Founding, about 40 seconds"
                                 : "Waiting for the network"}
                           </>
                         ) : waiting ? (
@@ -386,7 +397,7 @@ function Table({
   left: number;
   live: boolean;
 }) {
-  // 1: founded. 2: voted. 5: seated. 6: the grant is drawn. 7: the roofer is paid.
+  // 1: founded. 2: voted. 5: seated. 6: the grant is drawn. 8: the roofer is paid.
   const gone = at >= 2,
     seated = at >= 5,
     voted = (n: string) => (live || at >= 2) && log.some((l) => l.label === `${n} votes yes`);
@@ -394,7 +405,7 @@ function Table({
     { office: "Chair", name: "Daniel", vote: voted("Daniel") },
     { office: "Secretary", name: "Lucía", vote: voted("Lucía") },
   ];
-  const balance = at === 0 ? 0 : at === 6 ? 550 : 460;
+  const balance = at === 0 ? 0 : at === 6 || at === 7 ? 550 : 460;
   return (
     <div className="table" aria-live="off">
       <div className="stage">

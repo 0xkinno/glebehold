@@ -20,7 +20,7 @@ interface Run {
   record: Record | null;
   compare: Compare | "failed" | null;
 }
-export const STEPS = 7;
+export const STEPS = 8;
 const BLANK: Omit<Run, "mode"> = {
   h: null,
   at: 0,

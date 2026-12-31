@@ -6,7 +6,7 @@ import { Chair, Sitter } from "../art/Chair";
 import { Field } from "../art/Field";
 import { AcceptScene, Ledger, Letter, RefusedScene, VoteScene, WhoSigns } from "../art/Scenes";
 import { TxLink } from "../parts/Bits";
-import { clock, deployment } from "../lib/net";
+import { clock } from "../lib/net";
 import { lastRecord } from "../lib/record";
 import { useRuns } from "../lib/runs";
 import { CaseCard, cases, count, former } from "../parts/CaseCard";
@@ -307,40 +307,37 @@ rootInvocation
   );
 }
 
-/** A second contract, live on the test network, that never learns a person's name. */
+/** Two contracts nobody changed, moved by the same vote. Then the one line for contracts that want to ask. */
 function Follows() {
-  const no = line(5, false),
-    yes = line(7, true);
+  const both = lastRecord.log.filter((l) => l.step === 10);
   return (
     <section className="inside-pay follows">
       <div className="wrap">
         <div>
-          <h2>Hand over once. Every app that asks for the office follows</h2>
+          <h2>Hand over once. Every contract follows, even the ones that never heard of us</h2>
           <p>
-            Our grant desk is a separate contract. A donor sets money aside for a club’s treasurer, and the desk asks
-            the club who that is, each time. After the vote it refused the old one and paid out for the new one. Nobody
-            changed anything in it.
+            An office can have an address of its own. Give it to any Stellar contract as its admin or owner, and that
+            contract obeys whoever the members elect. We did it with Stellar’s own token contract and with an
+            OpenZeppelin contract, both unchanged. One vote moved both.
           </p>
           <ul className="lines">
-            <li data-ok={false}>
-              <span>Víctor tries the desk after the vote</span>
-              <TxLink hash={no.hash}>refused</TxLink>
-            </li>
-            <li data-ok={true}>
-              <span>Mateo draws the same grant</span>
-              <TxLink hash={yes.hash}>accepted</TxLink>
-            </li>
+            {both.map((l) => (
+              <li key={l.hash} data-ok={l.ok}>
+                <span>{l.label}</span>
+                <TxLink hash={l.hash}>{l.ok ? "accepted" : "refused"}</TxLink>
+              </li>
+            ))}
           </ul>
-          <a
-            href={`https://stellar.expert/explorer/testnet/contract/${deployment.desk}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            The grant desk on the test network
-          </a>
+          <p>
+            The person in office cannot keep the power. Giving it away needs a vote on that exact call, and the vote
+            works once.
+          </p>
+          <Link className="btn" to="/check">
+            Check who runs your contract
+          </Link>
         </div>
         <div>
-          <p>Any Stellar contract can do the same with one line:</p>
+          <p>Writing a new contract? It can ask for the office itself, with one line. Our grant desk does:</p>
           <pre tabIndex={0} aria-label="How a contract asks for the office">
             <code>{`office_gate::require_office(
   &env, &club, &symbol_short!("treasurer"));`}</code>
@@ -350,7 +347,7 @@ function Follows() {
             target="_blank"
             rel="noreferrer"
           >
-            How to use it
+            Both ways, and how to use them
           </a>
         </div>
       </div>
@@ -363,7 +360,7 @@ function CheckYours() {
     <section className="check-band">
       <div className="wrap">
         <h2>How many people can your account lose?</h2>
-        <p>Paste any ordinary Stellar account. It takes a few seconds and nothing is stored.</p>
+        <p>Paste any Stellar account, or a contract with an admin. It takes a few seconds and nothing is stored.</p>
         <Checker />
       </div>
     </section>

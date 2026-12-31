@@ -15,7 +15,6 @@ export function Copy({ text, label = short(text), what = "address" }: { text: st
       type="button"
       className="copy-btn"
       title={text}
-      aria-label={`Copy ${what} ${text}`}
       onClick={() =>
         navigator.clipboard.writeText(text).then(
           () => {
@@ -27,7 +26,10 @@ export function Copy({ text, label = short(text), what = "address" }: { text: st
       }
     >
       <code>{label}</code>
-      <span aria-live="polite">{done ? "Copied" : "Copy"}</span>
+      <span>
+        <span aria-live="polite">{done ? "Copied" : "Copy"}</span>
+        <span className="sr"> {what}</span>
+      </span>
     </button>
   );
 }

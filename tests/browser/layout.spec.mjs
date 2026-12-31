@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 const require = createRequire(new URL("../../app/package.json", import.meta.url));
 const axe = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const pages = ["/", "/handover", "/clubs", "/check", "/cases", "/break", "/proof", "/found", "/nowhere"];
+const pages = ["/", "/handover", "/clubs", "/check", "/give", "/cases", "/break", "/proof", "/found", "/nowhere"];
 
 for (const width of [360, 390, 768, 1024, 1440, 1920])
   test(`${width} px: nothing overflows, nothing is too small, no accessibility faults`, async ({

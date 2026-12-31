@@ -8,13 +8,14 @@ export default function Check() {
   return (
     <main id="main" className="wrap page">
       <header className="lead">
-        <h1>How many people can this account lose?</h1>
+        <h1>How many people can this account or contract lose?</h1>
         <p>
           Paste any ordinary Stellar account. You get the smallest number of signers whose loss would leave nobody able
-          to change who controls it.
+          to change who controls it. Paste a contract, and you get the same answer for the address it names as its
+          admin.
         </p>
       </header>
-      <Checker start={params.get("account") ?? ""} />
+      <Checker start={params.get("account") ?? params.get("contract") ?? ""} />
       <section className="survey">
         <h2>We asked the same of the main network</h2>
         <p>

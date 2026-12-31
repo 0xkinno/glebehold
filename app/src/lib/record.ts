@@ -13,6 +13,7 @@ export interface Record {
   /** The roofer's address on the test network. */
   supplier: string;
   clinic: bigint;
+  powers?: { seat: string; token: string; shop: string };
   people: { key: string; name: string; address: string }[];
   seats: { office: string; holder: string; since: bigint; until: bigint }[];
 }

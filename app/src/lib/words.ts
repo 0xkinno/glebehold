@@ -1,6 +1,7 @@
 import {
   clubReason,
   coinReason,
+  officeReason,
   decided,
   money,
   noticeOf,
@@ -56,7 +57,11 @@ export function standing(m: Minute, rules: Rules, now: number): string {
 }
 
 /** The club's own reason if it gave one, then the coin's, and never a raw error. */
-export function because(e: unknown, club: string): string {
+export function because(e: unknown, club: string, offices: string[] = []): string {
+  for (const at of offices) {
+    const why = officeReason(e, at);
+    if (why) return `${why.text} (${why.name})`;
+  }
   const why = clubReason(e, club);
   if (why) return `${why.text} (${why.name})`;
   const coin = coinReason(e, chain.coin);

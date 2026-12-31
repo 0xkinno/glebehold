@@ -19,6 +19,18 @@ export const NETS: Record<Where, { name: string; horizon: string; usdcIssuer: st
   testnet: { name: "test network", horizon: TESTNET.horizon, usdcIssuer: TESTNET.usdcIssuer },
 };
 
+/** The main network is only ever read, never written to. */
+export const chains: Record<Where, Chain> = {
+  testnet: chain,
+  public: new Chain({
+    ...TESTNET,
+    ...NETS.public,
+    passphrase: "Public Global Stellar Network ; September 2015",
+    rpc: "https://mainnet.sorobanrpc.com",
+    explorer: "https://stellar.expert/explorer/public",
+  }),
+};
+
 export const short = (a: string, n = 4) => `${a.slice(0, n)}…${a.slice(-n)}`;
 export const day = (seconds: number | bigint) =>
   new Date(Number(seconds) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

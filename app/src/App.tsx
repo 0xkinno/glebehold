@@ -11,6 +11,7 @@ const ClubPage = lazy(() => import("./pages/ClubPage"));
 const ClubsPage = lazy(() => import("./pages/ClubsPage"));
 const Found = lazy(() => import("./pages/Found"));
 const Check = lazy(() => import("./pages/Check"));
+const Give = lazy(() => import("./pages/Give"));
 const Cases = lazy(() => import("./pages/Cases"));
 const Move = lazy(() => import("./pages/Move"));
 const Break = lazy(() => import("./pages/Break"));
@@ -84,6 +85,7 @@ export function App() {
             <Route path="/found" element={<Found />} />
             <Route path="/move" element={<Move />} />
             <Route path="/check" element={<Check />} />
+            <Route path="/give" element={<Give />} />
             <Route path="/cases" element={<Cases />} />
             <Route path="/break" element={<Break />} />
             <Route path="/proof" element={<Proof />} />

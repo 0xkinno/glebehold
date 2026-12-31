@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Address,
+  Asset,
   Club,
   Keypair,
+  Operation,
   duesAddress,
   isClub,
   money,
@@ -19,18 +21,15 @@ import {
 import { chain, clock, day, feeAccount, lasting, registry, short } from "../lib/net";
 import { lastRecord } from "../lib/record";
 import { joins, useSession } from "../lib/session";
+import { useOffices } from "../lib/offices";
+import { usePeople, type Someone } from "../lib/people";
 import { because, describe, standing } from "../lib/words";
 import { Chair, Sitter } from "../art/Chair";
 import { Copy, Problem, Spinner, TxLink } from "../parts/Bits";
 import { Glow } from "../parts/Glow";
+import { Allowed, OfficePowers } from "../parts/OfficePowers";
 import { Tour } from "../parts/Tour";
 
-interface Someone {
-  name: string;
-  address: string;
-  person: Person;
-  test: boolean;
-}
 type Dues = Awaited<ReturnType<Club["dues"]>>;
 
 export default function ClubPage() {
@@ -51,7 +50,9 @@ export default function ClubPage() {
 }
 
 function Open({ address }: { address: string }) {
-  const { me, neighbours, ask } = useSession();
+  const { me, ask } = useSession();
+  const [params] = useSearchParams();
+  const offices = useOffices(address, params.get("office"));
   const club = useMemo(() => new Club(chain, address), [address]);
   const [s, setS] = useState<ClubState | null>(null);
   const [genuine, setGenuine] = useState<boolean | null>(null);
@@ -74,19 +75,7 @@ function Open({ address }: { address: string }) {
     return () => clearInterval(t);
   }, [load, address]);
 
-  const people: Someone[] = useMemo(
-    () => [
-      ...(me ? [{ name: "You", address: me.address, person: me.person, test: me.kind === "test" }] : []),
-      ...(me?.seat ? [{ name: "You", address: me.seat.address, person: me.seat, test: false }] : []),
-      ...neighbours.map((n) => ({
-        name: n.name,
-        address: n.address,
-        person: { address: n.address, keypair: Keypair.fromSecret(n.secret) },
-        test: true,
-      })),
-    ],
-    [me, neighbours],
-  );
+  const people = usePeople();
   const name = useCallback((a: string) => people.find((p) => p.address === a)?.name ?? short(a), [people]);
 
   if (!s)
@@ -124,7 +113,13 @@ function Open({ address }: { address: string }) {
       const r = await work();
       setLast({ text: label, hash: r.hash });
     } catch (e) {
-      setWrong(because(e, address));
+      setWrong(
+        because(
+          e,
+          address,
+          offices.seats?.map((o) => o.address),
+        ),
+      );
       setBusy("");
       return false;
     }
@@ -326,6 +321,18 @@ function Open({ address }: { address: string }) {
                 name={inFull}
                 busy={off || !actor}
                 actor={actor?.address}
+                permit={(ballot) => (
+                  <Allowed
+                    ballot={ballot}
+                    passed={m.done}
+                    seats={offices.seats}
+                    s={s}
+                    people={people}
+                    busy={off}
+                    act={act}
+                    payer={payer}
+                  />
+                )}
                 vote={(aye) =>
                   act(`Vote ${aye ? "yes" : "no"} on motion ${m.id}`, () =>
                     asActor((p, x) => club.vote(p, m.id, aye, x)),
@@ -351,6 +358,20 @@ function Open({ address }: { address: string }) {
         </section>
       </div>
 
+      <OfficePowers
+        s={s}
+        offices={offices}
+        people={people}
+        busy={off}
+        act={act}
+        payer={payer}
+        ask={
+          actor
+            ? (ballot) =>
+                asActor((p, x) => club.callMotion(p, motion.permit(ballot), x)).then((r) => ({ hash: r.hash }))
+            : null
+        }
+      />
       <section data-tour="members">
         <h2>Members and dues</h2>
         <p>
@@ -402,9 +423,19 @@ function Open({ address }: { address: string }) {
               act(`${actor.name === "You" ? "Your" : `${actor.name}'s`} dues`, async () => {
                 const k = (actor.person as { keypair: Keypair }).keypair;
                 if ((await chain.balance(k.publicKey()).catch(() => 0n)) < amount)
-                  await chain.buyUsdc(k, amount, "15").catch(() => {
-                    throw new Error("This page could not get that much test USDC. Try a smaller amount.");
-                  });
+                  await chain
+                    .buyUsdc(k, amount, "15")
+                    .catch(async () => {
+                      // A test member holds little XLM, and the test market's price moves. Lend them more, once.
+                      await chain.classic(
+                        [Operation.payment({ destination: k.publicKey(), asset: Asset.native(), amount: "150" })],
+                        [await feeAccount()],
+                      );
+                      return chain.buyUsdc(k, amount, "150");
+                    })
+                    .catch(() => {
+                      throw new Error("This page could not get that much test USDC. Try a smaller amount.");
+                    });
                 const n = s.members.find((m) => m.who === actor.address)!.number;
                 return chain.invoke(chain.transferOp(actor.address, duesAddress(address, n), amount), k);
               })
@@ -455,6 +486,7 @@ function Motion({
   actor,
   vote,
   finish,
+  permit,
 }: {
   m: Minute;
   s: ClubState;
@@ -464,6 +496,8 @@ function Motion({
   actor?: string;
   vote(aye: boolean): void;
   finish(): void;
+  /** What a vote about another contract or one exact call really allows. */
+  permit(ballot: string): ReactNode;
 }) {
   const election = m.business.tag === "Elect" || m.business.tag === "ElectAdjourned";
   const at = motionStatus(m, s.rules, now),
@@ -474,8 +508,10 @@ function Motion({
   return (
     <li data-at={at}>
       <p>
-        <b>{m.id}.</b> {describe(m.business, name, lasting(s.rules.period))}
+        <b>{m.id}.</b>{" "}
+        {m.business.tag === "Permit" ? "Permission" : describe(m.business, name, lasting(s.rules.period))}
       </p>
+      {m.business.tag === "Permit" && permit(m.business.values[0])}
       <div className="bar" role="img" aria-label={`${m.yes} yes, ${m.no} no, ${m.roll} members`}>
         <i style={{ width: `${(100 * m.yes) / m.roll}%` }} />
         <i style={{ width: `${(100 * m.no) / m.roll}%` }} />
@@ -506,7 +542,7 @@ function Motion({
   );
 }
 
-type Act = (label: string, work: () => Promise<{ hash: string }>) => Promise<boolean>;
+export type Act = (label: string, work: () => Promise<{ hash: string }>) => Promise<boolean>;
 function Pay({
   s,
   club,

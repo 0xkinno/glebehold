@@ -59,7 +59,7 @@ test("an existing 2-of-3 account gets seats and moves its money", async ({ page 
   await page.getByText("Someone signs on another device").click();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const copyIt = async (p) => {
-    await p.getByRole("button", { name: /^Copy transaction/ }).click();
+    await p.getByRole("button", { name: /Copy transaction$/ }).click();
     return p.evaluate(() => navigator.clipboard.readText());
   };
   const code = await copyIt(page);
