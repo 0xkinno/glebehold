@@ -105,13 +105,20 @@ test("a visitor takes the seat in a live handover with their own wallet", async 
   await page.getByLabel("I'll take the seat myself, with my wallet").check();
   await page.getByRole("button", { name: "Run it live" }).click();
   const step = (n) => page.locator(`.steps > li:nth-child(${n})[data-state=now]`);
-  for (let n = 1; n <= 7; n++) {
+  for (let n = 1; n <= 8; n++) {
     const button = step(n).locator(".btn:not([disabled])");
     await expect(button).toBeVisible({ timeout: 90_000 });
     await button.click();
-    await expect(n < 7 ? step(n + 1) : page.getByRole("heading", { name: "The roofer is paid." })).toBeVisible({
+    await expect(n < 8 ? step(n + 1) : page.getByRole("heading", { name: "The roofer is paid." })).toBeVisible({
       timeout: 90_000,
     });
   }
-  expect(app.shown.map((t) => t.split("\n")[2] ?? t)).toEqual(["transaction", "take_office", "draw", "Pay 90 USDC"]);
+  expect(app.shown.map((t) => t.split("\n")[2] ?? t)).toEqual([
+    "transaction",
+    "take_office",
+    "draw",
+    "mint",
+    "increment",
+    "Pay 90 USDC",
+  ]);
 });
