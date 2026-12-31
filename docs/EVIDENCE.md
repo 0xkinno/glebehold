@@ -2,17 +2,17 @@
 
 ## Contract tests
 
-<!--fact:contract_tests-->109<!--/--> tests, run with `stellar contract build && cargo test --workspace`. Signatures in them are real ed25519 and secp256r1 signatures over the same bytes a wallet signs. One test builds random histories of payments, elections, resignations and waiting, and compares every answer with a separate, simpler model of the rules.
+<!--fact:contract_tests-->122<!--/--> tests, run with `stellar contract build && cargo test --workspace`. Signatures in them are real ed25519 and secp256r1 signatures over the same bytes a wallet signs. One test builds random histories of payments, elections, resignations and waiting, and compares every answer with a separate, simpler model of the rules.
 
 ## Bugs planted by hand
 
-`scripts/plant-bugs.py` breaks the club or the wallet seat in one way at a time, such as "a term never ends" or "the wallet is not shown the receiver", and requires a test to fail. Result: <!--fact:planted_bugs-->57 of 57<!--/-->.
+`scripts/plant-bugs.py` breaks the club, the wallet seat or the office address in one way at a time, such as "a term never ends" or "the wallet is not shown the receiver", and requires a test to fail. Result: <!--fact:planted_bugs-->68 of 68<!--/-->.
 
 ## Bugs planted by machine
 
-cargo-mutants made 478 small changes to the club contract, the grant desk and the wallet seat. 31 did not compile. Of the other 447, the tests catch <!--fact:mutants-->438 of 447<!--/-->. Three of those are caught because a test then never ends. Every change and its result is in [`data/mutants.json`](../data/mutants.json).
+cargo-mutants made 515 small changes to the club contract, the grant desk, the wallet seat and the office address. 40 did not compile. Of the other 475, the tests catch <!--fact:mutants-->466 of 475<!--/-->. Three of those are caught because a test then never ends. The results are in [`data/mutants.json`](../data/mutants.json).
 
-Earlier runs missed more, two of them in the wallet seat. We wrote `contracts/glebehold/src/edges.rs` and part of the grant desk's tests for those. What is left:
+Earlier runs missed more, two of them in the wallet seat and six in the office address. We wrote `contracts/glebehold/src/edges.rs` and part of the grant desk's tests for those. What is left:
 
 | Change | Why no test can see it |
 |---|---|
@@ -27,30 +27,45 @@ Earlier runs missed more, two of them in the wallet seat. We wrote `contracts/gl
 
 ## What each call uses
 
-Read from the transactions themselves. One transaction may use 400 M instructions, 400 entries and 132,096 written bytes. The heaviest call here uses <!--fact:cost_top-->1.8%<!--/--> of the instructions.
+Read from the transactions themselves. One transaction may use 400 M instructions, 400 entries and 132,096 written bytes. The heaviest call here uses <!--fact:cost_top-->1.9%<!--/--> of the instructions.
 
 <!--table:costs-->
 | Call | Instructions | Entries | Bytes written | Fee, XLM |
 |---|---|---|---|---|
-| The club is founded | 4.7 M | 15 | 4,108 | 1.0458 |
-| Money goes in | 0.3 M | 4 | 340 | 0.0151 |
-| A donor sets money aside for the roof | 0.8 M | 7 | 848 | 0.1433 |
-| Víctor pays the clinic's supplier | 2.6 M | 14 | 588 | 0.0463 |
-| Lucía calls a vote: Mateo for treasurer | 1.1 M | 4 | 1,296 | 0.0820 |
-| Lucía votes yes | 1.3 M | 6 | 676 | 0.0030 |
-| Daniel votes yes | 1.3 M | 6 | 676 | 0.0579 |
-| Inés votes yes | 1.3 M | 6 | 676 | 0.0030 |
+| The club is founded | 4.7 M | 15 | 4,108 | 1.5908 |
+| Money goes in | 0.3 M | 4 | 340 | 0.0236 |
+| The treasurer's office gets an address of its own | 0.9 M | 2 | 416 | 0.0105 |
+| An OpenZeppelin contract gets it as its owner | 0.8 M | 2 | 212 | 0.0055 |
+| A donor sets money aside for the roof | 0.8 M | 6 | 848 | 0.1492 |
+| A token for meals gets that address as its admin | 0.2 M | 1 | 484 | 0.0004 |
+| Víctor uses the OpenZeppelin contract | 2.8 M | 12 | 284 | 0.1604 |
+| Víctor issues 5 meal tokens | 2.5 M | 13 | 296 | 0.1835 |
+| Víctor pays the clinic's supplier | 2.6 M | 14 | 588 | 0.0732 |
+| Lucía calls a vote: Mateo for treasurer | 1.1 M | 4 | 1,296 | 0.1309 |
+| Lucía votes yes | 1.3 M | 6 | 676 | 0.0922 |
+| Daniel votes yes | 1.3 M | 6 | 676 | 0.0042 |
+| Inés votes yes | 1.3 M | 6 | 676 | 0.0042 |
 | Víctor tries to spend before the notice ends | 2.7 M | 14 | 588 | 0.0012 |
 | Víctor tries the grant desk | 1.8 M | 12 | 812 | 0.0008 |
-| Mateo takes the treasurer's seat | 1.3 M | 6 | 660 | 0.0293 |
+| Mateo takes the treasurer's seat | 1.3 M | 6 | 660 | 0.0464 |
 | Mateo draws the grant into the club's account | 1.8 M | 12 | 812 | 0.0009 |
+| Víctor tries to issue meal tokens | 2.5 M | 15 | 296 | 0.0011 |
+| Víctor tries the OpenZeppelin contract | 2.8 M | 14 | 284 | 0.0009 |
+| Mateo uses the OpenZeppelin contract | 2.8 M | 12 | 284 | 0.0010 |
+| Mateo issues 5 meal tokens | 2.6 M | 12 | 296 | 0.0010 |
 | Mateo pays the roofer | 2.7 M | 14 | 588 | 0.0015 |
-| Two officers on separate devices pay 120 USDC, more than either may send alone | 3.8 M | 18 | 572 | 0.0418 |
-| The members vote to let two officers use the registry | 1.2 M | 4 | 1,492 | 0.0557 |
-| Two officers of the club found a branch, with the club as its treasurer | 7.3 M | 25 | 3,192 | 0.7312 |
-| The club sends its branch 30 USDC | 2.7 M | 15 | 696 | 0.0596 |
-| The club's members agree to serve in the branch | 1.2 M | 4 | 1,572 | 0.0557 |
-| The branch pays 10 USDC, signed by the club's own treasurer for the club | 4.0 M | 21 | 588 | 0.0457 |
+| Two officers on separate devices pay 120 USDC, more than either may send alone | 3.9 M | 18 | 572 | 0.0426 |
+| The members vote to let two officers use the registry | 1.2 M | 4 | 1,492 | 0.0568 |
+| Two officers of the club found a branch, with the club as its treasurer | 7.4 M | 25 | 3,192 | 0.7452 |
+| The club sends its branch 30 USDC | 2.7 M | 15 | 696 | 0.0608 |
+| The club's members agree to serve in the branch | 1.2 M | 4 | 1,572 | 0.0568 |
+| The branch pays 10 USDC, signed by the club's own treasurer for the club | 4.0 M | 20 | 588 | 0.0466 |
+| Víctor, still treasurer, tries to take the token for good | 2.5 M | 14 | 296 | 0.0009 |
+| The call is written down, so that members can read it | 0.6 M | 4 | 264 | 0.1077 |
+| The members vote for that exact call | 1.2 M | 4 | 1,492 | 0.0902 |
+| Mateo makes Lucía the token's admin, as the members voted | 3.2 M | 12 | 664 | 0.0437 |
+| Lucía gives the token back to the office | 0.2 M | 1 | 484 | 0.0004 |
+| Mateo tries the same call a second time | 3.2 M | 12 | 664 | 0.0010 |
 <!--/-->
 
 Fees differ because whoever first uses a record pays its rent for the coming months. The shared code is renewed apart from any payment: see finding 8. A later payment from the same office costs <!--fact:cost_pay-->0.0015 XLM<!--/-->.

@@ -15,25 +15,82 @@
 | Nothing of ours has to stay online | The browser test finishes a live handover with our own site cut off. `npm run judge` never touches the site |
 | The case rules came before the cases | `git log --stat -- data/CODING_RULES.md data/cases.json` |
 
-## One recorded handover, club <!--link:recorded_club-->`CCPEWP7IWBOYVUIKVDV4TLGLQAMJVY7RFKJVNAXH6PQ5DQPSUNGMKRLT`<!--/-->
+## One recorded handover, club <!--link:recorded_club-->`CDGOQ3RA6YXKBWS7R6YQ2BCB5IGPIZN4UXFVHHMJSJYI3WAGUESKVDWM`<!--/-->
 
 <!--table:handover-->
 | Step | Result | On chain |
 |---|---|---|
-| Five members and two suppliers get accounts | done | [transaction](https://stellar.expert/explorer/testnet/tx/e05653cdf2e16a6eabb0b82cbad57364ca5d528f4476133bdf915e384abeec9d) |
-| The club is founded | done | [transaction](https://stellar.expert/explorer/testnet/tx/f9b260d59ef9ee28ae76213d55063a0ff20109047e74b73b3bafbc9d44a14441) |
-| Money goes in | done | [transaction](https://stellar.expert/explorer/testnet/tx/e7c12559ee32cee84f8fc5ae1a99c685fbce6c37a975f4f3d0a57448f7f6e684) |
-| A donor sets money aside for the roof | done | [transaction](https://stellar.expert/explorer/testnet/tx/c45fd9ec9f2e48d42828132efe56104be814fb1f9a1327da72cd26e07f6b0693) |
-| Víctor pays the clinic's supplier | done | [transaction](https://stellar.expert/explorer/testnet/tx/175ab6aefe49001ddb78b08fca2217d3cecfc51273a663d0d9a143b8d4dd9213) |
-| Lucía calls a vote: Mateo for treasurer | done | [transaction](https://stellar.expert/explorer/testnet/tx/ae98e1caccf00cb4f50acc0601af1da25ea8049e71f3e580920182d77da9ae06) |
-| Lucía votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/3bb22fe972dbc21d20840c920757f04bb64f7d4d28edfad05fef3d4fbb3dc815) |
-| Daniel votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/3238d96a46835e99f0893def37259f0924938e22b363530207fa8521e6f22aaa) |
-| Inés votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/565a5bfee836fc47b219f1ec71f52c495c908ea0129ace4d30deb5bda8f7d4e0) |
-| Víctor tries to spend before the notice ends | refused, `SeatHeld` | [transaction](https://stellar.expert/explorer/testnet/tx/7a978bffb5881c67ce97d794617ccb66f158747881ed4f5bb57095a2971355cc) |
-| Víctor tries the grant desk | refused, `NobodyActing` | [transaction](https://stellar.expert/explorer/testnet/tx/8ecd3d2ea3678948a4aee07d6bbd0119212dd95d6f0a7b18ed21d8e5f4a94c70) |
-| Mateo takes the treasurer's seat | done | [transaction](https://stellar.expert/explorer/testnet/tx/dec6f04acf1a741276744a21a7b0c2f5de39786592a0943ed9766adf583d2f82) |
-| Mateo draws the grant into the club's account | done | [transaction](https://stellar.expert/explorer/testnet/tx/4418283d026ceb42f5243b0c1b2a1b1fdd73b597e12d30337f4abe7683912eb3) |
-| Mateo pays the roofer | done | [transaction](https://stellar.expert/explorer/testnet/tx/ec4ddee606df7b7daf5da5fbcde59969fafb614abe7c2778b47438525821a64e) |
+| Five members and two suppliers get accounts | done | [transaction](https://stellar.expert/explorer/testnet/tx/391f0961267b8ba0a578163b1f2bde54ba93a19f62682b017732ff874b118cdd) |
+| The club is founded | done | [transaction](https://stellar.expert/explorer/testnet/tx/08633db2475427df553995a1390bfb50d90bc0cae99afa9414deb6e854a04918) |
+| Money goes in | done | [transaction](https://stellar.expert/explorer/testnet/tx/fc2b2f2ea5f4ab4a424f5015da55dc95dab913c333d1c320d9e76cbbd5387240) |
+| The treasurer's office gets an address of its own | done | [transaction](https://stellar.expert/explorer/testnet/tx/0d0f6f7b6068618981955c692e214ba528993a34c112ce201512ad8900717628) |
+| An OpenZeppelin contract gets it as its owner | done | [transaction](https://stellar.expert/explorer/testnet/tx/d19f76732bd9789fe456d800e82e8affd3d1bc6d5be950a2c13470ad45d2eadc) |
+| A donor sets money aside for the roof | done | [transaction](https://stellar.expert/explorer/testnet/tx/d9a4b5e593455f84a35f05cbd2c697dac7410cdaf5046012385d6958bc6ddd1c) |
+| A token for meals gets that address as its admin | done | [transaction](https://stellar.expert/explorer/testnet/tx/ee25c6e58d6d6ef8cea3611c7d239c5a8543d4f8cc0b8807181ae7d7e064be5c) |
+| Víctor uses the OpenZeppelin contract | done | [transaction](https://stellar.expert/explorer/testnet/tx/4d6f99519225309870576f5d3706ad35fb146749513c645019b2ad48281fc41d) |
+| Víctor issues 5 meal tokens | done | [transaction](https://stellar.expert/explorer/testnet/tx/c52afa4de7317c2c360c4f5468beb9a72815d4df1e5234c91c8c10615d179bc9) |
+| Víctor pays the clinic's supplier | done | [transaction](https://stellar.expert/explorer/testnet/tx/09054b878506a0d4540d1b41c141f84fb34daa8b7c1f70ac405c7b6c80094802) |
+| Lucía calls a vote: Mateo for treasurer | done | [transaction](https://stellar.expert/explorer/testnet/tx/b7e84b5288a74d788f634b672032055b497c7cdc980bb39d6066b1014c6ab3de) |
+| Lucía votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/6a9bf7a9c6ba1bda1ba2cdaf0bd588cec42bdc852af858173bf76aa623e52c5b) |
+| Daniel votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/723422beeb4636820b2d71266382f95f196a44784f9cbfa5e172f175c3cefacd) |
+| Inés votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/a2df02ad30bf21675004b6afd913bf52c2016aa55bc3bad5e80864c636d3f8b9) |
+| Víctor tries to spend before the notice ends | refused, `SeatHeld` | [transaction](https://stellar.expert/explorer/testnet/tx/569ff34423021e85bbfd2b0f929d2468f2df1b26edaf57a0c1aaab555463c556) |
+| Víctor tries the grant desk | refused, `NobodyActing` | [transaction](https://stellar.expert/explorer/testnet/tx/7fe457bc886399193c1f9d6e9ca6f2697b115046b1190bc04d287ff2d1eb57fd) |
+| Mateo takes the treasurer's seat | done | [transaction](https://stellar.expert/explorer/testnet/tx/9f6cbaae661009c2bdbb3e5d71c22747ea253f53df5050e360d9a7063859239e) |
+| Mateo draws the grant into the club's account | done | [transaction](https://stellar.expert/explorer/testnet/tx/6c6329229defe6437be110247c4fb2773e4645558b3bc1b6fda27c88106f64de) |
+| Víctor tries to issue meal tokens | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/e033e528174b365812f52e65e678651d3ccd938b6a2d5b5c835bf8207183ae14) |
+| Víctor tries the OpenZeppelin contract | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/cb8da141a461f0a792139e1915c829330a8d9a2d5d6ceb9bd42f6a34c1e36255) |
+| Mateo uses the OpenZeppelin contract | done | [transaction](https://stellar.expert/explorer/testnet/tx/2605c192da0d2cd06efc8e8e7659b8ea991a12c7da9f859ef4435fb7d945deb0) |
+| Mateo issues 5 meal tokens | done | [transaction](https://stellar.expert/explorer/testnet/tx/cdc4b4b49820f3238b718a6db8a51220e68dc874cfad65b1cdbbc1610653cd54) |
+| Mateo pays the roofer | done | [transaction](https://stellar.expert/explorer/testnet/tx/bb45ed3022fb9ba2c6603394d7f9f2d6a14c1095a12394981c2595bcc531511c) |
+<!--/-->
+
+## An address that is an office
+
+By script, `node scripts/office.mjs`. The token is Stellar's own token contract. The other is OpenZeppelin's.
+
+<!--table:office-->
+| Step | Result | On chain |
+|---|---|---|
+| Five members and two suppliers get accounts | done | [transaction](https://stellar.expert/explorer/testnet/tx/e4a24bce4cde23305ddb98402d805a62a51eeb59b49f5869e9677a0f8f824858) |
+| The club is founded | done | [transaction](https://stellar.expert/explorer/testnet/tx/98c6aa69f9aa067521aebeb65377d4a5aa6f40f1ea9c082656c57628c1e7758d) |
+| Money goes in | done | [transaction](https://stellar.expert/explorer/testnet/tx/24883fcad6df19424ab97b1efe0547d416ba98d14e2aafaecb9584f03ced005b) |
+| The treasurer's office gets an address of its own | done | [transaction](https://stellar.expert/explorer/testnet/tx/a09f72f61b3842ada3aa603b06245a3fbcaa12cb749c62fe5d174c0f3723620a) |
+| An OpenZeppelin contract gets it as its owner | done | [transaction](https://stellar.expert/explorer/testnet/tx/af03ce336f349c70aef896c40601ae1f8e2bdb59ebf7878e315ea16dc611c00e) |
+| A donor sets money aside for the roof | done | [transaction](https://stellar.expert/explorer/testnet/tx/cf8a0ff8e9556f13ec14036b0d4dbf32893c42cb2bc9e24b62848bcabfc20eec) |
+| A token for meals gets that address as its admin | done | [transaction](https://stellar.expert/explorer/testnet/tx/fe7de69d3a51fc616426282a7149812246e3a5cac20c54c811ac37ea401e76d2) |
+| Víctor uses the OpenZeppelin contract | done | [transaction](https://stellar.expert/explorer/testnet/tx/7fe50c75cb8ecd8fc70314817181a07f24a9a3db753a22cc9aa860e4fa207af0) |
+| Víctor issues 5 meal tokens | done | [transaction](https://stellar.expert/explorer/testnet/tx/bc4a75dc8408b9a7169f532bdea86e1a534f94d570dbde26283191e15f264180) |
+| Víctor pays the clinic's supplier | done | [transaction](https://stellar.expert/explorer/testnet/tx/f6b55146505113b7c1220a887f12a8b3dd3733ca1c7e803ab4027c2c1abf8f47) |
+| Víctor, still treasurer, tries to take the token for good | refused, `NeedsAVote` | [transaction](https://stellar.expert/explorer/testnet/tx/7846a95351afa12c3b54974fad88b6e16da74f132fb4b2cc1051b340dd0227ce) |
+| Lucía calls a vote: Mateo for treasurer | done | [transaction](https://stellar.expert/explorer/testnet/tx/68f9b6aac87a1d65261a13d1be3a89e6b2d573797124580be95bf869049b1f94) |
+| Lucía votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/3e50363003385881d8309bcd17ed46f5694471e3393cd7393454acae4dc280a4) |
+| Daniel votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/0d13280495f021f027ec892b1aa9495b4ad860edc814d576e424f49c5db0a7e8) |
+| Inés votes yes | done | [transaction](https://stellar.expert/explorer/testnet/tx/c01ed173e127e7ae677b30d9fe0fdfbe0218d88bf42112bf12beca5d65283e13) |
+| Víctor tries the OpenZeppelin contract | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/6e2825a168d06222ee5570049a1bf5240bf771386d60874ee456fe2b5f806546) |
+| Víctor tries to issue meal tokens | refused, `NotInOffice` | [transaction](https://stellar.expert/explorer/testnet/tx/8a5682ffc707bedde62c491e33618bf3e0c1b549f856296325f68e6563d6a1a8) |
+| Mateo takes the treasurer's seat | done | [transaction](https://stellar.expert/explorer/testnet/tx/3bb942f5df322c4651b31eb19d03b30fde4cdc11760b6a5757b721f6995a7785) |
+| Mateo issues 5 meal tokens | done | [transaction](https://stellar.expert/explorer/testnet/tx/6ea15c20efa23b15d25f4995b21a40d2e23d89c0c068f2b2d8b09b2c8fce7cef) |
+| Mateo uses the OpenZeppelin contract | done | [transaction](https://stellar.expert/explorer/testnet/tx/f308a19a349c9a2343c50e7d2d29ca611fcd485f3688745932ce6f0c0f1f1c21) |
+| The call is written down, so that members can read it | done | [transaction](https://stellar.expert/explorer/testnet/tx/fbdcb00f42084327d3dabccfe0ff478c2f164fcd5c16446f364296d36029cf50) |
+| The members vote for that exact call | done | [transaction](https://stellar.expert/explorer/testnet/tx/e8fbdf95934bd135597b9d14c118213c53d3bbbf46aa9918b6af86432e660cea) |
+| Mateo makes Lucía the token's admin, as the members voted | done | [transaction](https://stellar.expert/explorer/testnet/tx/fe011d3c71f2e05571188b6d246bb0729bc087b5d1657e81589756234bdd4fb4) |
+| Lucía gives the token back to the office | done | [transaction](https://stellar.expert/explorer/testnet/tx/7a115c4b6ecedefa0847b760316d57264fe1fd8ce9210853171c6d8ec3fa56a7) |
+| Mateo tries the same call a second time | refused, `NeedsAVote` | [transaction](https://stellar.expert/explorer/testnet/tx/8c2ff1117122082a757a016adafd76c68176b35812fe760fb1ae30a9fb9564ca) |
+<!--/-->
+
+## An office as the signer of an OpenZeppelin smart account
+
+By script, `node scripts/smart-account.mjs`.
+
+<!--table:smart-->
+| Step | Result | On chain |
+|---|---|---|
+| The treasurer's office gets an address that may approve for one smart account | done | [transaction](https://stellar.expert/explorer/testnet/tx/4221d51bc08522fa51082fdc4b932ec47a00a057d13ff152bf50c97258da37c7) |
+| OpenZeppelin's smart account is made, with the office as its only signer | done | [transaction](https://stellar.expert/explorer/testnet/tx/f851e092159e07f2d7984170aa90db57a4e7d25a4595a8615a0115ff77c76f69) |
+| The club gives it 5 USDC | done | [transaction](https://stellar.expert/explorer/testnet/tx/13ecf16e82b73ddd4cfd7b4723135af97132cdbd11ba16b9e198d7220693a164) |
+| Víctor, as treasurer, pays 1 USDC from the smart account | done | [transaction](https://stellar.expert/explorer/testnet/tx/6c4f8f8d0fae476254dfdb6ae616b8b79d41c64138fc416980e5fd5fa0b2618c) |
+| Mateo, the new treasurer, pays 1 USDC from the same smart account | done | [transaction](https://stellar.expert/explorer/testnet/tx/9c54ae6fe4c2841ddb5e32c7fcad46abd33b7a9c5f4ec61dc5015a402b44b05c) |
 <!--/-->
 
 ## Attacks
@@ -41,16 +98,18 @@
 <!--table:attacks-->
 | Attack | Reason | On chain |
 |---|---|---|
-| Víctor tries to spend before the notice ends: the vote is decided, nobody has the seat yet | `SeatHeld` | [refused](https://stellar.expert/explorer/testnet/tx/5eea2b9c6e682304234d4e4b52368c770f02f8b480f9b822c66c14406b4e4ab6) |
-| Víctor tries the grant desk: a separate contract that asks the club who the treasurer is | `NobodyActing` | [refused](https://stellar.expert/explorer/testnet/tx/aa1baa82306e6c70c57095f68a871cb9017b306317c895800abb4fabac178d96) |
-| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/c4ab7851188a246012702853e34493db00b49cb5f6c4095c9bae4f0a04785511) |
-| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/a48e9f63a07f88bcfd6268d2f3de6c2bd659f39010d44a54e42267c1cdec1734) |
-| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/14b30088abc07c8ffd3152efcb9d81f626e4f0d66a908940abad0b5d8feb8e33) |
-| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/7b760786f3adf853b28c23695b72e8f0f82d601257ea32acf632105c80b625be) |
-| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/c99cdda4f1acd8c2772268f17f3b752d976cdc246c888e130d836cb3884f323e) |
-| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/b3c27f051d631d91504efa63300e22536cdefb2819659c79eca8f66fed0761b7) |
-| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/aa831153b61325597fb8e99930631d83b0eb67d808e2d9b4ca80b83d91bc68f2) |
-| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/d5de381171507fb070fd2f8a8c3766dc3189387614505189ea98004ab33d77d5) |
+| Víctor tries to spend before the notice ends: the vote is decided, nobody has the seat yet | `SeatHeld` | [refused](https://stellar.expert/explorer/testnet/tx/ed43acd59275630bb0f3adda0e2bbabd4a72a0b751e3f059a04e7b3362e03b57) |
+| Víctor tries the grant desk: a separate contract that asks the club who the treasurer is | `NobodyActing` | [refused](https://stellar.expert/explorer/testnet/tx/242be9fe22279479c99aa66b4f7647c582e098813843192214fe927aea9509e4) |
+| The former treasurer pays: signs a new payment with the key that worked this morning | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/f8dcbd4933973ebc886668b70d1cd8ebbc671008fb1cda0a31e9bf5405c7b822) |
+| A payment signed before the vote: signed while in office, sent after | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/ce8bcc51df1163ad843d6ceb3fdce0a8922728d351ebdec88340b80470af0613) |
+| A stranger signs: pays themself | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/2486bdf233c64cfc5edd89772d42b4818fdd3afcaccb27e0aa00fd757a5e8b75) |
+| A forged signature: names the treasurer, signed by another key | `BadSignature` | [refused](https://stellar.expert/explorer/testnet/tx/d82793b5f90385039e59a862fe17a0e649a137d3db4188efdd7356589e7a0b47) |
+| A co-signer is removed: signed by two, one name taken off in transit | `OverMandate` | [refused](https://stellar.expert/explorer/testnet/tx/75280880525269019ba0ba438b3087b3871bc8049ef6acad1bbffae0c674ec17) |
+| An allowance for later: two officers approve one of them to draw money later | `StandingPower` | [refused](https://stellar.expert/explorer/testnet/tx/24bd4b5ed3f6d533c4f49350c5a75358d230299b6bbc7738b32384e7ae5316cd) |
+| Officers rewrite the rules: two officers open a motion as the club | `NotForOfficers` | [refused](https://stellar.expert/explorer/testnet/tx/b388290a4659f34b10094d1f5b91566135b02f798d6e3db8c0b2684afd3577ab) |
+| Someone admitted late votes: joined after the motion opened | `JoinedTooLate` | [refused](https://stellar.expert/explorer/testnet/tx/4bc310153222148bc6d9f10226b6263ad0702acfc32268f2aa87dfb13a0dca4c) |
+| Víctor tries to issue meal tokens: Stellar's own token contract, whose admin is the treasurer's office | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/271dc8e6369824393a8b21728ac118d008da19a959dd1b7b089935546278c677) |
+| Víctor tries the OpenZeppelin contract: an unchanged contract whose owner is the treasurer's office | `NotInOffice` | [refused](https://stellar.expert/explorer/testnet/tx/e90857cc9dfd63455c965b565b661d02fccb91fdf4e50bc2299e83706d56ec37) |
 <!--/-->
 
 ## Two devices, a permitted contract, and a club inside a club
@@ -83,4 +142,8 @@
 | renew grant_desk | [transaction](https://stellar.expert/explorer/testnet/tx/23d8ed70204cd3555b271a0e7c96f0f1ebe9b35a9c04a7c1d279fccbaa617cb8) |
 | deploy registry | [transaction](https://stellar.expert/explorer/testnet/tx/4a5a1b42dd6702989fdca85d6b60b95dbf208f859290472f66e21494e8ec19b2) |
 | deploy grant desk | [transaction](https://stellar.expert/explorer/testnet/tx/53acbf0305a1aa4a55db2fadb10bc4a4fb34e8e98c12efc879b7fb7b80f8cd18) |
+| upload office_address | [transaction](https://stellar.expert/explorer/testnet/tx/b13cc1a8278333f7d3acb9e8de8ba3121044773a9a7d0c9923a9729538bf173d) |
+| renew office_address | [transaction](https://stellar.expert/explorer/testnet/tx/75bdb11ec76289cb6b8aef878410eb6b2a1c72869a6f9f666fdbd8b9778f6302) |
+| upload OpenZeppelin ownable | [transaction](https://stellar.expert/explorer/testnet/tx/d4ee898df026df32b0179d27747d406184c7fa697252e2cd25546351982a70df) |
+| renew OpenZeppelin ownable | [transaction](https://stellar.expert/explorer/testnet/tx/837049c7ae09faf5a9b4178e7bafe58c179061d01434a3fe08b39057fe6e1f0f) |
 <!--/-->

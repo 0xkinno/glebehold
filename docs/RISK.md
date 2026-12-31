@@ -16,6 +16,7 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 | Whoever submits a signed payment | Remove a name, delay it, or drop it | What is left can do only what the remaining officers may do by themselves. Signatures expire |
 | A contract the members permitted | Whatever two officers sign for it | Members choose which contracts, by vote |
 | One officer, for another club that this club serves | A payment no larger than they may send alone here, as often as that club's own limits allow | Members of both clubs vote for it first |
+| The holder of an office that has an address of its own | Use every call on that address's list, as much as they like, while in office. `mint` on the list means unlimited minting | The list is short and fixed. Calls that give the power away are left off it by the site, and then need a vote on the exact call. Once the vote to replace the holder is decided, the address refuses them |
 | Us | Nothing | No admin, no upgrade. The registry cannot change the code it founds |
 | Circle | Freeze or claw back USDC | Nothing here. That is a property of USDC |
 
@@ -26,6 +27,17 @@ Nobody outside our team has reviewed this code. Do not keep real money in it.
 - The contract's code is shared by every club and has its own rent. If nobody renews it, the next person to use any club pays, about 43 XLM on testnet. We renewed it when we deployed.
 - If the person elected is expelled by a newer vote, the sitting officer can sign again, even if an older vote for somebody else also carried. That other person can take the seat at once.
 - A body never goes below three members, so with three a vote to expel cannot be called. Emptying that person's seat can. No vote carries on one yes.
+
+## An address that is an office
+
+- **The list cannot be changed later.** To change it, make a new address and have the members vote to hand the power over.
+- **A listed power is a whole power.** There are no limits on amounts, as there are for payments. List only what one person may do without asking.
+- **The contract does not check the list for you.** The site will not add `set_admin`, `set_owner`, `transfer_ownership`, `upgrade`, `approve`, `grant_role` and others like them. Somebody who makes the address another way can add them, and names we do not know can do the same harm. Read the list before you trust an address.
+- **A vote for one exact call stays allowed until it is used**, or until the members vote to forbid it. It works once. The same call again needs another vote.
+- **Members vote on an address, not on words.** The site shows the words only if they were written down and lead to that same address. If it says nobody has said what a vote allows, vote no.
+- **If the club can never vote again, the power stays with the office.** Whoever sits there keeps the listed calls until the term ends, and nothing else can be done with it.
+- **As the signer of a smart account**, the list needs one entry: `__check_auth` on that account. It lets the holder approve anything that account's own rule allows, so that rule has to be narrow.
+- **OpenZeppelin's Ownable moves in two steps.** The office has to accept, so `accept_ownership` is on the list. It can only take power in, never give it away.
 
 ## Things to know
 
