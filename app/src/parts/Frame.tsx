@@ -134,6 +134,9 @@ export const Footer = () => (
         <a href="https://youtu.be/dL8ZRN69lEY" target="_blank" rel="noreferrer">
           Watch the film
         </a>
+        <a href="/hand-over-once.mp4" target="_blank" rel="noreferrer">
+          Hand over once, 36 seconds
+        </a>
       </nav>
       <dl>
         <dt>Registry</dt>

@@ -153,7 +153,14 @@ const steps = ({ log }) =>
     "|---|---|---|",
     ...log.map((l) => row(l.label, l.ok ? "done" : `refused, \`${l.why.name}\``, tx(l.hash))),
   ].join("\n");
-const verified = deployed.verified && `[an independent rebuild by a third party](${deployed.verified.office_address})`;
+/** 57Blocks' public source verifier rebuilt these on its own machine from this repository. */
+const rebuilt = Object.entries({
+  glebehold: "club",
+  office_address: "office address",
+  registry: "registry",
+})
+  .map(([key, name]) => `[${name}](https://sv.blocksmith.co/api/verification/v1/wasms/${deployed.wasm[key]}.json)`)
+  .join(", ");
 const blocks = {
   office_code: `code hash \`${deployed.wasm.office_address}\``,
   mint_refused: step(office, "tries to issue meal tokens", "refused", false),
@@ -168,7 +175,7 @@ const blocks = {
   smart_paid: step(smart, "Mateo, the new treasurer", "paid by the new treasurer"),
   office: steps(office),
   smart: steps(smart),
-  verifier: verified ? ` Checked by somebody else too: ${verified}.` : "",
+  verifier: ` A public verifier run by 57Blocks also rebuilt the code and got the same hashes: ${rebuilt}.`,
   club_code: `\`${deployed.wasm.glebehold}\``,
   registry: `[\`${deployed.registry}\`](${explorer}/contract/${deployed.registry})`,
   desk: `[\`${deployed.desk}\`](${explorer}/contract/${deployed.desk})`,

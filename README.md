@@ -20,6 +20,7 @@ Members vote, the office moves, and the old key stops working.
 |---|---|
 | Live, with nothing to install | [glebehold.vercel.app](https://glebehold.vercel.app) |
 | The story in a film, 2 minutes 50 | [youtu.be/dL8ZRN69lEY](https://youtu.be/dL8ZRN69lEY) |
+| One vote moves two contracts that never heard of us, 36 seconds, no sound | [hand-over-once.mp4](https://glebehold.vercel.app/hand-over-once.mp4) |
 | See a whole handover in fourteen seconds, then run it live | [/handover](https://glebehold.vercel.app/handover) |
 | Run a handover and twelve attacks from a terminal, no keys | `npm install && npm run judge` |
 | Registry, founds every club from one fixed code hash | <!--link:registry-->[`CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN`](https://stellar.expert/explorer/testnet/contract/CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN)<!--/--> |
@@ -293,4 +294,4 @@ tests/browser         Playwright, against testnet
 data                  cases, survey, recorded runs
 ```
 
-Contracts: `stellar contract build && cargo test --workspace`. Client: `npm test`. Browser: `npm run test:browser`. Same code as deployed: `scripts/verify-deployed.sh`.<!--link:verifier--><!--/--> [MIT](LICENSE).
+Contracts: `stellar contract build && cargo test --workspace`. Client: `npm test`. Browser: `npm run test:browser`. Same code as deployed: `scripts/verify-deployed.sh`. <!--link:verifier-->A public verifier run by 57Blocks also rebuilt the code and got the same hashes: [club](https://sv.blocksmith.co/api/verification/v1/wasms/4451299bd37036d57bf88cd6336f25e874acb48d6c51a8fa6f87bb19b020b387.json), [office address](https://sv.blocksmith.co/api/verification/v1/wasms/888714a22433472db9c0ebbb1011324455fc8cf06cea1a35ef0474cd9c4f2d23.json), [registry](https://sv.blocksmith.co/api/verification/v1/wasms/cf1b3991ddc4a139385896ee15a081284d0c5565cbfcb9670ce429e83a67f2c3.json).<!--/--> [MIT](LICENSE).
