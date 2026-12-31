@@ -158,6 +158,7 @@ const rebuilt = Object.entries({
   glebehold: "club",
   office_address: "office address",
   registry: "registry",
+  grant_desk: "grant desk",
 })
   .map(([key, name]) => `[${name}](https://sv.blocksmith.co/api/verification/v1/wasms/${deployed.wasm[key]}.json)`)
   .join(", ");
