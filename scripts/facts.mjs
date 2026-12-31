@@ -18,10 +18,13 @@ const cases = json("data/cases.json").cases,
   costs = json("data/costs.json"),
   mutants = json("data/mutants.json"),
   recorded = json("data/recorded.json"),
+  office = json("data/office.json"),
+  smart = json("data/smart-account.json"),
+  proof = json("data/proof-branch.json"),
   deployed = json("deployments/testnet.json");
 const said = (v) => cases.filter((c) => c.verdict === v).length;
 const caught = mutants.caught.length + mutants.timeout.length;
-const contracts = ["glebehold", "registry", "passkey", "wallet-seat", "grant-desk"];
+const contracts = ["glebehold", "registry", "passkey", "wallet-seat", "grant-desk", "office-address"];
 const count =
   contracts.reduce((t, c) => t + tests(`contracts/${c}/src/test.rs`), 0) +
   tests("contracts/glebehold/src/depth.rs") +
@@ -47,8 +50,8 @@ const facts = [
   f(
     "runs",
     "Scripted handovers in the log",
-    `${json("data/runs.json").runs.length} runs, ${json("data/runs.json").runs.filter((r) => !r.ok).length} failed`,
-    "data/runs.json",
+    `By ${new Date(proof.until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}: ${n(proof.runs)} runs, ${n(proof.transactions)} transactions. ${proof.failed} runs failed, and the ${n(proof.finishedSince)} after them all finished`,
+    "node scripts/count-runs.mjs, from the proof branch, data/proof-branch.json",
   ),
   f("contract_tests", "Contract tests", count, "cargo test --workspace"),
   f(
@@ -63,6 +66,7 @@ const facts = [
     `${attacks.checks} of ${attacks.checks}`,
     "npm run judge, data/attacks.json",
   ),
+  f("office_size", "Size of the office address", `${n(deployed.office_bytes)} bytes`, "deployments/testnet.json"),
   f("wasm_size", "Size of the club contract", `${n(deployed.bytes)} bytes`, "deployments/testnet.json"),
   f(
     "mutants",
@@ -137,8 +141,34 @@ const attackNotes = {
   "Someone admitted late votes": "joined after the motion opened",
   "Víctor tries to spend before the notice ends": "the vote is decided, nobody has the seat yet",
   "Víctor tries the grant desk": "a separate contract that asks the club who the treasurer is",
+  "Víctor tries to issue meal tokens": "Stellar's own token contract, whose admin is the treasurer's office",
+  "Víctor tries the OpenZeppelin contract": "an unchanged contract whose owner is the treasurer's office",
 };
+/** The transaction of one saved step, by a part of its label. */
+const step = ({ log }, part, label, ok = true) =>
+  tx(log.find((l) => l.ok === ok && l.label.includes(part)).hash, label);
+const steps = ({ log }) =>
+  [
+    row("Step", "Result", "On chain"),
+    "|---|---|---|",
+    ...log.map((l) => row(l.label, l.ok ? "done" : `refused, \`${l.why.name}\``, tx(l.hash))),
+  ].join("\n");
+const verified = deployed.verified && `[an independent rebuild by a third party](${deployed.verified.office_address})`;
 const blocks = {
+  office_code: `code hash \`${deployed.wasm.office_address}\``,
+  mint_refused: step(office, "tries to issue meal tokens", "refused", false),
+  mint_accepted: step(office, "Mateo issues 5 meal tokens", "Mateo issues tokens"),
+  own_refused: step(office, "tries the OpenZeppelin", "refused", false),
+  own_accepted: step(office, "Mateo uses the OpenZeppelin", "Mateo uses it"),
+  keep_refused: step(office, "tries to take the token for good", "the treasurer tried and was refused", false),
+  once_used: step(office, "as the members voted", "it worked"),
+  twice_refused: step(office, "a second time", "a second try was refused", false),
+  smart_old: step(smart, "Víctor, as treasurer", "the treasurer paid from it"),
+  smart_new: step(smart, "Mateo, the new treasurer", "the next treasurer did"),
+  smart_paid: step(smart, "Mateo, the new treasurer", "paid by the new treasurer"),
+  office: steps(office),
+  smart: steps(smart),
+  verifier: verified ? ` Checked by somebody else too: ${verified}.` : "",
   club_code: `\`${deployed.wasm.glebehold}\``,
   registry: `[\`${deployed.registry}\`](${explorer}/contract/${deployed.registry})`,
   desk: `[\`${deployed.desk}\`](${explorer}/contract/${deployed.desk})`,
@@ -161,11 +191,7 @@ const blocks = {
       row(`${a.attack}: ${attackNotes[a.attack]}`, `\`${a.error}\``, tx(a.hash, "refused")),
     ),
   ].join("\n"),
-  handover: [
-    row("Step", "Result", "On chain"),
-    "|---|---|---|",
-    ...recorded.log.map((l) => row(l.label, l.ok ? "done" : `refused, \`${l.why.name}\``, tx(l.hash))),
-  ].join("\n"),
+  handover: steps(recorded),
   branch: [row("Step", "On chain"), "|---|---|", ...branch.log.map((l) => row(l.label, tx(l.hash)))].join("\n"),
   deployment: [
     row("Step", "On chain"),

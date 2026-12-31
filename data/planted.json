@@ -1,5 +1,5 @@
 {
- "caught": 57,
+ "caught": 68,
  "bugs": [
   "a term never ends",
   "signatures are not checked",
@@ -57,6 +57,17 @@
   "any token is called USDC",
   "the wallet sees only the first call",
   "a club's name can fake a payment line",
-  "something without words is signed anyway"
+  "something without words is signed anyway",
+  "anyone may use the office's power",
+  "several people may sign for one office",
+  "the holder's signature is not checked",
+  "a listed call works on any contract",
+  "a listed contract allows any call",
+  "the power can be given away without a vote",
+  "one vote works for ever",
+  "a vote allows other values",
+  "a vote allows another function",
+  "a vote allows another contract",
+  "a list can be too long to check"
  ]
 }

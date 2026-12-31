@@ -7,7 +7,8 @@
     "registry": "cf1b3991ddc4a139385896ee15a081284d0c5565cbfcb9670ce429e83a67f2c3",
     "passkey": "b0a052b19e92fefecc66a1063efa0fab25fc197b673f5a0f2f10f49d481906e4",
     "wallet_seat": "afd289a1c44a91900bc882c1ebf97413f305c292dc0b366583c3aa70a944de73",
-    "grant_desk": "8963bc6b26745a930d7a767bdf27c926fc2ac747ae69b40b91eaeeda18a0e92b"
+    "grant_desk": "8963bc6b26745a930d7a767bdf27c926fc2ac747ae69b40b91eaeeda18a0e92b",
+    "office_address": "888714a22433472db9c0ebbb1011324455fc8cf06cea1a35ef0474cd9c4f2d23"
   },
   "transactions": {
     "upload glebehold": "5ac6de6233c7a212499f2be536d261ecb2a094b619f26151294cad6f6b6f5261",
@@ -21,10 +22,18 @@
     "renew wallet_seat": "7818bed9032b8fa1edf53387f1204afaf87e0ba021e74347c2121f043d7e6f35",
     "renew grant_desk": "23d8ed70204cd3555b271a0e7c96f0f1ebe9b35a9c04a7c1d279fccbaa617cb8",
     "deploy registry": "4a5a1b42dd6702989fdca85d6b60b95dbf208f859290472f66e21494e8ec19b2",
-    "deploy grant desk": "53acbf0305a1aa4a55db2fadb10bc4a4fb34e8e98c12efc879b7fb7b80f8cd18"
+    "deploy grant desk": "53acbf0305a1aa4a55db2fadb10bc4a4fb34e8e98c12efc879b7fb7b80f8cd18",
+    "upload office_address": "b13cc1a8278333f7d3acb9e8de8ba3121044773a9a7d0c9923a9729538bf173d",
+    "renew office_address": "75bdb11ec76289cb6b8aef878410eb6b2a1c72869a6f9f666fdbd8b9778f6302",
+    "upload OpenZeppelin ownable": "d4ee898df026df32b0179d27747d406184c7fa697252e2cd25546351982a70df",
+    "renew OpenZeppelin ownable": "837049c7ae09faf5a9b4178e7bafe58c179061d01434a3fe08b39057fe6e1f0f"
   },
   "bytes": 32725,
   "registry": "CB5IE6AF4T2HM643CFTRS3LTIBA5IQKBIXLZBD3ELMSBXQPG67MKIPHN",
   "desk": "CDCVS4DL32XGUIQONOG5K6ZRTPRICGCYGOZ6V6TELDTLYJA3T3AJRBHC",
-  "deployedAt": "2026-12-28T11:40:01.000Z"
+  "deployedAt": "2026-12-28T11:40:01.000Z",
+  "office_bytes": 8733,
+  "outside": {
+    "ownable": "fa4e244ba8f8e0f557f0340d9b24b1a3ec79dbc821bd9d93ac0ab26ccf9c8522"
+  }
 }

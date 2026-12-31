@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// npm run judge: a whole handover, ten attacks and one comparison, on testnet,
+// npm run judge: a whole handover, twelve attacks and one comparison, on testnet,
 // from accounts made a moment ago. No keys, no wallet. Exits non-zero if any check fails.
-//   --save FILE   also write the ten refusals as JSON
+//   --save FILE   also write the twelve refusals as JSON
 import { readFileSync, writeFileSync } from "node:fs";
 import { ATTACKS, Attacks, Chain, Handover, UNIT, money, twoOfThree } from "../packages/client/src/index.mjs";
 
@@ -19,6 +19,7 @@ const row = (ok, text, link = "") => {
 console.log("Everything below happens on Stellar testnet. It takes two to three minutes.\n");
 const h = new Handover(chain, deployed, {
   notice: 30,
+  powers: deployed.outside.ownable,
   fund: 200n * UNIT,
   clinic: 4n * UNIT,
   roofer: 9n * UNIT,
@@ -57,6 +58,12 @@ try {
     }
   }
   await h.draw();
+  for (const r of await h.tryBoth()) {
+    const { label } = h.log.find((l) => l.hash === r.hash);
+    refusals.push({ attack: label, error: r.why?.name, hash: r.hash });
+    row(!r.ok && r.why?.name === "NotInOffice", `refused: ${label} (${r.why?.name})`, chain.link(r.hash));
+  }
+  await h.bothFollow();
   await h.payRoofer();
   const c = await compare;
   row(

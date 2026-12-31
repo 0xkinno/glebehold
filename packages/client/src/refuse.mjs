@@ -75,6 +75,7 @@ export async function honestPayment(club, { to, amount, officers }, payer) {
  * @param bad     { func, entry } from `club.signPayment`, or `{ op, officers }` to sign now
  * @param honest  { to, amount, officers } a payment that would work at this moment, or
  *                { data } the resources of one that worked earlier
+ * `bad.reads` names entries the refused call looks at and the honest one does not.
  */
 export async function sendRefused(club, bad, honest, payer) {
   const { chain } = club;
@@ -94,8 +95,11 @@ export async function sendRefused(club, bad, honest, payer) {
 
   const { address, nonce } = entry.credentials.addressWithDelegates.addressCredentials;
   const print = data.resources.footprint;
+  const { instructions, diskReadBytes, writeBytes } = data.resources;
+  const more = bad.reads ?? [];
   const keys = new SorobanDataBuilder(data)
-    .setReadOnly(print.readOnly)
+    .setResources(instructions, diskReadBytes + 1000 * more.length, writeBytes)
+    .setReadOnly([...print.readOnly, ...more])
     .setReadWrite([
       ...print.readWrite.filter((k) => !isNonce(k)),
       nonceKey(Address.fromScAddress(address).toString(), nonce),
@@ -142,6 +146,18 @@ export async function sendRefusedCall(club, makeOp, bad, allowed) {
   return judged(r, (e) => clubReason(e, club.address));
 }
 
+/**
+ * What the club looks up about a new holder, worked out from what it looked up about the old one.
+ * A refused call after a handover needs these named, or it stops before it can say why.
+ */
+export function readsAbout(data, before, after) {
+  const raw = (a) => Address.fromString(a).toScAddress().toXDR("hex");
+  return data.resources.footprint.readOnly
+    .filter((k) => k.type === "contractData")
+    .map((k) => k.toXDR("hex"))
+    .filter((k) => k.includes(raw(before)))
+    .map((k) => xdr.LedgerKey.fromXDR(k.replaceAll(raw(before), raw(after)), "hex"));
+}
 /** Resources a draw from the grant desk uses while the person may still make it. */
 export async function honestDraw(desk, person, id, amount) {
   const tx = (await desk.chain.builder(person.address, "10000")).addOperation(desk.op("draw", { id, amount })).build();

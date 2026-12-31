@@ -1290,6 +1290,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "office-address"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "glebehold",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "office-gate"
 version = "0.1.0"
 dependencies = [

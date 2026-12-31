@@ -19,7 +19,7 @@ const wasm = async (hash) =>
   createHash("sha256")
     .update(await chain.rpc.getContractWasmByHash(hash, "hex"))
     .digest("hex");
-for (const [name, hash] of Object.entries(d.wasm))
+for (const [name, hash] of Object.entries({ ...d.wasm, "OpenZeppelin's Ownable, unchanged": d.outside.ownable }))
   row(
     (await wasm(hash).catch(() => null)) === hash,
     `${name}: the code on the network has the published hash ${hash.slice(0, 12)}…`,
@@ -50,7 +50,7 @@ row(
 const expected = new Map();
 const add = (hash, ok, label) => expected.set(hash, { ok, label });
 for (const [label, hash] of Object.entries(d.transactions)) add(hash, true, label);
-for (const f of ["data/recorded.json", "data/branch.json"])
+for (const f of ["data/recorded.json", "data/branch.json", "data/office.json", "data/smart-account.json"])
   for (const l of JSON.parse(read(f)).log) add(l.hash, l.ok, l.label);
 for (const r of JSON.parse(read("data/attacks.json")).refusals) add(r.hash, false, r.attack);
 const named = new Set();

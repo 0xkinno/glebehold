@@ -1,0 +1,183 @@
+{
+ "ran": "2026-12-31T21:36:23.762Z",
+ "club": "CCOPRJSH6DFISOWHXMNEOUSMPDHAKM5GYII2CHCS2WGUXAWGJDKY4GHO",
+ "office": "CC4WPS7TUJFDTSIJALEWY24G5ZWNCJRQ2BVHFB4JEWMMHKUVOWXTOCI6",
+ "token": "CAWZDXLHBZQQOCKGMEDRP6XJ2TBG5I4YJP4WQCKZFNGDGVAYUDTTHHB7",
+ "ownable": "CC3PK2DUMV3HEXQ4MRRG262524WWAEE3JSUBQFGYZV5K2UXHZB67OF72",
+ "vote": {
+  "to": "GDTFUDSPGLJOAXFYI4O5ESTHINDPVUOEWAPNRZ2HJ3TP7PGBAV3YDFPH",
+  "ballot": "CC2Q7VBXGDXY2VFKGJSKCARVTDIJHZAKIIF3BKXDR3GUTAB4AYZLVVQF"
+ },
+ "log": [
+  {
+   "step": 1,
+   "label": "Five members and two suppliers get accounts",
+   "hash": "e4a24bce4cde23305ddb98402d805a62a51eeb59b49f5869e9677a0f8f824858",
+   "ok": true
+  },
+  {
+   "step": 1,
+   "label": "The club is founded",
+   "hash": "98c6aa69f9aa067521aebeb65377d4a5aa6f40f1ea9c082656c57628c1e7758d",
+   "ok": true
+  },
+  {
+   "step": 1,
+   "label": "Money goes in",
+   "hash": "24883fcad6df19424ab97b1efe0547d416ba98d14e2aafaecb9584f03ced005b",
+   "ok": true
+  },
+  {
+   "step": 1,
+   "label": "The treasurer's office gets an address of its own",
+   "hash": "a09f72f61b3842ada3aa603b06245a3fbcaa12cb749c62fe5d174c0f3723620a",
+   "ok": true
+  },
+  {
+   "step": 1,
+   "label": "An OpenZeppelin contract gets it as its owner",
+   "hash": "af03ce336f349c70aef896c40601ae1f8e2bdb59ebf7878e315ea16dc611c00e",
+   "ok": true
+  },
+  {
+   "step": 1,
+   "label": "A donor sets money aside for the roof",
+   "hash": "cf8a0ff8e9556f13ec14036b0d4dbf32893c42cb2bc9e24b62848bcabfc20eec",
+   "ok": true
+  },
+  {
+   "step": 1,
+   "label": "A token for meals gets that address as its admin",
+   "hash": "fe7de69d3a51fc616426282a7149812246e3a5cac20c54c811ac37ea401e76d2",
+   "ok": true
+  },
+  {
+   "step": 2,
+   "label": "Víctor uses the OpenZeppelin contract",
+   "hash": "7fe50c75cb8ecd8fc70314817181a07f24a9a3db753a22cc9aa860e4fa207af0",
+   "ok": true
+  },
+  {
+   "step": 2,
+   "label": "Víctor issues 5 meal tokens",
+   "hash": "bc4a75dc8408b9a7169f532bdea86e1a534f94d570dbde26283191e15f264180",
+   "ok": true
+  },
+  {
+   "step": 2,
+   "label": "Víctor pays the clinic's supplier",
+   "hash": "f6b55146505113b7c1220a887f12a8b3dd3733ca1c7e803ab4027c2c1abf8f47",
+   "ok": true
+  },
+  {
+   "step": 11,
+   "label": "Víctor, still treasurer, tries to take the token for good",
+   "hash": "7846a95351afa12c3b54974fad88b6e16da74f132fb4b2cc1051b340dd0227ce",
+   "ok": false,
+   "why": {
+    "code": 7204,
+    "name": "NeedsAVote",
+    "text": "The holder may not do this alone. The members have to vote for this exact call."
+   }
+  },
+  {
+   "step": 3,
+   "label": "Lucía calls a vote: Mateo for treasurer",
+   "hash": "68f9b6aac87a1d65261a13d1be3a89e6b2d573797124580be95bf869049b1f94",
+   "ok": true
+  },
+  {
+   "step": 3,
+   "label": "Lucía votes yes",
+   "hash": "3e50363003385881d8309bcd17ed46f5694471e3393cd7393454acae4dc280a4",
+   "ok": true
+  },
+  {
+   "step": 3,
+   "label": "Daniel votes yes",
+   "hash": "0d13280495f021f027ec892b1aa9495b4ad860edc814d576e424f49c5db0a7e8",
+   "ok": true
+  },
+  {
+   "step": 3,
+   "label": "Inés votes yes",
+   "hash": "c01ed173e127e7ae677b30d9fe0fdfbe0218d88bf42112bf12beca5d65283e13",
+   "ok": true
+  },
+  {
+   "step": 10,
+   "label": "Víctor tries the OpenZeppelin contract",
+   "hash": "6e2825a168d06222ee5570049a1bf5240bf771386d60874ee456fe2b5f806546",
+   "ok": false,
+   "why": {
+    "code": 7203,
+    "name": "NotInOffice",
+    "text": "This person does not hold the office now."
+   }
+  },
+  {
+   "step": 10,
+   "label": "Víctor tries to issue meal tokens",
+   "hash": "8a5682ffc707bedde62c491e33618bf3e0c1b549f856296325f68e6563d6a1a8",
+   "ok": false,
+   "why": {
+    "code": 7203,
+    "name": "NotInOffice",
+    "text": "This person does not hold the office now."
+   }
+  },
+  {
+   "step": 6,
+   "label": "Mateo takes the treasurer's seat",
+   "hash": "3bb942f5df322c4651b31eb19d03b30fde4cdc11760b6a5757b721f6995a7785",
+   "ok": true
+  },
+  {
+   "step": 10,
+   "label": "Mateo issues 5 meal tokens",
+   "hash": "6ea15c20efa23b15d25f4995b21a40d2e23d89c0c068f2b2d8b09b2c8fce7cef",
+   "ok": true
+  },
+  {
+   "step": 10,
+   "label": "Mateo uses the OpenZeppelin contract",
+   "hash": "f308a19a349c9a2343c50e7d2d29ca611fcd485f3688745932ce6f0c0f1f1c21",
+   "ok": true
+  },
+  {
+   "step": 12,
+   "label": "The call is written down, so that members can read it",
+   "hash": "fbdcb00f42084327d3dabccfe0ff478c2f164fcd5c16446f364296d36029cf50",
+   "ok": true
+  },
+  {
+   "step": 12,
+   "label": "The members vote for that exact call",
+   "hash": "e8fbdf95934bd135597b9d14c118213c53d3bbbf46aa9918b6af86432e660cea",
+   "ok": true
+  },
+  {
+   "step": 12,
+   "label": "Mateo makes Lucía the token's admin, as the members voted",
+   "hash": "fe011d3c71f2e05571188b6d246bb0729bc087b5d1657e81589756234bdd4fb4",
+   "ok": true
+  },
+  {
+   "step": 12,
+   "label": "Lucía gives the token back to the office",
+   "hash": "7a115c4b6ecedefa0847b760316d57264fe1fd8ce9210853171c6d8ec3fa56a7",
+   "ok": true
+  },
+  {
+   "step": 11,
+   "label": "Mateo tries the same call a second time",
+   "hash": "8c2ff1117122082a757a016adafd76c68176b35812fe760fb1ae30a9fb9564ca",
+   "ok": false,
+   "why": {
+    "code": 7204,
+    "name": "NeedsAVote",
+    "text": "The holder may not do this alone. The members have to vote for this exact call."
+   }
+  }
+ ]
+}

@@ -16,6 +16,18 @@ export {
   noticeOf,
 } from "./club.mjs";
 export { GrantDesk, deskReason } from "./desk.mjs";
+export {
+  OfficeAddress,
+  codeOf,
+  functionsOf,
+  giveTo,
+  givesAway,
+  handoverCall,
+  makeOfficeAddress,
+  makeToken,
+  officeReason,
+  powerOf,
+} from "./office-address.mjs";
 export { CAST, Handover, twoOfThree } from "./handover.mjs";
 export { buildMove, makeShared, mergeMoves, readMove, sharedAccount, signedBy, trimMove } from "./move.mjs";
 export { ATTACKS, Attacks } from "./attacks.mjs";

@@ -3,36 +3,43 @@
   {
    "key": "removed",
    "what": "Attempts by a treasurer after more than half had voted them out that moved money, in the runs saved on 28 December, the recorded handover and the judge run",
-   "value": "0 of 116",
+   "value": "0 of 120",
    "from": "scripts/facts.mjs counts data/runs.json, data/recorded.json, data/attacks.json",
    "show": true
   },
   {
    "key": "runs",
    "what": "Scripted handovers in the log",
-   "value": "41 runs, 2 failed",
-   "from": "data/runs.json",
+   "value": "By 31 December 2026: 400 runs, 6,293 transactions. 2 runs failed, and the 398 after them all finished",
+   "from": "node scripts/count-runs.mjs, from the proof branch, data/proof-branch.json",
    "show": true
   },
   {
    "key": "contract_tests",
    "what": "Contract tests",
-   "value": "109",
+   "value": "122",
    "from": "cargo test --workspace",
    "show": true
   },
   {
    "key": "planted_bugs",
    "what": "Bugs planted in the contract and caught by its tests",
-   "value": "57 of 57",
+   "value": "68 of 68",
    "from": "scripts/plant-bugs.py, data/planted.json",
    "show": true
   },
   {
    "key": "judge_checks",
    "what": "Checks in the unattended judge run",
-   "value": "25 of 25",
+   "value": "34 of 34",
    "from": "npm run judge, data/attacks.json",
+   "show": true
+  },
+  {
+   "key": "office_size",
+   "what": "Size of the office address",
+   "value": "8,733 bytes",
+   "from": "deployments/testnet.json",
    "show": true
   },
   {
@@ -45,14 +52,14 @@
   {
    "key": "mutants",
    "what": "Small changes to the contract that its tests catch",
-   "value": "438 of 447",
+   "value": "466 of 475",
    "from": "cargo mutants, data/mutants.json",
    "show": true
   },
   {
    "key": "cost_top",
    "what": "Heaviest call, as a share of what one transaction may compute",
-   "value": "1.8%",
+   "value": "1.9%",
    "from": "data/costs.json",
    "show": true
   },
@@ -66,14 +73,14 @@
   {
    "key": "cost_handover",
    "what": "Network fees for one whole handover: the call, three votes and taking the seat",
-   "value": "0.18 XLM",
+   "value": "0.28 XLM",
    "from": "data/costs.json",
    "show": true
   },
   {
    "key": "cost_found",
    "what": "Network fee for founding a club of five, paid once",
-   "value": "1.05 XLM",
+   "value": "1.59 XLM",
    "from": "data/costs.json",
    "show": true
   },

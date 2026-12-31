@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plant one bug at a time in the club and the wallet seat, and check that a test fails.
+"""Plant one bug at a time in the club, the wallet seat and the office address, and check that a test fails.
 
 Run from the repository root. Restores the files afterwards, even on Ctrl+C.
 """
@@ -67,8 +67,22 @@ SEAT_BUGS = [
     ("a club's name can fake a payment line", "if (b' '..=b'~').contains(&b) && b != b'\"' { b } else { b'?' }", "b"),
     ("something without words is signed anyway", "        return Err(Error::NoWords);\n    }\n    Ok(())", "    }\n    Ok(())"),
 ]
-ALL = [(PATH, *b) for b in BUGS] + [(SEAT, *b) for b in SEAT_BUGS]
-source = {p: open(p).read() for p in (PATH, SEAT)}
+OFFICE = "contracts/office-address/src/lib.rs"
+OFFICE_BUGS = [
+    ("anyone may use the office's power", "if body.acting(&office) != Some(who.clone())", "if body.acting(&office).is_none()"),
+    ("several people may sign for one office", "people.len() != 1", "people.is_empty()"),
+    ("the holder's signature is not checked", "env.custom_account().delegate_auth(&who);", ""),
+    ("a listed call works on any contract", "l.contract == c.contract && l.call == c.fn_name", "l.call == c.fn_name"),
+    ("a listed contract allows any call", "l.contract == c.contract && l.call == c.fn_name", "l.contract == c.contract"),
+    ("the power can be given away without a vote", "if !body.is_permitted(&ballot(env, &print, used)) {", "if false {"),
+    ("one vote works for ever", "store.set(&print, &(used + 1));", "store.set(&print, &used);"),
+    ("a vote allows other values", "b.append(&args.to_xdr(env));", "let _ = args;"),
+    ("a vote allows another function", "b.append(&call.to_xdr(env));", "let _ = call;"),
+    ("a vote allows another contract", "let mut b: Bytes = contract.to_xdr(env);", "let _ = contract; let mut b = Bytes::new(env);"),
+    ("a list can be too long to check", "locks.len() > MAX_LOCKS", "false"),
+]
+ALL = [(PATH, *b) for b in BUGS] + [(SEAT, *b) for b in SEAT_BUGS] + [(OFFICE, *b) for b in OFFICE_BUGS]
+source = {p: open(p).read() for p in (PATH, SEAT, OFFICE)}
 missed = 0
 # A broken baseline would make every bug look caught.
 if subprocess.run(["cargo", "test", "--workspace"], capture_output=True).returncode:

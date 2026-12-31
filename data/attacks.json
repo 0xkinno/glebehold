@@ -1,57 +1,67 @@
 {
- "ran": "2026-12-28T11:42:08.128Z",
- "club": "CDMWVI4GXO7VEESBDBXTPIIPU7CKETTYM6GVTSFM4OUMQI5HZ6VB7LOB",
- "checks": 25,
+ "ran": "2026-12-31T21:43:44.373Z",
+ "club": "CCTQWERXK6VWYWYV4Y2QF4TPIXLNMXXZS2VJMI4HEARIU5SSBMRZF4VR",
+ "checks": 34,
  "refusals": [
   {
    "attack": "Víctor tries to spend before the notice ends",
    "error": "SeatHeld",
-   "hash": "5eea2b9c6e682304234d4e4b52368c770f02f8b480f9b822c66c14406b4e4ab6"
+   "hash": "ed43acd59275630bb0f3adda0e2bbabd4a72a0b751e3f059a04e7b3362e03b57"
   },
   {
    "attack": "Víctor tries the grant desk",
    "error": "NobodyActing",
-   "hash": "aa1baa82306e6c70c57095f68a871cb9017b306317c895800abb4fabac178d96"
+   "hash": "242be9fe22279479c99aa66b4f7647c582e098813843192214fe927aea9509e4"
   },
   {
    "attack": "The former treasurer pays",
    "error": "NotInOffice",
-   "hash": "c4ab7851188a246012702853e34493db00b49cb5f6c4095c9bae4f0a04785511"
+   "hash": "f8dcbd4933973ebc886668b70d1cd8ebbc671008fb1cda0a31e9bf5405c7b822"
   },
   {
    "attack": "A payment signed before the vote",
    "error": "NotInOffice",
-   "hash": "a48e9f63a07f88bcfd6268d2f3de6c2bd659f39010d44a54e42267c1cdec1734"
+   "hash": "ce8bcc51df1163ad843d6ceb3fdce0a8922728d351ebdec88340b80470af0613"
   },
   {
    "attack": "A stranger signs",
    "error": "NotInOffice",
-   "hash": "14b30088abc07c8ffd3152efcb9d81f626e4f0d66a908940abad0b5d8feb8e33"
+   "hash": "2486bdf233c64cfc5edd89772d42b4818fdd3afcaccb27e0aa00fd757a5e8b75"
   },
   {
    "attack": "A forged signature",
    "error": "BadSignature",
-   "hash": "7b760786f3adf853b28c23695b72e8f0f82d601257ea32acf632105c80b625be"
+   "hash": "d82793b5f90385039e59a862fe17a0e649a137d3db4188efdd7356589e7a0b47"
   },
   {
    "attack": "A co-signer is removed",
    "error": "OverMandate",
-   "hash": "c99cdda4f1acd8c2772268f17f3b752d976cdc246c888e130d836cb3884f323e"
+   "hash": "75280880525269019ba0ba438b3087b3871bc8049ef6acad1bbffae0c674ec17"
   },
   {
    "attack": "An allowance for later",
    "error": "StandingPower",
-   "hash": "b3c27f051d631d91504efa63300e22536cdefb2819659c79eca8f66fed0761b7"
+   "hash": "24bd4b5ed3f6d533c4f49350c5a75358d230299b6bbc7738b32384e7ae5316cd"
   },
   {
    "attack": "Officers rewrite the rules",
    "error": "NotForOfficers",
-   "hash": "aa831153b61325597fb8e99930631d83b0eb67d808e2d9b4ca80b83d91bc68f2"
+   "hash": "b388290a4659f34b10094d1f5b91566135b02f798d6e3db8c0b2684afd3577ab"
   },
   {
    "attack": "Someone admitted late votes",
    "error": "JoinedTooLate",
-   "hash": "d5de381171507fb070fd2f8a8c3766dc3189387614505189ea98004ab33d77d5"
+   "hash": "4bc310153222148bc6d9f10226b6263ad0702acfc32268f2aa87dfb13a0dca4c"
+  },
+  {
+   "attack": "Víctor tries to issue meal tokens",
+   "error": "NotInOffice",
+   "hash": "271dc8e6369824393a8b21728ac118d008da19a959dd1b7b089935546278c677"
+  },
+  {
+   "attack": "Víctor tries the OpenZeppelin contract",
+   "error": "NotInOffice",
+   "hash": "e90857cc9dfd63455c965b565b661d02fccb91fdf4e50bc2299e83706d56ec37"
   }
  ]
 }

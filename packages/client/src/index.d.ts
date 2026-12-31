@@ -242,6 +242,71 @@ export function clubsFrom(chain: Chain, registry: string, start?: number, limit?
 export function clubCount(chain: Chain, registry: string): Promise<number>;
 export function isClub(chain: Chain, registry: string, address: string): Promise<boolean>;
 
+/** One exact call on one contract. */
+export interface Exact {
+  contract: string;
+  call: string;
+  args: xdr.ScVal[];
+}
+export interface Lock {
+  contract: string;
+  call: string;
+}
+export interface OfficeAbout {
+  address: string;
+  /** The club. */
+  body: string;
+  office: string;
+  /** What its holder may do alone. */
+  locks: Lock[];
+}
+/** An address that is an office, for contracts that know nothing about clubs. */
+export class OfficeAddress {
+  constructor(chain: Chain, address: string);
+  address: string;
+  /** Which club and office it stands for. Refuses a contract with other code. */
+  about(): Promise<OfficeAbout>;
+  /** Make a call as the office, signed by whoever holds it. */
+  use(op: xdr.Operation, officer: Officer, payer: Keypair | KeyPerson | WalletPerson): Promise<Sent>;
+  /** What members vote for with `motion.permit`, so that the holder may make this exact call once. */
+  ballot(exact: Exact): Promise<string>;
+  /** Write the call down, so that members can read it. */
+  ask(exact: Exact, payer: Keypair): Promise<Sent & { ballot: string }>;
+  /** The call behind a ballot, checked against the ballot itself. Null if nobody wrote it down. */
+  asked(ballot: string): Promise<(Exact & { values: string[] }) | null>;
+}
+export function makeOfficeAddress(
+  chain: Chain,
+  payer: Keypair,
+  of: { body: string; office: string; locks: Lock[] },
+  salt?: Uint8Array,
+): Promise<Sent & { seat: OfficeAddress }>;
+export function officeReason(error: unknown, office: string): Reason | null;
+/** True for calls that hand a contract's power to somebody else, by their usual names. */
+export function givesAway(call: string): boolean;
+/** The hash of a contract's code, or null for the network's own token contract. */
+export function codeOf(chain: Chain, contract: string): Promise<string | null>;
+export interface Fn {
+  name: string;
+  inputs: { name: string; type: string }[];
+}
+export function functionsOf(
+  chain: Chain,
+  contract: string,
+): Promise<{ functions: Fn[]; args(name: string, values: Record<string, unknown>): xdr.ScVal[] }>;
+/** The address a contract names as its admin or owner, or null if it has none of the usual functions. */
+export function powerOf(
+  chain: Chain,
+  contract: string,
+): Promise<{ fn: "admin" | "owner" | "get_owner"; holder: string | null } | null>;
+export interface HandoverCall extends Fn {
+  /** What the new holder must call before the change counts, if anything. */
+  accept: string | null;
+}
+export function handoverCall(functions: Fn[]): HandoverCall | null;
+export function giveTo(chain: Chain, contract: string, step: HandoverCall, to: string): Promise<xdr.Operation>;
+export function makeToken(chain: Chain): Promise<{ address: string; admin: Keypair }>;
+
 export interface Line {
   step: number;
   label: string;
@@ -261,6 +326,8 @@ export type HandoverResult = {
   club: string;
   founded: number;
   state: ClubState;
+  /** Two contracts that know nothing about clubs, and the office address both obey. */
+  powers?: { seat: string; token: string; shop: string };
   /** The roofer's address. */
   supplier: string;
   roofer: bigint;
@@ -281,6 +348,8 @@ export class Handover {
       clinic?: bigint;
       roofer?: bigint;
       newcomer?: { name: string; address: string; sign: Sign } | null;
+      /** The code hash of an unchanged OpenZeppelin contract, to show the office address with. */
+      powers?: string | null;
     },
   );
   chain: Chain;
@@ -304,6 +373,7 @@ export class Handover {
   trySpend(): Promise<Refused>;
   tryDesk(): Promise<Refused>;
   draw(): Promise<Sent>;
+  bothFollow(): Promise<void>;
   accept(tick?: () => void): Promise<Sent>;
   tryOldKey(): Promise<Refused>;
   tryEarly(): Promise<Refused>;

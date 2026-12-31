@@ -1,9 +1,10 @@
 // The whole handover, one step at a time. The page at /handover, `npm run judge`
 // and the unattended runs all use this file, so they show the same thing.
-import { Asset, Operation, Keypair, UNIT, pause } from "./chain.mjs";
+import { Address, Asset, Operation, Keypair, UNIT, nativeToScVal, pause, unhex } from "./chain.mjs";
 import { clubReason, found, motion } from "./club.mjs";
 import { GrantDesk } from "./desk.mjs";
-import { honestDraw, honestPayment, sendRefused, sendRefusedDraw } from "./refuse.mjs";
+import { OfficeAddress, contractAddress, makeOfficeAddress, random } from "./office-address.mjs";
+import { honestDraw, honestPayment, readsAbout, sendRefused, sendRefusedDraw } from "./refuse.mjs";
 
 export const CAST = [
   { key: "victor", name: "Víctor", office: "treasurer" },
@@ -23,6 +24,8 @@ export class Handover {
   /**
    * @param at  { registry, desk } where the contracts are
    * @param on      called with { step, label, hash, ok, at, why } for every transaction
+   * @param powers    the hash of an unchanged OpenZeppelin contract. With it, the treasurer's office
+   *                  also becomes the admin of a token and the owner of that contract
    * @param newcomer  someone to sit as the new treasurer instead of Mateo: { name, address, sign }
    */
   constructor(
@@ -36,9 +39,10 @@ export class Handover {
       clinic = 40n * UNIT,
       roofer = 90n * UNIT,
       newcomer = null,
+      powers = null,
     } = {},
   ) {
-    Object.assign(this, { chain, registry, on, notice, fund, set: grant, bills: { clinic, roofer }, log: [] });
+    Object.assign(this, { chain, registry, on, notice, fund, set: grant, bills: { clinic, roofer }, powers, log: [] });
     this.people = Object.fromEntries(
       CAST.map((c) => {
         const keypair = Keypair.random();
@@ -50,6 +54,7 @@ export class Handover {
     this.fee = Keypair.random();
     this.clinic = Keypair.random();
     this.roofer = Keypair.random();
+    this.issuer = Keypair.random();
   }
   note(step, label, r, why) {
     const line = { step, label, hash: r.hash, ok: r.ok, at: r.at, ledger: r.ledger, ...(why && { why }) };
@@ -62,7 +67,12 @@ export class Handover {
   async setup() {
     const { chain, people } = this;
     await chain.friendbot(this.fee.publicKey());
-    const everyone = [...Object.values(people).flatMap((p) => p.keypair ?? []), this.clinic, this.roofer];
+    const everyone = [
+      ...Object.values(people).flatMap((p) => p.keypair ?? []),
+      this.clinic,
+      this.roofer,
+      ...(this.powers ? [this.issuer] : []),
+    ];
     const amount = ((this.fund + this.set) / UNIT).toString();
     this.note(
       1,
@@ -107,6 +117,10 @@ export class Handover {
     );
     this.club = r.club;
     this.note(1, "The club is founded", r);
+    await Promise.all([this.fundClub(), this.powers && this.givePowers()]);
+  }
+  async fundClub() {
+    const { chain } = this;
     this.note(
       1,
       "Money goes in",
@@ -123,6 +137,93 @@ export class Handover {
     this.note(1, "A donor sets money aside for the roof", given);
   }
 
+  /**
+   * Two contracts that know nothing about clubs: Stellar's own token contract, and
+   * OpenZeppelin's example with an owner. Both get the treasurer's office as their boss.
+   */
+  async givePowers() {
+    const { chain, club, issuer, clinic, roofer } = this;
+    const { passphrase } = chain.net;
+    const meals = new Asset("MEALS", issuer.publicKey());
+    const [officeSalt, shopSalt] = [random(), random()];
+    const seat = contractAddress(passphrase, roofer.publicKey(), officeSalt);
+    this.token = meals.contractId(passphrase);
+    this.shop = contractAddress(passphrase, clinic.publicKey(), shopSalt);
+    this.seat = new OfficeAddress(chain, seat);
+    const locks = [
+      { contract: this.token, call: "mint" },
+      { contract: this.shop, call: "increment" },
+    ];
+    const boss = Address.fromString(seat).toScVal();
+    await Promise.all([
+      makeOfficeAddress(chain, roofer, { body: club.address, office: "treasurer", locks }, officeSalt).then((r) =>
+        this.note(1, "The treasurer's office gets an address of its own", r),
+      ),
+      (async () => {
+        await chain.invoke(Operation.createStellarAssetContract({ asset: meals }), issuer);
+        const op = Operation.invokeContractFunction({ contract: this.token, function: "set_admin", args: [boss] });
+        this.note(1, "A token for meals gets that address as its admin", await chain.invoke(op, issuer));
+      })(),
+      chain
+        .invoke(
+          Operation.createCustomContract({
+            address: Address.fromString(clinic.publicKey()),
+            wasmHash: unhex(this.powers),
+            salt: shopSalt,
+            constructorArgs: [boss],
+          }),
+          clinic,
+        )
+        .then((r) => this.note(1, "An OpenZeppelin contract gets it as its owner", r)),
+    ]);
+  }
+  /** The two things the treasurer may do with that power alone. */
+  mintOp(amount = 5n * UNIT) {
+    return Operation.invokeContractFunction({
+      contract: this.token,
+      function: "mint",
+      args: [Address.fromString(this.club.address).toScVal(), nativeToScVal(amount, { type: "i128" })],
+    });
+  }
+  shopOp() {
+    return Operation.invokeContractFunction({ contract: this.shop, function: "increment", args: [] });
+  }
+  /** One person uses both. Two suppliers pay the fees, so that both can go at once. */
+  async useBoth(key, step) {
+    const { name, keypair } = this.people[key];
+    const one = async (labels, op, payer) => {
+      const label = `${name} ${labels[name === "You" ? 1 : 0]}`;
+      if (this.noted(step, label)) return;
+      const r = await this.seat.use(op, this.officer(key), payer);
+      this.note(step, label, r);
+      return r.data;
+    };
+    const mint = () => one(["issues 5 meal tokens", "issue 5 meal tokens"], this.mintOp(), this.clinic);
+    const shop = () =>
+      one(["uses the OpenZeppelin contract", "use the OpenZeppelin contract"], this.shopOp(), this.roofer);
+    // A device asks for one signature at a time.
+    const [mintData, shopData] = keypair ? await Promise.all([mint(), shop()]) : [await mint(), await shop()];
+    this.useData ??= { mint: mintData, shop: shopData };
+  }
+  /** True if this is done already, so that trying a step again never sends it twice. */
+  noted(step, label) {
+    return this.log.some((l) => l.step === step && l.label === label);
+  }
+  /** The former treasurer tries both. Nobody told either contract about the vote. */
+  async tryBoth() {
+    const victor = [this.officer("victor")];
+    const one = async (label, op, data, payer) => {
+      if (this.noted(10, label)) return;
+      const reads = readsAbout(data, victor[0].address, this.people.mateo.address);
+      const r = await sendRefused(this.seat, { op, officers: victor, reads }, { data }, payer);
+      return this.note(10, label, r, r.why);
+    };
+    return Promise.all([
+      one("Víctor tries to issue meal tokens", this.mintOp(), this.useData.mint, this.clinic),
+      one("Víctor tries the OpenZeppelin contract", this.shopOp(), this.useData.shop, this.roofer),
+    ]);
+  }
+
   officer(key) {
     const { address, keypair, sign } = this.people[key];
     return { address, ...(keypair ? { keypair } : { sign }) };
@@ -130,11 +231,11 @@ export class Handover {
 
   /** 2. The treasurer pays a bill alone. */
   async payClinic() {
-    return this.note(
-      2,
-      "Víctor pays the clinic's supplier",
-      await this.club.pay(this.clinic.publicKey(), this.bills.clinic, [this.officer("victor")], this.fee),
-    );
+    const [r] = await Promise.all([
+      this.club.pay(this.clinic.publicKey(), this.bills.clinic, [this.officer("victor")], this.fee),
+      this.powers && this.useBoth("victor", 2),
+    ]);
+    return this.note(2, "Víctor pays the clinic's supplier", r);
   }
   /**
    * The treasurer signs one more payment, which nobody sends yet. What an honest
@@ -234,6 +335,11 @@ export class Handover {
       await this.desk.draw(this.officer("mateo"), this.grant, this.set, { payer: this.fee }),
     );
   }
+  /** 7, continued. Two contracts that were never told: the old treasurer is refused in both, the new one is not. */
+  async bothFollow() {
+    await this.tryBoth();
+    await this.useBoth("mateo", 10);
+  }
   /** 8. The new treasurer pays the bill that was waiting. */
   async payRoofer() {
     return this.note(
@@ -259,6 +365,7 @@ export class Handover {
       clinic,
       log: this.log,
       motion: this.motion,
+      ...(this.powers && { powers: { seat: this.seat.address, token: this.token, shop: this.shop } }),
       people: Object.values(this.people).map(({ key, name, address }) => ({ key, name, address })),
     };
   }

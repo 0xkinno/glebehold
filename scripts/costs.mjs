@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // What each call really used on testnet, next to what one transaction may use.
-//   node scripts/costs.mjs     writes data/costs.json from the transactions in data/recorded.json and data/branch.json
+//   node scripts/costs.mjs     writes data/costs.json from the transactions in data/recorded.json, data/branch.json and data/office.json
 import { readFileSync, writeFileSync } from "node:fs";
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const json = (p) => JSON.parse(readFileSync(at(p), "utf8"));
@@ -24,7 +24,11 @@ const find = (o, key) => {
     if (x !== undefined) return x;
   }
 };
-const calls = [...json("data/recorded.json").log, ...json("data/branch.json").log];
+const calls = [
+  ...json("data/recorded.json").log,
+  ...json("data/branch.json").log,
+  ...json("data/office.json").log.filter((l) => l.step > 10),
+];
 const out = [];
 for (const c of calls) {
   const t = await ask("getTransaction", { hash: c.hash, xdrFormat: "json" });

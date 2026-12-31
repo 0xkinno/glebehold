@@ -1,0 +1,36 @@
+{
+ "ran": "2026-12-31T21:36:34.121Z",
+ "source": "OpenZeppelin/stellar-contracts v0.8.0, examples/multisig-smart-account/account",
+ "code": "33d65ece3abba1d470d1585ef6bada8098aac9d0eb3f1e2f86f17bda0f24ddba",
+ "account": "CCV37Q6CQIE4TFF7XENAOZTOVMWYY74CZVSLVJTWWKMTXUDZ47XSQGL3",
+ "office": "CACXDBYNVDXV5U7K3AHGVQYRKHPNJPWWS7NZ3RNOP7SJUUV4S2X3KYPW",
+ "club": "CCPZON6GCMJ4ACM35PUKOOG7IOFA7T4X5YQG6HBWAQSRATNXAGHUZGIF",
+ "former": "NotInOffice",
+ "log": [
+  {
+   "label": "The treasurer's office gets an address that may approve for one smart account",
+   "hash": "4221d51bc08522fa51082fdc4b932ec47a00a057d13ff152bf50c97258da37c7",
+   "ok": true
+  },
+  {
+   "label": "OpenZeppelin's smart account is made, with the office as its only signer",
+   "hash": "f851e092159e07f2d7984170aa90db57a4e7d25a4595a8615a0115ff77c76f69",
+   "ok": true
+  },
+  {
+   "label": "The club gives it 5 USDC",
+   "hash": "13ecf16e82b73ddd4cfd7b4723135af97132cdbd11ba16b9e198d7220693a164",
+   "ok": true
+  },
+  {
+   "label": "Víctor, as treasurer, pays 1 USDC from the smart account",
+   "hash": "6c4f8f8d0fae476254dfdb6ae616b8b79d41c64138fc416980e5fd5fa0b2618c",
+   "ok": true
+  },
+  {
+   "label": "Mateo, the new treasurer, pays 1 USDC from the same smart account",
+   "hash": "9c54ae6fe4c2841ddb5e32c7fcad46abd33b7a9c5f4ec61dc5015a402b44b05c",
+   "ok": true
+  }
+ ]
+}

@@ -6,13 +6,16 @@ import { Chain, Handover, twoOfThree } from "../packages/client/src/index.mjs";
 
 const deployed = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url)));
 const chain = new Chain();
-const h = new Handover(chain, deployed, { on: (l) => console.log(l.ok ? "done   " : "refused", l.label) });
+const h = new Handover(chain, deployed, {
+  powers: deployed.outside.ownable,
+  on: (l) => console.log(l.ok ? "done   " : "refused", l.label),
+});
 await h.setup();
 await h.payClinic();
 await h.signEarly();
 const compare = twoOfThree(chain);
 await h.vote();
-for (const step of ["trySpend", "tryDesk", "accept", "draw", "payRoofer"]) await h[step]();
+for (const step of ["trySpend", "tryDesk", "accept", "draw", "bothFollow", "payRoofer"]) await h[step]();
 const { state, ...result } = await h.result();
 const c = await compare;
 if (c.alone.inner !== "opBadAuth") throw new Error("the 2-of-3 comparison did not end as expected");

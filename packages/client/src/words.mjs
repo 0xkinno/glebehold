@@ -28,6 +28,11 @@ export const REASONS = {
   27: ["NotVacant", "Someone holds this office, so it takes a normal vote."],
   // The gate that other contracts use to ask for an office.
   7100: ["NobodyActing", "Nobody can act for this office at the moment."],
+  // The office address.
+  7201: ["BadLocks", "The list of calls is too long."],
+  7202: ["OneSigner", "Exactly one person signs for an office."],
+  7203: ["NotInOffice", "This person does not hold the office now."],
+  7204: ["NeedsAVote", "The holder may not do this alone. The members have to vote for this exact call."],
 };
 // The coin has codes of its own. These are Stellar's standard ones for an asset.
 export const COIN_REASONS = {
